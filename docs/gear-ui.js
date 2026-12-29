@@ -149,7 +149,7 @@ function bagUI(){
  $('boxbtn').hidden=!S.box.length;put($('boxbtn'),`임시 보관함 ${S.box.length}개 가져오기`);
  const n=shown().filter(i=>canDump(i)&&T(i).r<=view_.max).length;
  for(const [id,w] of[['sellall','판매'],['breakall','분해']]){put($(id),`${n}개 ${w}`);$(id).disabled=!n;$(id).dataset.ask=''}
- $('sound').checked=S.sound;$('music').checked=S.music;$('trash').querySelectorAll('input').forEach(c=>c.checked=!!S.trash[c.value]);
+ $('sound').checked=S.sound;$('music').checked=S.music;$('gearlook').checked=S.gearLook;$('trash').querySelectorAll('input').forEach(c=>c.checked=!!S.trash[c.value]);
  unseen=0;
 }
 /* 되돌릴 수 없는 버튼: 한 번 누르면 묻고, 3초 안에 다시 누르면 실행한다 */
@@ -281,7 +281,7 @@ function gearUI(){
  $('fmax').innerHTML=RARITIES.slice(0,5).map((r,i)=>`<option value="${i}" ${i===view_.max?'selected':''}>${RARITY[r].n}${i?' 이하':''}</option>`).join('');
  $('trash').innerHTML=RARITIES.slice(0,5).map(r=>`<label><input type="checkbox" value="${r}">${RARITY[r].n}</label>`).join('');
  for(const [id,k] of[['fslot','slot'],['frar','rarity'],['fsort','sort'],['fmax','max']])$(id).onchange=e=>{view_[k]=k==='max'?+e.target.value:e.target.value;bagUI()};
- $('trash').onchange=e=>{S.trash[e.target.value]=e.target.checked;save()};for(const k of['sound','music'])$(k).onchange=e=>{S[k]=e.target.checked;save()};
+ $('trash').onchange=e=>{S.trash[e.target.value]=e.target.checked;save()};for(const [k,s] of[['sound','sound'],['music','music'],['gearlook','gearLook']])$(k).onchange=e=>{S[s]=e.target.checked;save()};
  const act=f=>()=>{f();save();bagUI();ui()};
  $('bagbtn').onclick=()=>{bagUI();ui();$('bag').showModal()};
  $('growbtn').onclick=()=>twice($('growbtn'),`${fmt(bagCost())} 골드로 늘리기, 한 번 더`,act(()=>toast(growBag()?`가방이 ${bagSize()}칸이 됐어요`:'가방을 늘리지 못했어요')));

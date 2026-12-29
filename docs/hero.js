@@ -57,9 +57,8 @@ function voice(k){if(!S.sound||!ac||ac.state!=='running'||ac.currentTime<vcT)ret
  a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(k==='attack'?.05:.09,t+.02);a.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(b).connect(a).connect(ac.destination);o.start(t);o.stop(t+d)}
 
 /* ---------- 화면 ---------- */
-const heroPics={};
-/* 초상화: 맨몸 대기 그림의 머리 부분 */
-function heroPic(id){return heroPics[id]??=(()=>{const c=document.createElement('canvas');c.width=c.height=132;const x=c.getContext('2d'),P=makePose(HERO[id],'idle',{},['c'])?.c,[ax,ay]=ATLAS.idle;x.scale(.55,.55);P?x.drawImage(P,-(192-122+PAD),-(86-150+PAD)):x.drawImage(SHEET.c,ax,ay,429,310,-70,64,429,310);return c.toDataURL()})()}
+/* 초상화 그림 */
+const heroPic=id=>`heroes/${id}_p.webp`;
 const hcol=o=>o.open?rcol(o.g):'#a89a8c',tierName=g=>RARITY[RARITIES[g]].n;
 const heroPower=(id,o)=>power(heroStats(id,o),S.stage);
 function heroCard(id){const o=heroOf(id),h=HERO[id];return`<button class="hc ${o.open?'':'no'}" style="--c:${hcol(o)}" data-h="${id}" aria-label="${heroName(id)}">${S.hero.on===id?'<span class="tag">출전 중</span>':''}${canOpen(o)||canLevel(o)||canTrans(o)?'<u>▲</u>':''}<img src="${heroPic(id)}" alt=""><b>${h.n}</b><small>${HERO_RACE[h.race].n} ${h.sexN}</small><small>${o.open?`${tierName(o.g)} · Lv.${o.lv}`:'미해금'}</small><small>조각 ${fmt(o.p)}${o.open?'':'/'+HERO_CFG.unlock}</small><small>전투력 ${fmt(Math.floor(heroPower(id)))}</small></button>`}
@@ -75,8 +74,10 @@ const EFF={extra:v=>Object.entries(v).map(([k,x])=>`기본 공격에 공격력 $
 const manaUp=v=>`마나 실드 용량 +${pc(v.cap)}p${v.take?`, 흡수 +${pc(v.take)}p`:''}, 초당 회복 +${pc(v.regen)}p`;
 function passText(e,up){return[...Object.entries(e.stat??{}).map(([k,v])=>v<0?`받는 회복량 ${v}%`:statText(k,v)),...Object.entries(e.perk??{}).map(([k,v])=>up&&k==='mana'?manaUp(v):up&&k==='rage'?`광폭화 최대치 +${v}%p`:EFF[k](v)),...(e.fx?[fxText(e.fx)]:[]),
  ...(e.mod?[[e.mod.revive&&`부활 체력 +${e.mod.revive}%p`,e.mod.cd&&`부활 재사용 ${e.mod.cd}초`,e.mod.buff&&`부활 뒤 ${e.mod.t}초 동안 ${Object.entries(e.mod.buff).map(([k,v])=>statText(k,v)).join(', ')}`].filter(Boolean).join(', ')]:[])].join(' · ')}
-function heroBody(){const c=$('hbody'),x=c.getContext('2d'),h=HERO[curHero],by=curHero===S.hero.on?Object.fromEntries(worn().map(i=>[T(i).slot,i])):{},P=makePose(h,'idle',by,['c'])?.c,[ax,ay,w,ht]=ATLAS.idle,[sx,sy]=sizeOf(h);
- c.width=560;c.height=430;x.translate(230,414);x.scale(sx*.95,sy*.95);P?x.drawImage(P,-w*.45-PAD,-ht-PAD):x.drawImage(SHEET.c,ax,ay,w,ht,-w*.45,-ht,w,ht)}
+/* 전신: 원본 그림이 있는 영웅은 머리부터 발끝까지, 없으면 원본 얼굴을 크게 보여 준다 */
+function heroBody(){const id=curHero,c=$('hbody'),r=HERO_RIG[id],o=PUP[r?id:id+'_p'];if(!pupImg(r?id:id+'_p')){PUP[r?id:id+'_p'].p.then(()=>curHero===id&&PUP[r?id:id+'_p'].ok&&heroBody());return}
+ const x=c.getContext('2d'),i=(o??PUP[r?id:id+'_p']).i;if(!r){c.width=c.height=256;x.beginPath();x.roundRect(0,0,256,256,28);x.clip();return x.drawImage(i,0,0)}
+ const [w,h]=r;c.width=w+20;c.height=h+10;for(const k of[0,1])x.drawImage(i,k*w,0,w,h,10,5,w,h)}
 function heroDetail(){
  const id=curHero,h=HERO[id],q=HERO_RACE[h.race],o=heroOf(id),on=S.hero.on===id,st=heroStats(id),nx=o.lv<HERO_CFG.max,next=nx&&heroStats(id,{...o,lv:o.lv+1}),need=heroNeed(o.lv),tn=HERO_CFG.trans[o.g];
  const vals=(d,n)=>n===2?d.toFixed(2):n?pc(d):fmt(Math.round(d)),tbl=(a,b,A,B)=>`<table class="cmp"><tr><th></th><td>${A}</td>${b?`<td>${B}</td>`:''}</tr>${[['p','전투력',''],...ROWS].map(([k,n,u,must])=>{const x=k==='p'?power(a,S.stage):a[k],y=b&&(k==='p'?power(b,S.stage):b[k]);if(!must&&k!=='p'&&Math.abs(x)<.005&&!(Math.abs(y)>.005))return'';const s=vals(x,u),t=b&&vals(y,u);return`<tr><th>${n}</th><td>${s}</td>${b?`<td class="${s===t?'same':y>x?'up':'dn'}">${t}</td>`:''}</tr>`}).join('')}</table>`;

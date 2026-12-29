@@ -17,3 +17,10 @@
 - `art/items/`, `art/cut_items.py`: 아이템 원본과 자르는 도구. `art/skill_icons.js`: 스킬 아이콘 만드는 도구
 - 파일을 고친 뒤에는 `node test.js version`으로 버전을 바꿔야 설치된 앱이 새 파일을 받는다
 - `test.js`: `node test.js` (playwright 필요)
+
+## 새 그림(원본 시안)과 넣는 곳
+- `docs/puppet.js`: 그림 한 장을 뼈대로 움직이는 엔진. 영웅은 몸과 무기 든 팔 두 겹, 몬스터는 한 겹. `HERO_RIG`에 줄이 있는 영웅만 새 그림으로 싸운다
+- `docs/monster-data.js`: 몬스터 50종의 이름, 키, 움직임, 고유 특성, 월드별 배치. 그림은 `docs/monsters/번호.webp`
+- `docs/heroes/종족_성별.webp`: 전투용 그림(왼쪽 절반 몸, 오른쪽 절반 팔과 무기, 투명 배경). `종족_성별_p.webp`: 초상화 256x256
+- `docs/scene.js`: 배경. `docs/backgrounds/이름.webp`를 넣고 `SCENE.files`와 `sw.js`의 `FILES`에 이름을 더하면 적용된다
+- 아직 필요한 그림: 여성 영웅 12명 전신(몸통과 다리가 덮인 전투복, 한 명씩, 투명 또는 단색 배경, 높이 2048 이상), 배경 32장(1920x1080 이상, 인물과 글자 없음, 땅이 시작되는 선은 위에서 78%). 배경 이름은 `ch01`~`ch20`, `gold_normal`, `gold_nightmare`, `gold_hell`, `equipment_*`, `hero_*`, `pet_*`

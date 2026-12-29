@@ -10,7 +10,8 @@ const frontier=()=>Math.min(STAGES,S.best+1); // 지금까지 열린 가장 높�
 const kindLabel=q=>q.boss?KIND[q.boss].n:Object.keys(q.plan.mix).map(k=>KIND[k].n).join('·');
 
 let killed=0,bossT=0;
-function moveTo(g){S.stage=g;killed=0;bossT=0;foes=[];shots=[];run=1}
+function moveTo(g){const w=stageInfo(g).world;for(const m of[...w.mobs,w.mid,w.boss,w.final])pupImg(monOf(m[1],m[0])); // 이 월드의 그림을 미리 받는다
+ S.stage=g;killed=0;bossT=0;foes=[];shots=[];run=1}
 /* 클리어한 스테이지를 고르면 그곳을 반복하도록 자동 진행을 끈다 */
 function pickStage(g){if(!(g>=1&&g<=frontier())||dungeon||down>0)return false;
  if(g<=S.best)S.go=false;S.wall=null;moveTo(g);save();return true}

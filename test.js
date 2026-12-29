@@ -119,6 +119,25 @@ function engine(){
   assert(await p.evaluate(async()=>(await Promise.all(DUN_KEYS.flatMap(k=>[0,1,2].map(async d=>{const i=new Image;i.src=dunArtURL(k,d);await i.decode();return i.width===1024&&i.height===768})))).every(Boolean)));await p.close();
  }
 
+ async function monsters(){ // 몬스터 50종의 배치, 그림, 고유 특성과 영웅 인형
+  const p=await open(PHONE);await p.waitForTimeout(300);
+  console.log(await p.evaluate(async()=>{
+   window.requestAnimationFrame=()=>0;const A=(c,m)=>{if(!c)throw new Error('실패: '+m)},rnd=Math.random,ids=Object.keys(MON).map(Number);
+   A(ids.length===50&&new Set(ids.map(i=>MON[i][0])).size===50,'50종');const used=new Set(MON_PLACE.flat());A(ids.every(i=>used.has(i)),'안 나오는 몬스터: '+ids.filter(i=>!used.has(i)));
+   for(const i of ids){pupImg(i);await PUP[i].p;A(PUP[i].ok,'그림 '+i)}for(const id of HERO_IDS){pupImg(id+'_p');await PUP[id+'_p'].p;A(PUP[id+'_p'].ok,'초상화 '+id);if(HERO_RIG[id]){pupImg(id);await PUP[id].p;const o=PUP[id];A(o.ok&&o.i.width===HERO_RIG[id][0]*2&&o.i.height===HERO_RIG[id][1],'뼈대 '+id)}}
+   WORLDS.forEach((w,c)=>[...w.mobs,w.mid,w.boss,w.final].forEach((m,j)=>A(mob(m[0],'normal',0,m[1]).a===MON_PLACE[c][j],'배치 '+c+' '+m[1])));
+   const base=()=>{S=fresh();D=null;recalc();D.dodgeChance=D.blockChance=0;D.maxHp=hp=1e30;hst={};foes=[];dead=[];dg=null;inv=nul=barrier=mana=0},foe=a=>{const e={...mob('goblin','boss',0,MON[a][0]),x:HX+60,hp:100,max:100};foes=[e];return e};
+   // 평균 피해는 기본 공격과 5% 안에서 같다(기습의 첫 공격 제외)
+   base();const avg=a=>{const e=foe(a);e.first=true;let t=0;const th=takeHit;takeHit=r=>{t+=r};try{for(let i=0;i<4000;i++)foeHit(e)}finally{takeHit=th}return t/4000/e.atk};
+   for(const a of ids){const v=avg(a),r=MON[a][4]==='rage';A(Math.abs(v-(r ? .9:1))<.05,'평균 피해 '+a+' '+v)}
+   let e=foe(20);e.hp=59;foeTick(e,.1);foeTick(e,.1);A(foes.length===3&&foes.slice(1).every(f=>f.a===16&&f.kind==='normal'),'소환은 한 번');
+   e=foe(17);e.hp=50;foeTick(e,1);A(Math.abs(e.hp-50.4)<1e-9,'재생');e=foe(8);foes.push({...e,hp:50});foeTick(e,3.1);A(foes[1].hp===52&&e.hp===100,'동료 회복');e=foe(18);e.hp=50;foeHit(e);A(e.hp===54,'흡혈');
+   Math.random=()=>0;for(const a of[2,19,35]){hst={};foeHit(foe(a));A(hst[MON[a][5]],'상태이상 '+a)}Math.random=rnd;
+   // 인형: 모든 원본 영웅과 화면의 몬스터가 칸에 그려진다. 장비 모습을 켜면 예전 그림
+   for(const id in HERO_RIG){base();S.hero.on=id;S.hero.own[id]={lv:1,g:5,p:0,open:true};dress();foe(50);render();if(pg){const c=cells.get('hero');A(c&&c.c.length===3&&cells.size===2,'칸 '+id);const [x,y,w,h]=c.c[2],t=document.createElement('canvas');t.width=w;t.height=h;const q=t.getContext('2d');q.drawImage(PB,x,y,w,h,0,0,w,h);const d=q.getImageData(0,0,w,h).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>128;A(n>w*h*.04,'빈 칸 '+id)}}
+   S.gearLook=true;render();A(!cells.has('hero'),'예전 그림');save();A(load().gearLook===true,'설정 저장');S=fresh();save();return'몬스터 50종과 영웅 인형 통과'}));await p.close();
+ }
+
  async function pets(){ // 펫: 30종 x 6등급, 효과, 상한, 전투, 소환, 합성, 자동 장착, 던전 보상, 난이도 보정, 저장
   const p=await open(PHONE);await p.waitForTimeout(300);
   console.log(await p.evaluate(()=>{
@@ -505,6 +524,6 @@ function engine(){
   assert(await o2.evaluate(async()=>{for(let i=1;i<31;i++){const r=await fetch(`skills/skill_${String(i).padStart(3,'0')}.png`),q=await fetch(`pets/pet_${String(i).padStart(3,'0')}.png`);if(!r.ok||!q.ok)return false}return true}));await c.close();
  }
  const only=process.env.ONLY?.split(',');
- await Promise.all(Object.entries({pets,ults,upgrades,dungeons,heroes,rules,migrate,bot,tap,screens,offline}).filter(([k])=>!only||only.includes(k)).map(async([k,f])=>{await f().catch(e=>{console.error(k,e);process.exitCode=1});console.log(k,'끝')}));
+ await Promise.all(Object.entries({monsters,pets,ults,upgrades,dungeons,heroes,rules,migrate,bot,tap,screens,offline}).filter(([k])=>!only||only.includes(k)).map(async([k,f])=>{await f().catch(e=>{console.error(k,e);process.exitCode=1});console.log(k,'끝')}));
  assert.deepEqual(errs,[]);console.log(process.exitCode?'실패 있음':'모두 통과');await b.close();srv.closeAllConnections();srv.close();
 })().catch(e=>{console.error(e);process.exit(1)});

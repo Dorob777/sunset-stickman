@@ -96,7 +96,7 @@ function bossFire(e,on){const b=e.b;if(b.busy)return;b.busy=true;for(const f of 
  if(f.buff)bossBuff(e,f);if(f.heal)bossHeal(e,e.max*f.heal/100*.6);if(f.barrier)b.barrier=Math.min(e.max*.5,b.barrier+e.max*f.barrier/100);
  if(f.dmg)takeHit(e.atk*Math.min(1.8,f.dmg*(f.hits??1)*.3),e);if(f.st)foeInflict(f.st)}b.busy=false}
 /* 플레이어에게 거는 상태이상. 기절은 짧게 */
-function foeInflict(k,p=100){if(inv>0||Math.random()*100>=p*(1-Math.min(100,D.statusResistance)/100))return;hst[k]={t:k==='stun'?.8:FOE.inflictTime,d:STATUS[k].dps?dg.boss.b.base.attack*FOE.inflictDps*(k==='burn'?1-D.perk.fireResist/100:1):0}}
+function foeInflict(k,p=100,a=dg?.boss?.b?.base.attack??0){if(inv>0||Math.random()*100>=p*(1-Math.min(100,D.statusResistance)/100))return;hst[k]={t:k==='stun'?.8:FOE.inflictTime,d:STATUS[k].dps?a*FOE.inflictDps*(k==='burn'?1-D.perk.fireResist/100:1):0}}
 function bossAttack(e,mult=1){const b=e.b,s=b.s,P=s.perk,crit=Math.random()*100<s.criticalChance;
  let m=mult*(crit?s.criticalDamage/100:1)*boost(P.rage*(1-e.hp/e.max))*boost(s.basicDamage)*(b.next?boost(P.nextHit):1)+Object.values(P.extra).reduce((a,x)=>a+x,0);if(Math.random()*100<s.extraHitChance)m+=.6;b.next=false;
  const h0=hp;takeHit(e.atk*m,e);if(hp<h0){if(s.lifeSteal)bossHeal(e,e.max*Math.min(.5,(h0-hp)/D.maxHp)*s.lifeSteal/100);if(s.stunChance&&Math.random()*100<s.stunChance)foeInflict('stun')}

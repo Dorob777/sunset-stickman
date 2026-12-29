@@ -47,6 +47,12 @@ VFX.ult=(v,p)=>{const V=view();g.globalAlpha*=.5*(1-p);g.fillStyle=v.c;g.fillRec
 function drawUltAura(){if(!ult)return;const c=ult.u.fx[0][1],k=Math.min(1,ult.t),q=clock*2.4;g.save();g.globalAlpha=(.55+.15*Math.sin(q*4))*k;glow(HX,-46,72,c);g.fillStyle=c;for(let i=0;i<7;i++){const y=(q*46+i*31)%105;g.globalAlpha=k*(1-y/105)*.9;g.fillRect(HX-30+i*10,-y,3,13)}
  g.globalAlpha=k*.9;g.strokeStyle=c;g.lineWidth=3;g.setLineDash([12,7]);g.lineDashOffset=-q*20;g.beginPath();g.ellipse(HX,0,46,10,0,0,7);g.stroke();g.setLineDash([]);g.restore();
  if(ult.T>3)bar(HX-24,-heroTop()-9,48,ult.t/ult.T,'#ffc821')}
+/* 컷인: 기울어진 띠에 영웅 얼굴과 궁극기 이름이 지나간다 */
+function drawCutin(){if(!ult)return;const e=ult.T-ult.t,T=1.1;if(e>T||calm&&e>.8)return;const V=view(),k=Math.min(1,e/.14,(T-e)/.2),y=-226,h=74,id=ult.id,o=pupImg(id+'_p'),c=ult.u.fx[0][1];
+ g.save();g.beginPath();g.moveTo(-9,y+16);g.lineTo(V+9,y);g.lineTo(V+9,y+h*k);g.lineTo(-9,y+16+h*k);g.closePath();
+ if(PASS==='normal'){g.globalCompositeOperation='destination-out';g.fill();return g.restore()}
+ const q=g.createLinearGradient(0,0,V,0);q.addColorStop(0,'#12060c');q.addColorStop(.55,c);q.addColorStop(1,'#12060c');g.fillStyle=q;g.fill();g.save();g.clip();g.globalAlpha=.35;g.fillStyle='#fff';for(let i=0;i<9;i++)g.fillRect((hash(i,1)*V*1.4+clock*600*(1+hash(i,2)))%(V*1.4)-60,y+hash(i,3)*(h+16),70,1.6);g.globalAlpha=1;
+ if(o)g.drawImage(o.i,mix(-140,14,ease(Math.min(1,e/.2)))+e*10,y-24,140,140);g.restore();g.lineWidth=2.5;g.strokeStyle='#ffe9a8';g.stroke();g.restore();text(ult.u.n,V*.68,y+h*.62,25,'#fff1dc')}
 /* 영웅마다 높이와 음색이 다르다: 낮은 충격음, 올라가는 울림, 마무리 화음 */
 function ultSound(id){if(!S.sound||!ac||ac.state!=='running')return;const t=ac.currentTime,n=HERO_IDS.indexOf(id),f=110*2**(n%12/12),w=['sawtooth','square','triangle'][n%3];
  tone_(t,f*1.5,.3,.5,.13,'sawtooth');tone_(t+.05,f*2,4,.45,.05,w);for(const k of n%2?[4,5,6]:[4,4.76,6])tone_(t+.35,f*k,1,.8,.035,'triangle')}
