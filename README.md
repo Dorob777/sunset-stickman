@@ -7,7 +7,7 @@
 - `docs/gear-data.js`, `docs/skill-data.js`: 장비와 스킬의 모든 수치(확률, 가격, 능력치, 비용, 난이도)
 - `docs/stage-data.js`: 월드 20개, 소스테이지 구성, 성장률, 월드별 난이도(`HARD`), 최초 클리어 보상. `docs/stage.js`: 스테이지 진행, 배경, 음악, 선택 화면
 - `docs/fusion.js`: 장비 등급 합성과 자동 장착. 필요 수량, 비용, 성공률, 가방 칸 수는 `docs/gear-data.js`의 `FUSION`, `GEAR`
-- `docs/gear.js` 장비 계산, `docs/bag.js` 가방과 저장, `docs/skill.js` 스킬, `docs/gear-ui.js` 장비 화면과 골드 터치
+- `docs/gear.js` 장비 계산, `docs/bag.js` 가방과 저장, `docs/skill.js` 스킬, `docs/skill-auto.js` 최적 스킬 자동 장착(비중은 `docs/skill-data.js`의 `SKILL_AUTO`), `docs/gear-ui.js` 장비 화면과 골드 터치
 - `docs/skills/skill_001.png`~`030.png`: 스킬 아이콘. 같은 이름의 정사각형 그림으로 바꾸면 교체된다
 - `art/items/`, `art/cut_items.py`: 아이템 원본과 자르는 도구. `art/skill_icons.js`: 스킬 아이콘 만드는 도구
 - 파일을 고친 뒤에는 `node test.js version`으로 버전을 바꿔야 설치된 앱이 새 파일을 받는다

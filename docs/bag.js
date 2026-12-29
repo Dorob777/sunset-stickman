@@ -51,9 +51,9 @@ function summon(n){
  summonBusy=true;return{items,cost};
 }
 
-/* 착용 장비를 바꾸는 유일한 입구. 체력은 비율을 지키고(recalc), 측정해 둔 사냥 속도(S.hunt)는 새 공격력에 맞춰 고친다.
+/* 착용 장비를 바꾸는 유일한 입구(스킬은 applySlots가 부른다). 체력은 비율을 지키고(recalc), 측정해 둔 사냥 속도(S.hunt)는 새 공격력에 맞춰 고친다.
    사냥 시간 = 이동 시간 + 때리는 시간으로 보고 때리는 시간만 바꾸므로, 벗었다 입어도 원래 값으로 돌아온다 */
-function regear(change){const hit=()=>22*GEAR.heroScale*HARD.hp[stageInfo(S.safe).ch-1]*GROW.hp**(S.safe-1)/offense(statsNow()),a=hit();
+function regear(change,dps=()=>offense(statsNow())){const hit=()=>22*GEAR.heroScale*HARD.hp[stageInfo(S.safe).ch-1]*GROW.hp**(S.safe-1)/dps(),a=hit();
  change();recalc();const f=Math.min(1,a*S.hunt);S.hunt/=1-f+f*hit()/a;dress()}
 function equip(i){regear(()=>{S.gear[T(i).slot]=i.instanceId;i.isNew=false})}
 function unequip(i){if(room()<1)return false;regear(()=>delete S.gear[T(i).slot]);return true}

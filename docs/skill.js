@@ -1,6 +1,6 @@
-/* 스킬: 계산, 발동, 소환, 합성, 화면. S.skill = {own:{id:{lv,mat}}, slots:[id|null], pulls, essence, auto} */
+/* 스킬: 계산, 발동, 소환, 합성, 화면. S.skill = {own:{id:{lv,mat}}, slots:[id|null], lock:[자동 장착이 건드리지 않는 스킬], mode, pulls, essence, auto(재료 자동 합성)} */
 const skImg=id=>`skills/skill_${id.slice(1).padStart(3,'0')}.png`;
-const freshSkill=()=>({own:{},slots:Array(SKILLCFG.slots).fill(null),pulls:0,essence:0,auto:false});
+const freshSkill=()=>({own:{},slots:Array(SKILLCFG.slots).fill(null),lock:[],mode:'all',pulls:0,essence:0,auto:false});
 const needMat=lv=>lv>=SKILLCFG.max?1/0:SKILLCFG.need.find(x=>lv<=x[0])[1];
 const awake=lv=>lv>=100?3:lv>=80?2:lv>=50?1:0;
 /* 레벨을 반영한 실제 수치. 전투와 설명이 같은 값을 쓴다 */
@@ -68,12 +68,13 @@ function summonSkill(n){
  if(!save()){Object.assign(S,old);return{error:'저장 공간에 문제가 있어 소환을 취소했어요. 골드는 그대로예요'}}
  summonBusy=true;return{items,cost}}
 /* 슬롯 i에 넣는다. 이미 다른 칸에 있으면 자리를 맞바꾼다 */
-function setSlot(id,i){const l=S.skill.slots,j=l.indexOf(id);if(!S.skill.own[id])return;if(j>=0)l[j]=l[i];l[i]=id;allies=[];recalc()}
-function dropSlot(id){const i=S.skill.slots.indexOf(id);if(i>=0)S.skill.slots[i]=null;allies=allies.filter(a=>a.id!==id);buffs=buffs.filter(b=>b.id!==id);recalc()}
+function setSlot(id,i){const l=[...S.skill.slots],j=l.indexOf(id);if(!S.skill.own[id])return;if(j>=0)l[j]=l[i];l[i]=id;applySlots(l)}
+const dropSlot=id=>applySlots(S.skill.slots.map(x=>x===id?null:x));
 function loadSkill(s,d,ok){const k=d.skill;if(!k||typeof k!=='object')return;
  for(const id of SKILL_IDS){const o=k.own?.[id];if(o&&ok(o.lv)&&o.lv>=1)s.skill.own[id]={lv:Math.min(SKILLCFG.max,Math.floor(o.lv)),mat:ok(o.mat)?Math.floor(o.mat):0}}
  if(Array.isArray(k.slots))k.slots.slice(0,SKILLCFG.slots).forEach((id,i,a)=>{if(Object.hasOwn(s.skill.own,id??'')&&a.indexOf(id)===i)s.skill.slots[i]=id});
- for(const x of['pulls','essence'])if(ok(k[x]))s.skill[x]=Math.floor(k[x]);s.skill.auto=k.auto===true}
+ for(const x of['pulls','essence'])if(ok(k[x]))s.skill[x]=Math.floor(k[x]);s.skill.auto=k.auto===true;
+ if(Array.isArray(k.lock))s.skill.lock=s.skill.slots.filter(id=>id&&k.lock.includes(id));if(Object.hasOwn(SKILL_AUTO.modes,k.mode??''))s.skill.mode=k.mode}
 
 /* ---------- 효과 그림: 실제 시간으로 움직이고, 동시에 14개까지만 그린다 ---------- */
 function addVfx([k,c],hit,z){if(vfx.length>13)vfx.shift();vfx.push({k,c,z,xs:hit.map(e=>[e.x,-e.h/2-(MOB[e.k].air||0)]),t:0,T:['rain','storm','ice','clock','divine','giant','void'].includes(k)?.75:.5,s:Math.floor(scroll*7)%1000})}
@@ -127,12 +128,14 @@ function skillLines(id,lv){const s=skillInfo(id,lv),q=s.q,o=[];
  for(const [k,v] of Object.entries(s.buff??{}))o.push([OPT(k).n,'+'+pc(v)]);if(s.t)o.push(['지속시간',s.t.toFixed(1)+'초']);
  o.push(['쿨타임',(s.cd*(1-D.cooldownReduction/100)).toFixed(1)+'초']);return o}
 function skCell(id,mark='',tag='data-sk'){const q=SKILL[id],o=S.skill.own[id],a=awake(o?.lv??0);return`<button class="cell sk r${q.r} aw${a}${o?'':' no'}" style="--c:${rcol(q.r)}" ${tag}="${id}" aria-label="${RARITY[RARITIES[q.r]].n} ${q.n} ${o?'레벨 '+o.lv:'미보유'}"><img src="${skImg(id)}" alt="">${o?`<small>Lv.${o.lv}</small>`:''}${mark}</button>`}
-const skView={rar:'',type:'',sort:'id'};let curSk=null;
+const skView={rar:'',type:'',sort:'id'};let curSk=null,skRes=''; // skRes: 방금 한 자동 장착의 결과
 function skillUI(){
- $('skslots').innerHTML=S.skill.slots.map((id,i)=>id?skCell(id):`<div class="cell none">${i+1}</div>`).join('');
+ const J=skillJudge(),none=J.score([]),pts=Object.fromEntries(J.own.map(id=>[id,Math.round(J.score([id])-none)])),now=J.all(slotIds()),em=id=>pts[id]==null?'':`<em>${pts[id]}</em>`;
+ $('skslots').innerHTML=S.skill.slots.map((id,i)=>{const on=S.skill.lock.includes(id);return id?`<div>${skCell(id,em(id))}<button class="lk" data-lock="${id}" aria-pressed="${on}" aria-label="${SKILL[id].n} 잠금">${on?'잠금됨':'잠금'}</button></div>`:`<div class="cell none">${i+1}</div>`}).join('');
+ $('skmode').value=S.skill.mode;put($('sknow'),`${SKILL_AUTO.modes[S.skill.mode].n} 기준: 예상 DPS ${fmt(now.dps)} · 전투 효율 ${Math.round(now.score)}`);$('skauto').disabled=!J.own.length;$('skres').innerHTML=skRes;
  const l=SKILL_IDS.filter(id=>(skView.rar===''||SKILL[id].r===+skView.rar)&&(!skView.type||SKILL[id].type===skView.type));
- if(skView.sort==='lv')l.sort((a,b)=>lvOf(b)-lvOf(a)||SKILL[b].r-SKILL[a].r);
- $('sklist').innerHTML=l.map(id=>skCell(id,canMerge(id)?'<u>▲</u>':'')).join('');
+ if(skView.sort==='eff')l.sort((a,b)=>(pts[b]??-1)-(pts[a]??-1));if(skView.sort==='lv')l.sort((a,b)=>lvOf(b)-lvOf(a)||SKILL[b].r-SKILL[a].r);
+ $('sklist').innerHTML=l.map(id=>skCell(id,em(id)+(canMerge(id)?'<u>▲</u>':''))).join('');
  const own=Object.keys(S.skill.own),n=own.filter(id=>canMerge(id)).length;put($('skt'),`스킬 ${own.length}/${SKILL_IDS.length}`);
  put($('mergeall'),n?`모두 레벨업 (${n}종)`:'레벨업할 재료가 없어요');$('mergeall').disabled=!n;$('automerge').checked=S.skill.auto;put($('essence'),`스킬 정수 ${fmt(S.skill.essence)}`)}
 function skillDetail(){
@@ -142,6 +145,8 @@ function skillDetail(){
  ${o?`<h3>합성</h3><p>보유 재료 ${o.mat}개${nx?` · 다음 레벨에 ${needMat(lv)}개 필요`:' · 더 얻으면 스킬 정수가 돼요'}</p><div class="act"><button data-m="1" ${canMerge(id)?'':'disabled'}>합성 (레벨 +1)</button><button data-m="all" ${canMerge(id)?'':'disabled'}>가능한 만큼 합성</button></div>
  <h3>장착할 칸</h3><div class="slots">${S.skill.slots.map((x,i)=>`<button class="cell ${x?'':'none'} ${x===id?'here':''}" style="--c:${x?rcol(SKILL[x].r):'#cbb39a'}" data-i="${i}" aria-label="${i+1}번 칸 ${x?SKILL[x].n:'비어 있음'}">${x?`<img src="${skImg(x)}" alt="">`:i+1}</button>`).join('')}</div>${S.skill.slots.includes(id)?'<div class="act"><button class="alt" data-off="1">장착 해제</button></div>':''}`:'<p>아직 없는 스킬이에요. 스킬 소환에서 얻을 수 있어요.</p>'}
  <h3>특수 성장</h3><ul class="ms">${Object.keys(marks).map(Number).sort((a,b)=>a-b).map(l=>`<li class="${o&&lv>=l?'on':''}"><b>Lv.${l}</b> ${marks[l][0]}</li>`).join('')}</ul>`}
+function autoResult(p){const row=(n,a,b,f)=>`<tr><th>${n}</th><td>${f(a)}</td><td>${f(b)}</td><td>${f(a)===f(b)?'<span class="same">변화 없음</span>':`<span class="${b>a?'up':'dn'}">${b>a?'▲ +':'▼ -'}${f(Math.abs(b-a))}${a>0?` (${Math.round(Math.abs(b/a-1)*100)}%)`:''}</span>`}</td></tr>`,l=x=>x.map(id=>`<b style="color:${rcol(SKILL[id].r)}">${SKILL[id].n}</b>`).join(', ')||'없음';
+ return p.in.length?`<h3>자동 장착 결과</h3><table class="cmp"><tr><th></th><td>전</td><td>후</td><td>변화</td></tr>${row('예상 DPS',p.before.dps,p.after.dps,fmt)}${row('전투 효율',p.before.score,p.after.score,x=>String(Math.round(x)))}</table><p>새로 장착: ${l(p.in)}</p><p>해제: ${l(p.out)}</p><p><small>새로 장착한 스킬은 쿨타임부터 시작해요.</small></p>`:'<p>이미 이 기준에서 가장 좋은 조합이에요.</p>'}
 function openSkill(id){curSk=id;skillDetail();if(!$('sk').open)$('sk').showModal();$('sk').scrollTop=0}
 /* 전투 화면 아래 6칸. 내용이 바뀔 때만 다시 그린다 */
 let hotKey='';
@@ -155,8 +160,11 @@ function skillInit(){
  const o=(l,f)=>`<option value="">${f}</option>`+l.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
  $('skrar').innerHTML=o(RARITIES.map((r,i)=>[i,RARITY[r].n]),'모든 등급');$('sktype').innerHTML=o(Object.entries(SKILL_TYPE),'모든 유형');
  for(const [id,k] of[['skrar','rar'],['sktype','type'],['sksort','sort']])$(id).onchange=e=>{skView[k]=e.target.value;skillUI()};
- $('skillbtn').onclick=()=>{skillUI();$('skill').showModal()};$('skill').onclick=e=>{const b=e.target.closest('[data-sk]');if(b)openSkill(b.dataset.sk)};
+ $('skmode').innerHTML=Object.entries(SKILL_AUTO.modes).map(([k,m])=>`<option value="${k}">${m.n}</option>`).join('');
+ $('skillbtn').onclick=()=>{skRes='';skillUI();$('skill').showModal()};$('skill').onclick=e=>{const b=e.target.closest('[data-sk],[data-lock]'),id=b?.dataset.lock;if(id){const l=S.skill.lock;S.skill.lock=l.includes(id)?l.filter(x=>x!==id):[...l,id];done()}else if(b)openSkill(b.dataset.sk)};
  const done=()=>{save();skillUI();if($('sk').open)skillDetail();ui()};
+ $('skmode').onchange=e=>{S.skill.mode=e.target.value;skRes='';done()};
+ $('skauto').onclick=()=>{const p=autoEquipSkills();skRes=autoResult(p);done();toast(p.in.length?`스킬 ${p.in.length}개를 바꿨어요`:'이미 가장 좋은 조합이에요');if(p.in.length)chime(2)};
  $('mergeall').onclick=()=>{const n=mergeAll();toast(`모두 ${n}레벨 올랐어요`);chime(2);done()};
  $('automerge').onchange=e=>{S.skill.auto=e.target.checked;if(S.skill.auto)mergeAll();done()};
  $('gosum').onclick=()=>{$('skill').close();openSummon('skill')};

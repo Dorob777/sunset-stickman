@@ -109,6 +109,7 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 .cmp td,.cmp th{font-size:11.5px;padding:3px 2px}.cmp td{text-align:right}.same{color:#756a72}
 .bar{position:sticky;bottom:-16px;margin:12px -16px -16px;padding:8px 16px max(12px,env(safe-area-inset-bottom,0px));background:var(--cream);border-top:1px solid #2a123026}.bar.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.bar.four button{padding:2px;min-height:38px;font-size:12px;width:100%}.bar.four small{font-size:10px}
 .pl{list-style:none;margin:8px 0;padding:0}.pl li{display:grid;grid-template-columns:44px auto 44px 1fr;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #2a123026;line-height:1.15}.pl b{font-size:14px;filter:brightness(.72)}
+.cell.sk em{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000;z-index:1;font-size:10px;top:0}.sheet .lk{width:100%;min-height:32px;margin-top:4px;padding:0;font-size:10px;background:#f3dcc0;color:var(--ink)}.sheet .lk[aria-pressed=true]{background:var(--sun);font-weight:700}#skauto{flex:1.6}#skres p{margin:6px 0}
 </style></head><body>
 <div id="scene"><canvas id="cv" role="img" aria-label="스틱맨 검사가 적과 자동으로 싸우는 장면"></canvas>
 <div id="top"><h1 id="stage"><small id="wn"></small><span id="sn"></span></h1><div id="res"><b id="gold">0</b><br><span id="sub"></span></div></div>
@@ -138,8 +139,8 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <div id="sumbtn" class="act"><button id="one"></button><button id="ten"></button></div><p id="sumn"></p><p><small id="sumup"></small></p>
 <details id="ratesbox"><summary>등급별 획득 확률</summary><div id="rates"></div></details></dialog>
 <dialog id="skill" class="sheet" aria-labelledby="skt"><header><h2 id="skt">스킬</h2><span id="essence"></span><button data-close class="alt">닫기</button></header>
-<div id="skslots" class="slots"></div><div class="act"><button id="mergeall"></button><button id="gosum" class="alt">스킬 소환</button></div><label><input type="checkbox" id="automerge">재료가 모이면 자동 합성</label>
-<div class="act"><select id="skrar" aria-label="등급"></select><select id="sktype" aria-label="유형"></select><select id="sksort" aria-label="정렬"><option value="id">번호순</option><option value="lv">레벨순</option></select></div>
+<div id="skslots" class="slots"></div><p><small id="sknow"></small></p><div class="act"><select id="skmode" aria-label="자동 장착 기준"></select><button id="skauto">최적 스킬 자동 장착</button></div><div id="skres" role="status"></div><div class="act"><button id="mergeall"></button><button id="gosum" class="alt">스킬 소환</button></div><label><input type="checkbox" id="automerge">재료가 모이면 자동 합성</label>
+<div class="act"><select id="skrar" aria-label="등급"></select><select id="sktype" aria-label="유형"></select><select id="sksort" aria-label="정렬"><option value="id">번호순</option><option value="lv">레벨순</option><option value="eff">효율순</option></select></div><p><small>칸 왼쪽 위 숫자는 그 스킬 하나의 예상 전투 효율이에요.</small></p>
 <div id="sklist"></div></dialog>
 <dialog id="item" class="sheet" aria-labelledby="itemt"><header><span></span><button data-close class="alt">닫기</button></header><div id="itemb"></div></dialog>
 <dialog id="sk" class="sheet" aria-labelledby="skbt"><header><span></span><button data-close class="alt">닫기</button></header><div id="skb"></div></dialog>
@@ -156,6 +157,7 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <script src="skill.js"></script>
 <script src="stage.js"></script>
 <script src="fusion.js"></script>
+<script src="skill-auto.js"></script>
 <script src="gear-ui.js"></script>
 <script>
 const $=i=>document.getElementById(i), KEY='sunset-stickman-1';
@@ -215,7 +217,7 @@ let S=load(), hp=1, foes=[], dead=[], shots=[], nums=[], fx=null, cds={};
 let atkT=0, swing=0, run=1.2, down=0, scroll=0, clock=0, shake=0, note='', noteT=0;
 let barrier=0, inv=0, nul=0, hst={}, fxcd={}, dungeon=false, lastSkill=null, huntN=0, huntT=0; // 보호막, 무적(초), 피해 무효(회), 주인공 상태이상, 장비 효과 대기시간
 
-const mob=(k,kind,i,name=MOB_NAME[k])=>{const t=MOB[k],q=KIND[kind],z=GEAR.heroScale,boss=['mid','boss','world'].includes(kind),h=(boss?Math.max(t.h,130):t.h)*q.size,s=S.stage-1,c=stageInfo(S.stage).ch-1,m=z*q.hp*HARD.hp[c]*GROW.hp**s*(dungeon?DUNGEON.hp:1);
+const mob=(k,kind,i,name=MOB_NAME[k],g=S.stage)=>{const t=MOB[k],q=KIND[kind],z=GEAR.heroScale,boss=['mid','boss','world'].includes(kind),h=(boss?Math.max(t.h,130):t.h)*q.size,s=g-1,c=stageInfo(g).ch-1,m=z*q.hp*HARD.hp[c]*GROW.hp**s*(dungeon?DUNGEON.hp:1);
  return{k,kind,name,boss,el:world().el??FOE.el[k],def:BASE.def*GROW.def**s*(boss?FOE.bossDef:1),hp:t.hp*m,max:t.hp*m,atk:t.atk*z*q.atk*HARD.atk[c]*GROW.atk**s*(dungeon?DUNGEON.atk:1),v:t.v,h,w:h*ATLAS[k][2]/ATLAS[k][3],x:view()+40+i*46,cd:.5,sw:0,hit:0,n:i,st:{}}};
 function spawn(){
  const q=stageInfo(S.stage),w=q.world,one=(m,kind,i)=>mob(m[0],kind,i,m[1]),any=()=>pick(w.mobs,()=>1);

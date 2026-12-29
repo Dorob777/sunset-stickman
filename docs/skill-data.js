@@ -43,6 +43,10 @@ const SKILLCFG={slots:6,max:100,
  cap:{heal:50,barrier:80,damageReduction:50,attackSpeed:120,attackPercent:250,defensePercent:150,duration:.8,stun:6}, // 스킬 하나의 상한. duration: 쿨타임 대비
  lock:.3,                             // 스킬 동작 하나가 끝날 때까지(초) 다음 스킬을 쓰지 않는다
  auto:{heal:60,guard:85}};            // 자동 발동 체력 %
+/* 최적 스킬 자동 장착. weights: 평가 항목의 기본 비중(합 1). modes: boss는 보스전으로 치는 비율, w는 비중에 곱하는 값(곱한 뒤 합을 다시 1로 맞춘다)
+   alive: 일반 무리에서 평균으로 살아 있는 비율, fight: 일반 무리와 싸우는 시간(초), safe: 이만큼 버틸 수 있으면 생존 비중을 그대로 둔다(모자라면 최대 3배, 넉넉하면 최소 1/4배. 생존 우선은 least로 줄이지 않는다) */
+const SKILL_AUTO={cost:0,alive:.6,fight:20,safe:2,weights:{dps:.35,area:.2,buff:.15,survive:.15,synergy:.1,status:.05},
+ modes:{all:{n:'종합 전투',boss:.5,w:{}},hunt:{n:'일반 사냥',boss:0,w:{area:1.8,survive:.5}},boss:{n:'보스 전투',boss:1,w:{dps:1.5,area:.2,survive:1.5}},survive:{n:'생존 우선',boss:.5,least:1,w:{dps:.4,area:.4,buff:.4,synergy:.4,survive:8}}}};
 /* 유형별 특수 성장. dmg/effect/dur: 가산 배율, n: 대상, range: 사거리, status: 상태이상 시간, echo: 추가 타격 위력, ally: 소환수 수, every: 공격 간격 단축 */
 const MILESTONE={
  attack:{10:['대상 +1명',{n:1}],20:['피해 +15%',{dmg:.15}],40:['상태이상과 흡혈 +30%, 피해 +10%',{status:.3,dmg:.1}],50:['1차 각성: 피해 +30%',{dmg:.3}],70:['상태이상과 흡혈 +30%, 피해 +10%',{status:.3,dmg:.1}],80:['2차 각성: 피해 +40%, 대상 +1명',{dmg:.4,n:1}],100:['초월: 60% 위력으로 한 번 더 타격',{echo:.6}]},
