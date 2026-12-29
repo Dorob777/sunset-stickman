@@ -4,4 +4,9 @@
 
 - `docs/`: 게임 (GitHub Pages로 공개되는 폴더)
 - `art/`: 원본 시안과, 시안을 잘라 `docs/sprites-*`를 만드는 `cut.py` (numpy, scipy, pillow 필요)
+- `docs/gear-data.js`, `docs/skill-data.js`: 장비와 스킬의 모든 수치(확률, 가격, 능력치, 비용, 난이도)
+- `docs/gear.js` 장비 계산, `docs/bag.js` 가방과 저장, `docs/skill.js` 스킬, `docs/gear-ui.js` 장비 화면과 골드 터치
+- `docs/skills/skill_001.png`~`030.png`: 스킬 아이콘. 같은 이름의 정사각형 그림으로 바꾸면 교체된다
+- `art/items/`, `art/cut_items.py`: 아이템 원본과 자르는 도구. `art/skill_icons.js`: 스킬 아이콘 만드는 도구
+- 파일을 고친 뒤에는 `node test.js version`으로 버전을 바꿔야 설치된 앱이 새 파일을 받는다
 - `test.js`: `node test.js` (playwright 필요)

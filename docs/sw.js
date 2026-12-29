@@ -1,9 +1,6 @@
-// 저장본으로 바로 열고, 인터넷이 되면 뒤에서 새 버전을 받아 다음 실행에 쓴다
-const C='stickman';
-addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','sprites.js','sprites-c.webp','sprites-n.webp','sprites-o.webp','title.woff2','manifest.json','icon.png']))));
-addEventListener('fetch',e=>{
-  if(e.request.method!=='GET')return;
-  const net=fetch(e.request,{cache:'no-cache'}).then(async r=>{if(r.ok)await(await caches.open(C)).put(e.request,r.clone());return r});
-  e.waitUntil(net.catch(()=>{}));
-  e.respondWith(caches.match(e.request).then(hit=>hit||net));
-});
+// 저장본만으로 연다. 게임 파일이 바뀌면 V도 바꿔야 새 버전을 통째로 받는다(test.js가 맞는지 검사한다)
+const V='6cbed7763d',C='stickman-'+V;
+const FILES=['./','sprites.js','items.js','gear-data.js','gear.js','bag.js','gear-ui.js','skill-data.js','skill.js','sprites-c.webp','sprites-n.webp','sprites-o.webp','items.webp','title.woff2','manifest.json','icon.png',...Array.from({length:30},(_,i)=>`skills/skill_${String(i+1).padStart(3,'0')}.png`)];
+addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
+addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x.startsWith('stickman')).map(x=>caches.delete(x))))));
+addEventListener('fetch',e=>{if(e.request.method==='GET')e.respondWith(caches.open(C).then(c=>c.match(e.request)).then(hit=>hit||fetch(e.request)))});
