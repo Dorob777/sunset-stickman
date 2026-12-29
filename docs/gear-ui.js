@@ -132,7 +132,8 @@ function bagUI(){
  $('worn').innerHTML=Object.keys(SLOTS).map(k=>{const i=byId(S.gear[k]);return i?cell(i):`<div class="cell none">${SLOTS[k].n}</div>`}).join('')+`<div class="cp">전투력<b>${fmt(Math.floor(now))}</b></div>`;
  const pw=new Map(shown().map(i=>[i,itemPower(i)])),l=[...pw.keys()].sort((a,b)=>b.isFavorite-a.isFavorite||(view_.sort==='power'?pw.get(b)-pw.get(a):view_.sort==='level'?b.itemLevel-a.itemLevel:b.acquiredAt-a.acquiredAt));
  listed=l;$('list').innerHTML=l.map(i=>cell(i,pw.get(i)>now?'<u>▲</u>':'')).join('')||'<p>여기에 해당하는 장비가 없어요. 보스는 반드시 장비를 떨어뜨려요.</p>';
- put($('bagt'),`아이템 ${bagItems().length}/${GEAR.bag}`);
+ put($('bagt'),`아이템 ${bagItems().length}/${bagSize()}`);
+ const top=S.bagUp>=BAG_UP.max;$('growbtn').disabled=top||S.gold<bagCost();$('growbtn').dataset.ask='';$('growbtn').innerHTML=top?'가방 최대 크기':`가방 ${BAG_UP.size}칸 늘리기<small>${fmt(bagCost())} 골드</small>`;
  $('boxbtn').hidden=!S.box.length;put($('boxbtn'),`임시 보관함 ${S.box.length}개 가져오기`);
  const n=shown().filter(i=>canDump(i)&&T(i).r<=view_.max).length;
  for(const [id,w] of[['sellall','판매'],['breakall','분해']]){put($(id),`${n}개 ${w}`);$(id).disabled=!n;$(id).dataset.ask=''}
@@ -140,7 +141,7 @@ function bagUI(){
  unseen=0;
 }
 /* 되돌릴 수 없는 버튼: 한 번 누르면 묻고, 3초 안에 다시 누르면 실행한다 */
-function twice(b,msg,f){if(b.dataset.ask){b.dataset.ask='';return f()}b.dataset.ask='1';const old=b.textContent;b.textContent=msg;setTimeout(()=>{if(b.dataset.ask){b.dataset.ask='';b.textContent=old}},3000)}
+function twice(b,msg,f){if(b.dataset.ask){b.dataset.ask='';return f()}b.dataset.ask='1';const old=b.innerHTML;b.textContent=msg;setTimeout(()=>{if(b.dataset.ask){b.dataset.ask='';b.innerHTML=old}},3000)}
 
 /* ---------- 장비 상세, 강화, 재련 ---------- */
 let cur=null,locks=new Set,picked=null;
@@ -267,6 +268,7 @@ function gearUI(){
  $('trash').onchange=e=>{S.trash[e.target.value]=e.target.checked;save()};for(const k of['sound','music'])$(k).onchange=e=>{S[k]=e.target.checked;save()};
  const act=f=>()=>{f();save();bagUI();ui()};
  $('bagbtn').onclick=()=>{bagUI();ui();$('bag').showModal()};
+ $('growbtn').onclick=()=>twice($('growbtn'),`${fmt(bagCost())} 골드로 늘리기, 한 번 더`,act(()=>toast(growBag()?`가방이 ${bagSize()}칸이 됐어요`:'가방을 늘리지 못했어요')));
  $('boxbtn').onclick=act(()=>{if(!claimBox())toast('가방에 빈칸이 없어요')});
  for(const [id,how,w] of[['sellall','sell','판매'],['breakall','salvage','분해']])$(id).onclick=()=>twice($(id),'한 번 더 누르면 '+w,act(()=>{const r=dump(listed.filter(i=>T(i).r<=view_.max),how);toast(`${r.n}개 ${w}: ${how==='sell'?fmt(r.sum)+' 골드':'강화석 '+fmt(r.sum)}`)}));
  for(const id of['worn','list','sumr','planb'])$(id).onclick=e=>{const b=e.target.closest('[data-id],[data-sk]');if(b)b.dataset.sk?openSkill(b.dataset.sk):openItem(byId(b.dataset.id))};

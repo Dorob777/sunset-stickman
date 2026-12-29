@@ -117,7 +117,7 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <div id="panel"><div id="skills"></div><button id="tap"><svg viewBox="0 0 48 40" aria-hidden="true"><g stroke="#2a1230" stroke-width="2.5" fill="#ffc21e"><ellipse cx="15" cy="32" rx="12" ry="5.5"/><ellipse cx="15" cy="26" rx="12" ry="5.5"/><circle cx="31" cy="19" r="15"/><circle cx="31" cy="19" r="10" fill="#ffe27a"/></g><path d="M35 14.5a6.5 6.5 0 1 0 1 6h-5" fill="none" stroke="#a5660a" stroke-width="3"/></svg><span><b>GOLD TAP</b><small>터치 +1 · 길게 누르면 초당 +10</small></span><small id="tapsum">누적 0 G</small></button><div id="ups"></div></div>
 <dialog id="off"><p id="offt"></p><div class="big" id="offg"></div><p id="offi"></p><br><form method="dialog"><button id="offok">계속 싸우기</button></form></dialog>
 <dialog id="bag" class="sheet" aria-labelledby="bagt"><header><h2 id="bagt">아이템</h2><button data-close class="alt">닫기</button></header>
-<div id="worn"></div><div class="act"><select id="goal" aria-label="자동 장착 기준"></select><button id="best">자동 장착</button><button id="fusebtn" class="alt">장비 합성</button></div><div class="act"><button id="boxbtn" hidden></button></div>
+<div id="worn"></div><div class="act"><select id="goal" aria-label="자동 장착 기준"></select><button id="best">자동 장착</button><button id="fusebtn" class="alt">장비 합성</button></div><div class="act"><button id="boxbtn" hidden></button><button id="growbtn" class="alt"></button></div>
 <div class="act"><select id="fslot" aria-label="부위"></select><select id="frar" aria-label="등급"></select><select id="fsort" aria-label="정렬"><option value="power">전투력순</option><option value="level">레벨순</option><option value="new">획득순</option></select></div>
 <div id="list"></div>
 <h3>한 번에 정리</h3><p><small>위에 보이는 장비 중 고른 등급까지만 정리해요. 착용, 잠금, 즐겨찾기 장비는 남아요.</small></p>
@@ -182,7 +182,7 @@ function fmt(n){
  const i=Math.floor(Math.log10(n)/3+1e-9),x=n/1e3**i,d=x<10?100:x<100?10:1;
  return i<UNITS.length?Math.floor(x*d+1e-6)/d+UNITS[i]:n.toExponential(2);
 }
-const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,goal:'power',fuseMax:2,fuseEnh:false,auto:true,sound:true,music:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),paid:{gear:0,skill:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
+const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,goal:'power',fuseMax:2,fuseEnh:false,bagUp:0,auto:true,sound:true,music:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),paid:{gear:0,skill:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
 function load(){
  const s=fresh();
  try{

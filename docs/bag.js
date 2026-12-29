@@ -3,7 +3,8 @@ const byId=id=>S.items.find(i=>i.instanceId===id);
 const worn=()=>Object.values(S.gear).map(byId).filter(Boolean);
 const isWorn=i=>S.gear[T(i).slot]===i.instanceId;
 const bagItems=()=>S.items.filter(i=>!isWorn(i));
-const room=()=>GEAR.bag-bagItems().length;
+const bagSize=()=>GEAR.bag+S.bagUp*BAG_UP.size,bagCost=()=>Math.round(BAG_UP.gold*BAG_UP.raise**S.bagUp),room=()=>bagSize()-bagItems().length;
+function growBag(){const c=bagCost();if(S.bagUp>=BAG_UP.max||S.gold<c)return false;S.gold-=c;S.bagUp++;if(save())return true;S.gold+=c;S.bagUp--;return false}
 const canDump=i=>!isWorn(i)&&!i.isLocked&&!i.isFavorite;
 const freshStats=()=>({summons:0,goldSpent:0,fusions:0,byRarity:{},byMonster:{}});
 const heroBase=()=>({attack:ups('atk')*GEAR.heroScale,maxHp:ups('hp')*GEAR.heroScale,regen:ups('reg')*GEAR.heroScale,speed:ups('spd'),crit:ups('cri'),critDamage:ups('cd'),level:S.level,skill:skillRate()});
@@ -78,7 +79,7 @@ function loadGear(s,d,ok){
  for(const k of['stone','exp'])if(ok(d[k]))s[k]=d[k];
  if(ok(d.level))s.level=Math.max(1,Math.min(1e4,Math.floor(d.level)));
  if(ok(d.keys))s.keys=Math.min(DUNGEON.keys,Math.floor(d.keys));if(ok(d.keyT))s.keyT=d.keyT;
- s.sound=d.sound!==false;s.music=d.music!==false;s.go=d.go!==false;s.retry=d.retry!==false;if(SPEEDS.includes(d.speed))s.speed=d.speed;if(Object.hasOwn(GOALS,d.goal??''))s.goal=d.goal;s.fuseEnh=d.fuseEnh===true;if([0,1,2,3,4].includes(d.fuseMax))s.fuseMax=d.fuseMax;for(const r of RARITIES)if(d.trash?.[r]===true)s.trash[r]=true;
+ s.sound=d.sound!==false;s.music=d.music!==false;s.go=d.go!==false;s.retry=d.retry!==false;if(SPEEDS.includes(d.speed))s.speed=d.speed;if(Object.hasOwn(GOALS,d.goal??''))s.goal=d.goal;s.fuseEnh=d.fuseEnh===true;if([0,1,2,3,4].includes(d.fuseMax))s.fuseMax=d.fuseMax;if(Number.isInteger(d.bagUp))s.bagUp=Math.max(0,Math.min(BAG_UP.max,d.bagUp));for(const r of RARITIES)if(d.trash?.[r]===true)s.trash[r]=true;
  for(const k in s.income)if(ok(d.income?.[k]))s.income[k]=d.income[k];if(ok(d.hunt))s.hunt=d.hunt;
  for(const k in s.paid)if(ok(d.paid?.[k]))s.paid[k]=Math.floor(d.paid[k]);
  for(const k of['summons','goldSpent','fusions'])if(ok(d.stats?.[k]))s.stats[k]=d.stats[k];

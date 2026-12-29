@@ -39,6 +39,9 @@ const GEAR={
  levelBonus:.02, exp:{base:270,growth:1.007}, // 캐릭터 레벨 1당 공격력과 체력 +2%
  power:{unique:.05,legendary:.1,relic:.18,growth:.15}}; // 전투력 표시에서 고유 효과와 성장 옵션의 비중
 
+/* 가방 확장: 한 번에 늘어나는 칸, 최대 횟수, 첫 가격, 살 때마다 곱하는 배율 */
+const BAG_UP={size:20,max:15,gold:5000,raise:1.5};
+
 /* 장비 등급 합성: 필요한 재료 수, 골드 비용, 성공률(0~1) */
 const FUSION={need:5,gold:0,success:1};
 
