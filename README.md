@@ -6,6 +6,7 @@
 - `art/`: 원본 시안과, 시안을 잘라 `docs/sprites-*`를 만드는 `cut.py` (numpy, scipy, pillow 필요)
 - `docs/gear-data.js`, `docs/skill-data.js`: 장비와 스킬의 모든 수치(확률, 가격, 능력치, 비용, 난이도)
 - `docs/stage-data.js`: 월드 20개, 소스테이지 구성, 성장률, 월드별 난이도(`HARD`), 최초 클리어 보상. `docs/stage.js`: 스테이지 진행, 배경, 음악, 선택 화면
+- `docs/hero-data.js`: 영웅 12종족의 배율, 성장, 패시브, 초월, 소환 확률. `docs/hero.js`: 영웅 소환, 성장, 교체, 화면. `docs/hero-art.js`: 영웅 24명의 그림(기사 그림에 종족별 부분을 그려 넣는다)
 - `docs/fusion.js`: 장비 등급 합성과 자동 장착. 필요 수량, 비용, 성공률, 가방 칸 수는 `docs/gear-data.js`의 `FUSION`, `GEAR`
 - `docs/gear.js` 장비 계산, `docs/bag.js` 가방과 저장, `docs/skill.js` 스킬, `docs/skill-auto.js` 최적 스킬 자동 장착(비중은 `docs/skill-data.js`의 `SKILL_AUTO`), `docs/gear-ui.js` 장비 화면과 골드 터치
 - `docs/skills/skill_001.png`~`030.png`: 스킬 아이콘. 같은 이름의 정사각형 그림으로 바꾸면 교체된다

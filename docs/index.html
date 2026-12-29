@@ -110,11 +110,14 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 .bar{position:sticky;bottom:-16px;margin:12px -16px -16px;padding:8px 16px max(12px,env(safe-area-inset-bottom,0px));background:var(--cream);border-top:1px solid #2a123026}.bar.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.bar.four button{padding:2px;min-height:38px;font-size:12px;width:100%}.bar.four small{font-size:10px}
 .pl{list-style:none;margin:8px 0;padding:0}.pl li{display:grid;grid-template-columns:44px auto 44px 1fr;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #2a123026;line-height:1.15}.pl b{font-size:14px;filter:brightness(.72)}
 .cell.sk em{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000;z-index:1;font-size:10px;top:0}.sheet .lk{width:100%;min-height:32px;margin-top:4px;padding:0;font-size:10px;background:#f3dcc0;color:var(--ink)}.sheet .lk[aria-pressed=true]{background:var(--sun);font-weight:700}#skauto{flex:1.6}#skres p{margin:6px 0}
-</style></head><body>
+#herol{display:grid;gap:6px;margin:10px 0;grid-template-columns:repeat(4,minmax(0,1fr))}#herol p{grid-column:1/-1;padding:16px 0}
+.sheet .hc{position:relative;width:100%;padding:8px 2px 5px;border:3px solid var(--c);color:var(--ink);background:radial-gradient(circle at 50% 30%,#fff1dc,color-mix(in srgb,var(--c) 40%,#fff1dc));overflow:hidden;line-height:1.25}.hc img{display:block;width:78%;margin:auto}.hc b{font-size:13px}.hc.no img,.cell.hs.no img{filter:brightness(.25)}.hc u{position:absolute;right:4px;top:9px;color:#1c7a35;text-decoration:none;font-size:13px}
+.hh{text-align:center;border-radius:16px;margin-top:8px;padding:4px 0 8px;background:radial-gradient(circle at 50% 40%,#fff,color-mix(in srgb,var(--c) 45%,#fff1dc))}#hbody{position:static;width:min(72%,280px);height:auto;margin:auto}.hh small{display:block}#hdb .act.wrap button{flex:1 1 45%}
+#sumr .cell.hs img{height:auto;aspect-ratio:1}</style></head><body>
 <div id="scene"><canvas id="cv" role="img" aria-label="스틱맨 검사가 적과 자동으로 싸우는 장면"></canvas>
 <div id="top"><h1 id="stage"><small id="wn"></small><span id="sn"></span></h1><div id="res"><b id="gold">0</b><br><span id="sub"></span></div></div>
 <div id="ctl"></div>
-<div id="menu"><button id="dunbtn">던전</button><button id="sumbtnopen">소환</button><button id="skillbtn">스킬<b id="skn"></b></button><button id="bagbtn">아이템<b id="newn"></b></button></div></div>
+<div id="menu"><button id="dunbtn">던전</button><button id="sumbtnopen">소환</button><button id="herobtn">영웅<b id="hrn"></b></button><button id="skillbtn">스킬<b id="skn"></b></button><button id="bagbtn">아이템<b id="newn"></b></button></div></div>
 <div id="panel"><div id="skills"></div><button id="tap"><svg viewBox="0 0 48 40" aria-hidden="true"><g stroke="#2a1230" stroke-width="2.5" fill="#ffc21e"><ellipse cx="15" cy="32" rx="12" ry="5.5"/><ellipse cx="15" cy="26" rx="12" ry="5.5"/><circle cx="31" cy="19" r="15"/><circle cx="31" cy="19" r="10" fill="#ffe27a"/></g><path d="M35 14.5a6.5 6.5 0 1 0 1 6h-5" fill="none" stroke="#a5660a" stroke-width="3"/></svg><span><b>GOLD TAP</b><small id="tapnow"></small><small id="tapbest"></small></span><span><small id="tapsum"></small><small id="tapnext"></small></span></button><div id="ups"></div></div>
 <dialog id="off"><p id="offt"></p><div class="big" id="offg"></div><p id="offi"></p><br><form method="dialog"><button id="offok">계속 싸우기</button></form></dialog>
 <dialog id="bag" class="sheet" aria-labelledby="bagt"><header><h2 id="bagt">아이템</h2><button data-close class="alt">닫기</button></header>
@@ -134,14 +137,17 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <h3>자동 합성</h3><p><small id="fuallt"></small></p><div class="act"><select id="fumax" aria-label="재료로 쓸 최고 등급"></select><button id="fuall"></button></div>
 <p><small>버튼을 누를 때만 한 번 합성해요. 나중에 얻은 장비는 저절로 합성되지 않아요. 강화한 장비는 쓰지 않아요.</small></p></div></dialog>
 <dialog id="summon" class="sheet" aria-labelledby="sumt"><header><h2 id="sumt">장비 소환</h2><b id="sumg"></b><button data-close class="alt">닫기</button></header>
-<div class="act"><button id="tab-gear" class="alt">장비</button><button id="tab-skill" class="alt">스킬</button></div>
+<div class="act"><button id="tab-gear" class="alt">장비</button><button id="tab-skill" class="alt">스킬</button><button id="tab-hero" class="alt">영웅</button></div>
 <canvas id="sumcv" aria-hidden="true"></canvas><div id="sumr" hidden></div><button id="skip" class="alt" hidden>연출 건너뛰기</button><div class="act"><button id="sumagain" class="alt" hidden></button></div>
 <div id="sumbtn" class="act"><button id="one"></button><button id="ten"></button></div><p id="sumn"></p><p><small id="sumup"></small></p>
-<details id="ratesbox"><summary>등급별 획득 확률</summary><div id="rates"></div></details></dialog>
+<details id="ratesbox"><summary id="ratest">등급별 획득 확률</summary><div id="rates"></div></details></dialog>
 <dialog id="skill" class="sheet" aria-labelledby="skt"><header><h2 id="skt">스킬</h2><span id="essence"></span><button data-close class="alt">닫기</button></header>
 <div id="skslots" class="slots"></div><p><small id="sknow"></small></p><div class="act"><select id="skmode" aria-label="자동 장착 기준"></select><button id="skauto">최적 스킬 자동 장착</button></div><div id="skres" role="status"></div><div class="act"><button id="mergeall"></button><button id="gosum" class="alt">스킬 소환</button></div><label><input type="checkbox" id="automerge">재료가 모이면 자동 합성</label>
 <div class="act"><select id="skrar" aria-label="등급"></select><select id="sktype" aria-label="유형"></select><select id="sksort" aria-label="정렬"><option value="id">번호순</option><option value="lv">레벨순</option><option value="eff">효율순</option></select></div><p><small>칸 왼쪽 위 숫자는 그 스킬 하나의 예상 전투 효율이에요.</small></p>
 <div id="sklist"></div></dialog>
+<dialog id="hero" class="sheet" aria-labelledby="herot"><header><h2 id="herot">영웅</h2><button id="herosum">영웅 소환</button><button data-close class="alt">닫기</button></header>
+<div class="act"><select id="hown" aria-label="보유 여부"></select><select id="hrace" aria-label="종족"></select><select id="hgrade" aria-label="등급"></select></div><div id="herol"></div></dialog>
+<dialog id="hd" class="sheet" aria-labelledby="hdt"><header><span></span><button data-close class="alt">닫기</button></header><div id="hdb"></div></dialog>
 <dialog id="item" class="sheet" aria-labelledby="itemt"><header><span></span><button data-close class="alt">닫기</button></header><div id="itemb"></div></dialog>
 <dialog id="sk" class="sheet" aria-labelledby="skbt"><header><span></span><button data-close class="alt">닫기</button></header><div id="skb"></div></dialog>
 <dialog id="stages" class="sheet" aria-labelledby="stagest"><header><h2 id="stagest">스테이지</h2><button data-close class="alt">닫기</button></header><p id="bestt"></p><div class="act"><button id="gotop">도전 중인 스테이지로 이동</button></div>
@@ -155,6 +161,9 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <script src="bag.js"></script>
 <script src="skill-data.js"></script>
 <script src="skill.js"></script>
+<script src="hero-data.js"></script>
+<script src="hero-art.js"></script>
+<script src="hero.js"></script>
 <script src="stage.js"></script>
 <script src="fusion.js"></script>
 <script src="skill-auto.js"></script>
@@ -184,7 +193,7 @@ function fmt(n){
  const i=Math.floor(Math.log10(n)/3+1e-9),x=n/1e3**i,d=x<10?100:x<100?10:1;
  return i<UNITS.length?Math.floor(x*d+1e-6)/d+UNITS[i]:n.toExponential(2);
 }
-const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,goal:'power',fuseTop:4,bagUp:0,auto:true,sound:true,music:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),paid:{gear:0,skill:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
+const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,goal:'power',fuseTop:4,bagUp:0,auto:true,sound:true,music:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),hero:freshHero(),paid:{gear:0,skill:0,hero:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
 function load(){
  const s=fresh();
  try{
@@ -228,7 +237,7 @@ function spawn(){
  if(q.boss||dungeon){note=dungeon?'던전':KIND[q.boss].n+' 등장';noteT=1.6}
 }
 const say2=(s,c)=>nums.length<45&&nums.push({x:HX,y:104,t:1.3,s,c,z:15});
-function heal(p,flat=0){hp=Math.min(D.maxHp,hp+(D.maxHp*p/100+flat)*D.heal*(hst.curse?.5:1))}
+function heal(p,flat=0){const x=hp+(D.maxHp*p/100+flat)*D.heal*(hst.curse?.5:1),o=D.perk.overheal;hp=Math.min(D.maxHp,x);if(o&&x>hp)barrier=Math.max(barrier,Math.min(D.maxHp*o/100,barrier+x-hp))}
 function hurt(e,dmg,{crit,proc,el='physical',dot}={}){
  if(e.hp<=0)return;
  e.hp-=dmg;if(!dot)e.hit=.12;
@@ -251,6 +260,7 @@ function strike(e,mult,{skill,proc,el=D.weapon}={}){
  const crit=Math.random()*100<D.criticalChance,big=e.boss,def=e.def*(1-D.armorPenetration/100),dr=def/(def+D.attack);
  let d=D.attack*mult*elementMult(D,all||D.weapon==='chaos'?'chaos':el)*(crit?D.criticalDamage/100:1)*boost(skill?D.skillDamage:D.basicDamage);
  d*=boost(big?D.bossDamage:e.kind==='elite'?D.eliteDamage:D.normalDamage)*(e.hp<e.max*.3?boost(D.executeDamage):1)*(1-dr)*(e.st.curse?1+STATUS.curse.v:1);
+ d*=boost(D.perk.rage*(1-Math.max(0,hp)/D.maxHp))*(e.st.stun?boost(D.perk.stunDamage):1);
  if(el==='holy'&&FOE.undead.includes(e.k))d*=boost(ELEMENT.holy.undead);
  if(D.lifeSteal)heal(0,Math.min(d,e.hp)*D.lifeSteal/100);
  const real=Math.min(d,e.hp);hurt(e,d,{crit,proc,el});
@@ -261,7 +271,7 @@ function inflict(e,k,t){const q=STATUS[k];if(!q||e.hp<=0)return;const o=e.st[k];
 /* 기본 공격이 맞았을 때만 생기는 일 */
 function basicHit(e){
  const el=D.weapon==='chaos'?pick(ELEMS,()=>1):D.weapon,q=ELEMENT[el],roll=p=>Math.random()*100<p,near=foes.filter(f=>f!==e).sort((a,b)=>a.x-b.x);
- strike(e,1,{el});
+ strike(e,nextHit?boost(D.perk.nextHit):1,{el});nextHit=false;for(const k in D.perk.extra)strike(e,D.perk.extra[k],{proc:true,el:k});
  if(q.status&&roll(q.status[1]))inflict(e,q.status[0]);if(q.also&&roll(q.also[1]))inflict(e,q.also[0]);if(q.healOnHit)heal(q.healOnHit);
  for(const [k,s] of[['burnChance','burn'],['freezeChance','freeze'],['stunChance','stun'],['poisonChance','poison'],['bleedChance','bleed']])if(D[k]&&roll(D[k]))inflict(e,s);
  if(q.chain&&near.length&&roll(q.chain.chance)){const l=near.slice(0,q.chain.n);arc(e,l,el);l.forEach(f=>strike(f,q.chain.mult,{proc:true,el}))}
@@ -274,7 +284,7 @@ function fire(on,e){for(const f of D.fx)if(f.on===on&&!(fxcd[f.id]>0)&&Math.rand
 function runFx(f,e){
  say2(f.name,ELEMENT[f.el]?.color??'#fff1dc');
  if(f.dmg||f.st){const l=[...(e&&e.hp>0?[e]:[]),...foes.filter(x=>x!==e&&x.x<view())].slice(0,f.n);if(l.length>1&&f.el==='lightning')arc(l[0],l.slice(1),f.el);
-  for(const x of l){burst(x.x,-x.h/2,ELEMENT[f.el??'physical'].color,8);if(f.dmg)strike(x,f.dmg,{skill:true,proc:true,el:f.el??'physical'});if(f.st)inflict(x,f.st)}}
+  for(const x of l){burst(x.x,-x.h/2,ELEMENT[f.el??'physical'].color,8);if(f.dmg)for(let i=0;i<(f.hits??1);i++)strike(x,f.dmg,{skill:true,proc:true,el:f.el??'physical'});if(f.st)inflict(x,f.st)}}
  if(f.revive)hp=D.maxHp*f.revive/100;
  if(f.heal)heal(f.heal);if(f.barrier)barrier=Math.min(D.maxHp,barrier+D.maxHp*f.barrier/100*D.barrier);
  if(f.inv)inv=Math.max(inv,f.inv);if(f.nul)nul=Math.max(nul,f.nul);
@@ -287,15 +297,15 @@ function runFx(f,e){
 function takeHit(raw,e){
  if(inv>0)return say2('무적','#fff3a0');
  if(nul>0){nul--;return say2('무효','#fff3a0')}
- if(Math.random()*100<D.dodgeChance){say2('회피','#a8f0dc');fire('dodge',e);return}
+ if(Math.random()*100<D.dodgeChance){say2('회피','#a8f0dc');nextHit=D.perk.nextHit>0;fire('dodge',e);return}
  const block=Math.random()*100<D.blockChance,big=e.boss;
- let d=raw*(1-totalCut([defenseCut(D.defense,S.stage),D.damageReduction/100,big?D.bossDamageReduction/100:0,e.el?Math.min(.8,D.elementResistance/100):0,block?D.blockReduction/100:0]));
- const a=Math.min(barrier,d);barrier-=a;d-=a;hp-=d;
+ let d=raw*(1-totalCut([defenseCut(D.defense,S.stage),D.damageReduction/100,big?D.bossDamageReduction/100:0,e.el?Math.min(.8,D.elementResistance/100):0,block?D.blockReduction/100:0,e.el==='fire'?D.perk.fireResist/100:0]));
+ const a=Math.min(barrier,d);barrier-=a;d-=a;const m=Math.min(mana,d*D.perk.mana.take/100);mana-=m;d-=m;hp-=d;heroHit=.16;voice('hit');
  if(D.damageReflect&&e.hp>0)hurt(e,raw*D.damageReflect/100,{proc:true});
  if(block){say2('방어','#7fd8ff');heal(D.blockHeal);fire('block',e)}
  if(hp<=0){if(fire('fatal',e))return;hp=0;return}
  if(hp<D.maxHp*.35)fire('low',e);fire('hurt',e);
- const k=FOE.inflict[e.el];if(k&&Math.random()*100<FOE.inflictChance*(1-Math.min(100,D.statusResistance)/100))hst[k]={t:FOE.inflictTime,d:STATUS[k].dps?e.atk*FOE.inflictDps:0};
+ const k=FOE.inflict[e.el];if(k&&Math.random()*100<FOE.inflictChance*(1-Math.min(100,D.statusResistance)/100))hst[k]={t:FOE.inflictTime,d:STATUS[k].dps?e.atk*FOE.inflictDps*(k==='burn'?1-D.perk.fireResist/100:1):0};
 }
 function enterDungeon(){
  chargeKeys();if(frontier()<DUNGEON.at||S.keys<1||dungeon||down>0)return false;
@@ -308,7 +318,7 @@ function step(dt){
  if(fx&&(fx.t-=dt)<=0)fx=null;
  nums=nums.filter(n=>(n.t-=dt/2)>0);dead=dead.filter(e=>(e.t-=dt)>0);
  if(down>0){if((down-=dt)<=0){if(dungeon){dungeon=false;moveTo(S.stage)}else failStage();hp=D.maxHp}return}
- heal(0,D.regen/D.heal*dt);
+ heal(0,D.regen/D.heal*dt);heroHit-=dt;mana=Math.min(manaMax(),mana+manaMax()*D.perk.mana.regen/100*dt);
  for(const k in hst){hp-=hst[k].d*dt;if((hst[k].t-=dt)<=0)delete hst[k]}
  if(!foes.length){
   shots=[];if(hp<=0)hp=1;
@@ -323,7 +333,7 @@ function step(dt){
  for(const e of foes.slice())for(const k in e.st){const s=e.st[k];if((s.t-=dt)<=0)delete e.st[k];if(s.d&&(s.a+=dt)>=.5){s.a-=.5;hurt(e,s.d*s.n*.5,{proc:true,dot:true,el:STATUS[k].el})}}
  atkT-=dt*(hst.slow?.7:1);
  const near=foes.reduce((a,b)=>!a||b.x-reach(b)<a.x-reach(a)?b:a,null);
- if(near&&near.x<reach(near)+18){fire('tick',near);if(atkT<=0&&near.hp>0){atkT=1/D.attackSpeed;swing=.2;basicHit(near)}}
+ if(near&&near.x<reach(near)+18){fire('tick',near);if(atkT<=0&&near.hp>0){atkT=1/D.attackSpeed;swing=.2;voice('attack');basicHit(near)}}
  foes.slice().forEach((e,i)=>{
   if(e.hp<=0)return;
   e.hit-=dt;e.sw-=dt;if(e.st.freeze||e.st.stun){e.walk=false;return}
@@ -333,7 +343,7 @@ function step(dt){
  });
  if(!foes.length)return stageCheck();
  shots=shots.filter(o=>{o.x-=dt*230;if(o.x>HX+10)return true;takeHit(o.e.atk,o.e);return false});
- if(hp<=0&&!fire('fatal',near)){hp=0;shots=[];hst={};barrier=0;allies=[];down=1.8;note=dungeon?'던전 실패. 열쇠는 그대로예요':'쓰러졌다! 강화하고 다시 도전';noteT=1.8;return}
+ if(hp<=0&&!fire('fatal',near)){hp=0;shots=[];hst={};barrier=0;allies=[];down=1.8;voice('die');note=dungeon?'던전 실패. 열쇠는 그대로예요':'쓰러졌다! 강화하고 다시 도전';noteT=1.8;return}
  if(!foes.length)stageCheck();
 }
 /* 나온 몬스터를 다 잡았을 때 */
@@ -402,15 +412,18 @@ function sprite(name,k,flash){
  if(PASS==='normal'){g.save();g.globalCompositeOperation='destination-out';put(s.c);g.restore();return put(s.n)}
  put(flash?s.w:MOB[name]?monsterSheet():s.c);
 }
-const HERO=.292, SMALL=HERO*1.87; // 작은 동작 그림은 머리 크기가 같아지게 키운다
+const HEROK=.292, SMALL=HEROK*1.87; // 작은 동작 그림은 머리 크기가 같아지게 키운다
+const heroTop=()=>{const L=lookOf(HERO[S.hero.on]);return 90*L.size[1]+16+(L.halo||L.horn||['top','mohawk','helm','crown','flame'].includes(L.front)?20:0)};
 function hero(){
- const spin=fx?.k==='spin',b=Math.sin(clock*3);
- if(down>0)return sprite('idle',HERO);
+ const {race,sex}=HERO[S.hero.on],[tempo,lift]=GAIT[race],fem=sex==='F',spin=fx?.k==='spin',b=Math.sin(clock*3*tempo),q=1.8-down;
+ // 쓰러짐: 남성은 뒤로 넘어가고 여성은 앞으로 무너진다. 언데드는 흩어진다
+ if(down>0){if(fem){g.translate(0,Math.min(6,q*14));g.rotate(Math.min(1.35,q*3.4))}else g.rotate(-Math.min(1.45,q*5));if(race==='undead')g.globalAlpha=Math.max(.25,1-q*.9);return sprite('idle',HEROK)}
+ const hit=heroHit>0;if(hit){g.translate(-5*heroHit/.16,0);g.rotate(-.08*heroHit/.16)}
  if(fx?.k==='bolt'){g.translate(0,-34*Math.sin(Math.PI*(1-fx.t/fx.T)));return sprite('jump',SMALL)}
- if(spin||fx?.k==='slash'||swing>0){const p=fx?1-fx.t/fx.T:1-swing/.2;g.translate(8*Math.sin(Math.PI*p),0);g.rotate(.1*p);return sprite('slash',SMALL)}
- if(fx?.k==='heal')return sprite('block',SMALL);
- if(!foes.length){const q=clock*11;g.translate(0,-3.5*Math.abs(Math.sin(q)));g.rotate(.05*Math.sin(q));return sprite('run',SMALL)}
- g.scale(1-b*.008,1+b*.015);sprite('idle',HERO);
+ if(spin||fx?.k==='slash'||swing>0){const p=fx?1-fx.t/fx.T:1-swing/.2;g.translate(8*Math.sin(Math.PI*p),0);g.rotate((fem?.05:.12)*p);if(fem)g.translate(0,-5*Math.sin(Math.PI*p));return sprite('slash',SMALL,hit)}
+ if(fx?.k==='heal')return sprite('block',SMALL,hit);
+ if(!foes.length){const q=clock*11*tempo;g.translate(0,-lift*Math.abs(Math.sin(q)));g.rotate(.05*Math.sin(q));return sprite('run',SMALL)}
+ g.scale(1-b*.008,1+b*.015);if(fem)g.rotate(.015*Math.sin(clock*1.7));sprite('idle',HEROK,hit);
 }
 function monster(e){
  const m=MOB[e.k],[, , ,H]=ATLAS[e.k],q=clock*(m.v/9+3)+e.n*1.7,s=Math.sin(q),p=e.sw>0?Math.sin(Math.PI*(1-e.sw/.25)):0;
@@ -435,7 +448,7 @@ function actors(){
   if(PASS==='albedo'||PASS==='bake')drawFoeMarks(e);
  }
  drawAllies(true);shadow(HX,26);
- g.save();g.translate(HX,0);if(down>0)g.rotate(-Math.min(1.45,(1.8-down)*5));hero();g.restore();
+ g.save();g.translate(HX,0);const [sx,sy]=LOOK[HERO[S.hero.on].race].size;g.scale(sx,sy);hero();g.restore();
  drawAllies(false);
  if(PASS!=='ao')for(const o of shots){if(PASS==='normal'){g.clearRect(o.x-9,-51,18,18);continue}
   g.fillStyle='#8b3df0';g.beginPath();g.arc(o.x,-42,8,0,7);g.fill();g.fillStyle='#f3e2ff';g.beginPath();g.arc(o.x,-42,4,0,7);g.fill()}
@@ -461,7 +474,7 @@ function draw(){
   g.beginPath();g.moveTo(x-1.3,14);g.quadraticCurveTo(x,14-h*.6,x+wd,14-h);g.quadraticCurveTo(x+1.4,14-h*.5,x+1.5,14);g.fill()}
  if(PASS!=='normal')drawVfx();
  if(PASS!=='normal')drawHeroMarks();
- bar(HX-24,-106,48,hp/D.maxHp,'#fff1dc');
+ bar(HX-24,-heroTop(),48,hp/D.maxHp,'#fff1dc');
  drawLoot();
  for(const n of nums){g.globalAlpha=Math.min(1,n.t*3);text(n.s,n.x,-n.y-(.8-n.t)*36,n.z??15,n.c||'#fff')}
  g.globalAlpha=1;g.restore();
@@ -556,6 +569,7 @@ function ui(){
  put($('sub'),`Lv.${S.level} · 강화석 ${fmt(Math.floor(S.stone))}`);put($('dunbtn'),frontier()<DUNGEON.at?'던전':`던전 ${S.keys}/${DUNGEON.keys}`);chargeKeys();
  hotbar();
  put($('skn'),Object.keys(S.skill.own).some(id=>canMerge(id))?'▲':'');
+ put($('hrn'),Object.values(S.hero.own).some(o=>canOpen(o)||canLevel(o)||canTrans(o))?'▲':'');
  put($('newn'),unseen?String(unseen):'');
  $('auto').setAttribute('aria-pressed',S.auto);
  for(const u of UPS){const b=$('u-'+u.k),[,lv,val,c]=b.children,l=S.lv[u.k],lock=frontier()<u.at,max=l>=(u.max??1e4);
@@ -575,7 +589,7 @@ function welcome(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();save()}else welcome()});
 addEventListener('pagehide',save);
 setInterval(()=>{if(!document.hidden)save()},5000);
-recalc();giveGifts();recalc();hp=D.maxHp;welcome();ui();
+recalc();giveGifts();recalc();hp=D.maxHp;mana=manaMax();welcome();ui();
 let last=performance.now(),uiT=0,slow=0;
 function loop(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
  slow=Math.max(0,slow+(dt>.024?dt:-dt));if(slow>2&&sharp>1){sharp=1;size()} // 느린 프레임이 이어지면 해상도를 낮춘다

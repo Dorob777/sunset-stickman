@@ -24,7 +24,7 @@ let allies=[],castT=0,vfx=[];
 const inRange=(e,r)=>e.x<view()+10&&(!r||e.x<HX+24+e.w*.36+r);
 function castSkill(id,k=1,proc=false){
  const s=skillInfo(id,Math.max(1,lvOf(id))),q=s.q,el=q.el??'physical',hit=foes.filter(e=>inRange(e,s.range*(1+D.areaRange/100))).sort((a,b)=>a.x-b.x).slice(0,s.n);
- fx={t:SKILLCFG.lock,T:SKILLCFG.lock,k:q.pose};addVfx(q.fx,hit,1+q.r*.12+awake(lvOf(id))*.15);skillSound(id);
+ fx={t:SKILLCFG.lock,T:SKILLCFG.lock,k:q.pose};addVfx(q.fx,hit,1+q.r*.12+awake(lvOf(id))*.15);skillSound(id);voice('skill');
  let dealt=0;const go=(w)=>{for(let i=0;i<s.hits;i++)for(const e of hit)dealt+=strike(e,s.dmg*w*k,{skill:true,proc:proc||i>0,el})||0};
  if(s.dmg){go(1);if(s.m.echo)go(s.m.echo)}
  if(s.st)for(const e of hit)inflict(e,s.st[0],s.st[1]);
@@ -42,7 +42,7 @@ function stepAllies(dt){if(!allies.length)return;for(const a of allies){a.t-=dt;
 const ready_=id=>id&&lvOf(id)&&!(cds[id]>0)&&down<=0&&foes.length>0;
 function cast(i){
  const id=S.skill.slots[i];if(!ready_(id)||castT>0)return false;
- cds[id]=skillInfo(id,lvOf(id)).cd*(1-D.cooldownReduction/100);castT=SKILLCFG.lock;lastSkill=id;castSkill(id);fire('skill',foes[0]);return true;
+ cds[id]=skillInfo(id,lvOf(id)).cd*(1-D.cooldownReduction/100);castT=SKILLCFG.lock;lastSkill=id;const [p,c]=D.perk.quickCast;if(Math.random()*100<p)cds[id]=Math.max(cds[id]*(1-c/100),skillInfo(id,lvOf(id)).cd*(1-GEAR.cap.cooldownReduction/100));castSkill(id);fire('skill',foes[0]);return true;
 }
 function wantCast(id){const s=skillInfo(id,lvOf(id)),t=s.q.type,near=foes.some(e=>inRange(e,40)),p=hp/D.maxHp*100;
  if(t==='heal')return p<SKILLCFG.auto.heal;
@@ -111,7 +111,7 @@ function drawVfx(){for(const v of vfx){const p=v.t/v.T;g.save();g.globalAlpha=Ma
 const DRAGON=new Image();DRAGON.src=skImg('S27');
 function drawAllies(back){for(const a of allies){if((a.k==='dragon')===back)continue;const al=Math.min(1,a.t*2)*(a.k==='clone'?.5:1);
  if(a.k==='dragon'){if(PASS==='normal'){g.clearRect(HX-60,-210,84,84);continue}if(!DRAGON.width)continue;g.save();g.globalAlpha=al;g.translate(HX-18,-168+Math.sin(clock*3)*6);g.beginPath();g.arc(0,0,40,0,7);g.save();g.clip();g.drawImage(DRAGON,-44,-44,88,88);g.restore();g.lineWidth=4;g.strokeStyle='#ffb03c';g.stroke();g.restore();continue}
- const x=HX+(a.k==='clone'?[-40,34,-62,58][a.i]:[-44,-20,38,60][a.i]),sw=a.sw>0;shadow(x,16);g.save();g.globalAlpha=al;g.translate(x+(sw?10:0),a.k==='clone'?0:-3);sprite(sw?'slash':'idle',(sw?SMALL:HERO)*(a.k==='clone'?.9:.72));g.restore()}}
+ const x=HX+(a.k==='clone'?[-40,34,-62,58][a.i]:[-44,-20,38,60][a.i]),sw=a.sw>0;shadow(x,16);g.save();g.globalAlpha=al;g.translate(x+(sw?10:0),a.k==='clone'?0:-3);sprite(sw?'slash':'idle',(sw?SMALL:HEROK)*(a.k==='clone'?.9:.72));g.restore()}}
 
 /* 속성마다 음색이, 스킬마다 높이가 다르다. 겹쳐서 시끄러워지지 않게 간격을 둔다 */
 let sndT=0;const WAVE={physical:'square',fire:'sawtooth',cold:'sine',lightning:'sawtooth',holy:'triangle',dark:'square',wind:'sine',chaos:'sawtooth'};

@@ -64,6 +64,7 @@ function drawFoeMarks(e){
  let i=0;for(const k in e.st){g.fillStyle=STATUS[k].color;g.beginPath();g.arc(e.x-12+i++*8,-e.h-(MOB[e.k].air||0)-20,3,0,7);g.fill()}
 }
 function drawHeroMarks(){
+ if(mana>0&&manaMax())bar(HX-24,-heroTop()+7,48,mana/manaMax(),'#5a8cff');
  if(barrier>0||inv>0||nul>0){g.save();g.globalAlpha=inv>0?.85:nul>0?.6:.2+.4*Math.min(1,barrier/D.maxHp*2);g.strokeStyle=inv>0||nul>0?'#fff3a0':'#7fd8ff';g.lineWidth=3;g.beginPath();g.ellipse(HX+4,-46,46,54,0,0,7);g.stroke();g.restore()}
  let i=0;for(const k in hst){g.fillStyle=STATUS[k].color;g.beginPath();g.arc(HX-20+i++*9,-120,3.5,0,7);g.fill()}
 }
@@ -85,8 +86,13 @@ const WEAR={
 const FLAT='rgb(128,128,120)';
 function dress(){
  if(!SHEET.i)return;const by={};for(const i of worn())by[T(i).slot]=i;
- for(const name in WEAR){const q=WEAR[name],[ax,ay,w,h]=ATLAS[name],on=['weapon','armor','shield','helmet'].filter(k=>by[k]&&(q[k]));
-  if(!on.length){delete POSE[name];continue}
+ for(const name in WEAR){const p=makePose(HERO[S.hero.on],name,by);if(p)POSE[name]=p;else delete POSE[name]}
+}
+/* 인간 남성은 원래 그림을 쓰므로 장비가 없으면 만들 것이 없다. 다른 영웅은 얼굴이 보이도록 투구를 그리지 않는다(능력치는 그대로) */
+function makePose(H,name,worn_,maps=['c','n','o']){
+  const by={...worn_},plain=H.id==='human_M';if(!plain)delete by.helmet;
+  const q=WEAR[name],[ax,ay,w,h]=ATLAS[name],on=['weapon','armor','shield','helmet'].filter(k=>by[k]&&(q[k])),L=plain?null:lookOf(H);
+  if(!on.length&&plain)return null;
   const mk=()=>{const c=document.createElement('canvas');c.width=w+PAD*2;c.height=h+PAD*2;const x=c.getContext('2d');x.translate(PAD,PAD);return x};
   const poly=(x,p)=>{x.beginPath();for(let i=0;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.closePath();x.fill()};
   const layer=(k,x,flat)=>{const t=T(by[k]),[px,py,z,a]=q[k],ic=iconCanvas(t),b=ICONS.box[t.art];x.save();x.translate(px,py);x.rotate(a);
@@ -95,19 +101,24 @@ function dress(){
    if(k==='weapon')x.drawImage(src,-.24*z,-.78*z,z,z);
    else{const s=z/Math.max(b[2],b[3]);x.drawImage(src,-(b[0]+b[2]/2)*s,-(b[1]+b[3]/2)*s,ICONS.cell*s,ICONS.cell*s)}
    x.restore()};
+  /* 영웅마다 다른 부분. 재질 맵에는 같은 모양을 단색으로 넣는다 */
+  const art=(x,flat,[px,py,z,a],unit,f)=>{const t=mk();t.save();t.translate(px,py);t.rotate(a);t.scale(z/unit,z/unit);f(t);t.restore();x.drawImage(flat?silhouette(t.canvas,flat):t.canvas,-PAD,-PAD)};
+  const at=q.helmet,face=[at[0]+2*at[2]/172,at[1]+8*at[2]/172,at[2],at[3]];
   const out={};
-  for(const m of['c','n','o']){const x=mk(),base=mk(),flat=m==='n'?FLAT:m==='o'?'#fff':0;
-   base.drawImage(SHEET[m],ax,ay,w,h,0,0,w,h);base.globalCompositeOperation='destination-out';for(const k of on)if(q.cut[k])poly(base,q.cut[k]);
-   if(name==='idle'&&by.shield){base.globalCompositeOperation='source-atop';base.fillStyle=m==='c'?'#6e1219':flat;poly(base,[94,152,126,140,176,152,174,214,146,264,106,240,92,200])}
+  for(const m of maps){const x=mk(),base=mk(),flat=m==='n'?FLAT:m==='o'?'#fff':0;
+   if(L&&m==='c')base.drawImage(bodyOf(H,name),0,0);else base.drawImage(SHEET[m],ax,ay,w,h,0,0,w,h);base.globalCompositeOperation='destination-out';for(const k of L?[...on,'helmet']:on)if(q.cut[k])poly(base,q.cut[k]);
+   if(L){art(x,flat,q.armor,112,t=>bodyBack(t,L));art(x,flat,face,172,t=>headBack(t,L))}
+   if(name==='idle'&&by.shield){base.globalCompositeOperation='source-atop';base.fillStyle=m==='c'?L?mixc(L.cape,'#1a0c1c',.45):'#6e1219':flat;poly(base,[94,152,126,140,176,152,174,214,146,264,106,240,92,200])}
    if(by.weapon&&q.weapon)layer('weapon',x,flat);
    if(name==='slash'&&by.weapon&&!flat)slashArc(x,ELEMENT[T(by.weapon).el].color);
-   x.drawImage(base.canvas,-PAD,-PAD);
+   x.drawImage(base.canvas,-PAD,-PAD);if(L)art(x,flat,q.armor,112,t=>bodyFront(t,L,H));
    if(by.helmet){const [ex,ey,ez]=q.eye;x.fillStyle=flat||'#0b0a0c';x.beginPath();x.ellipse(ex+ez*.55,ey-ez*.1,ez*2,ez*1.65,0,0,7);x.fill()}
-   if(by.armor)layer('armor',x,flat);if(by.shield&&q.shield)layer('shield',x,flat);
+   if(by.armor)layer('armor',x,flat);
+   if(L)art(x,flat,face,172,t=>head(t,L,H));if(L&&FRONT[name]&&!by.shield){x.save();x.beginPath();FRONT[name].forEach((v,i,a)=>i%2||x.lineTo(v,a[i+1]));x.clip();x.drawImage(base.canvas,-PAD,-PAD);x.restore()}
+   if(by.shield&&q.shield)layer('shield',x,flat);
    if(by.helmet){layer('helmet',x,flat);if(!flat&&!CLOSED_HELMET.includes(T(by.helmet).artNo))eyes(x,q.eye)}
    out[m]=x.canvas}
-  out.w=silhouette(out.c,'#fff');POSE[name]=out}
-}
+  out.w=silhouette(out.c,'#fff');return out}
 function silhouette(c,col){const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');x.drawImage(c,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,o.width,o.height);return o}
 function eyes(x,[ex,ey,z,k]){x.fillStyle='#fff';x.beginPath();x.moveTo(ex,ey);x.lineTo(ex+z,ey+z*.55);x.quadraticCurveTo(ex+z*.4,ey+z*1.1,ex,ey);x.fill();x.beginPath();x.moveTo(ex+z*1.5,ey+z*.65);x.lineTo(ex+z*2.1*k,ey+z*.15);x.quadraticCurveTo(ex+z*2.1*k,ey+z*1,ex+z*1.5,ey+z*.65);x.fill()}
 function slashArc(x,c){const q=x.createLinearGradient(8,20,180,80);q.addColorStop(0,c+'00');q.addColorStop(.45,c);q.addColorStop(1,'#fff');
@@ -191,24 +202,25 @@ function itemClick(e){
 /* ---------- 소환 ---------- */
 const sum={kind:'gear',state:'idle',t:0,items:[],n:1,best:0,parts:[]};
 const SUM_TIME=[.9,1.1,1.4,1.8,2.3,3];
+const KINDS={gear:'장비',skill:'스킬',hero:'영웅'};
 function sumUI(){
- put($('sumg'),fmt(Math.floor(S.gold))+' 골드');put($('sumn'),`누적 ${sum.kind==='gear'?'장비':'스킬'} 소환 ${(sum.kind==='gear'?S.stats.summons:S.skill.pulls).toLocaleString()}회`);
+ put($('sumg'),fmt(Math.floor(S.gold))+' 골드');put($('sumn'),`누적 ${KINDS[sum.kind]} 소환 ${({gear:S.stats.summons,skill:S.skill.pulls,hero:S.hero.pulls})[sum.kind].toLocaleString()}회`);
  const play=sum.state==='play',done=sum.state==='done';
  $('skip').hidden=!play;$('sumcv').hidden=done;$('sumr').hidden=!done;$('sumbtn').hidden=play;$('sumagain').hidden=!done;
  const c=S.paid[sum.kind],q=n=>fmt(SUMMON_COST(n,c))+' G';
  $('one').innerHTML=`1회 소환<small>${q(1)}</small>`;$('ten').innerHTML=`${SUMMON.many}회 소환<small>${q(SUMMON.many)}</small><mark>${SUMMON.discount*100}% 할인</mark>`;
  put($('sumup'),`${SUMMON.step-c%SUMMON.step}회 더 소환하면 가격이 ${SUMMON.raise*100}% 올라요`);
- put($('sumt'),sum.kind==='gear'?'장비 소환':'스킬 소환');for(const k of['gear','skill']){$('tab-'+k).setAttribute('aria-pressed',sum.kind===k);$('tab-'+k).disabled=play}
+ put($('sumt'),KINDS[sum.kind]+' 소환');put($('ratest'),sum.kind==='hero'?'영웅 획득 확률':'등급별 획득 확률');for(const k in KINDS){$('tab-'+k).setAttribute('aria-pressed',sum.kind===k);$('tab-'+k).disabled=play}
  put($('sumagain'),`다시 뽑기 (${sum.n}회)`);
- if(done)$('sumr').innerHTML=sum.items.map((i,k)=>{const h=i.skill?skCell(i.skill,`<span>${SKILL[i.skill].n}</span><q>${{new:'새 스킬',mat:'재료 +1',essence:'정수 +1'}[i.how]}</q>`):byId(i.instanceId)?cell(i,`<span>${T(i).n}</span>`):`<div class="cell none">정리함</div>`;return h.replace('class="cell','class="flip cell').replace('style="',`style="animation-delay:${k*60}ms;`)}).join('');
+ if(done)$('sumr').innerHTML=sum.items.map((i,k)=>{const h=i.hero?heroCell(i):i.skill?skCell(i.skill,`<span>${SKILL[i.skill].n}</span><q>${{new:'새 스킬',mat:'재료 +1',essence:'정수 +1'}[i.how]}</q>`):byId(i.instanceId)?cell(i,`<span>${T(i).n}</span>`):`<div class="cell none">정리함</div>`;return h.replace('class="cell','class="flip cell').replace('style="',`style="animation-delay:${k*60}ms;`)}).join('');
 }
 function openSummon(k){if(sum.state==='play')return;Object.assign(sum,{kind:k,state:'idle',t:0});$('rates').innerHTML=ratesHTML();sumUI();if(!$('summon').open)$('summon').showModal()}
 function startSummon(n){
- const r=sum.kind==='gear'?summon(n):summonSkill(n);if(r.error)return toast(r.error);
- Object.assign(sum,{state:'play',t:0,items:r.items,n,best:Math.max(...r.items.map(i=>i.skill?SKILL[i.skill].r:T(i).r)),parts:[]});$('sumr').className=n===1?'solo':'';sumUI();ui();chime(0);
+ const r={gear:summon,skill:summonSkill,hero:summonHero}[sum.kind](n);if(r.error)return toast(r.error);
+ Object.assign(sum,{state:'play',t:0,items:r.items,n,best:Math.max(...r.items.map(i=>i.hero?i.r:i.skill?SKILL[i.skill].r:T(i).r)),parts:[]});$('sumr').className=n===1?'solo':'';sumUI();ui();chime(0);
 }
 function endSummon(){if(sum.state!=='play')return;sum.state='done';summonBusy=false;$('summon').classList.remove('quake');chime(sum.best);
- $('sumr').style.setProperty('--c',rcol(sum.best));$('sumr').dataset.best=sum.best;sumUI();if(sum.best>3)toast(`${RARITY[RARITIES[sum.best]].n} ${sum.kind==='gear'?'장비':'스킬'} 등장!`,sum.best)}
+ $('sumr').style.setProperty('--c',rcol(sum.best));$('sumr').dataset.best=sum.best;sumUI();if(sum.best>3)toast(sum.kind==='hero'?'완성 영웅 등장!':`${RARITY[RARITIES[sum.best]].n} ${KINDS[sum.kind]} 등장!`,sum.best)}
 /* 마법진: 대기 중에는 천천히 돌고, 소환하면 가장 높은 등급의 색과 연출로 바뀐다 */
 /* 합성도 같은 마법진을 쓴다. sum.icons가 있으면 재료가 가운데로 모이고, 전설과 유물은 빛기둥이 선다 */
 function drawCircle(c,sum,dt,end){
@@ -232,7 +244,7 @@ function drawCircle(c,sum,dt,end){
  x.restore();
  if(play){c.closest('dialog').classList.toggle('quake',r===5&&rv>.1&&!calm);if(sum.t>=T1)end()}
 }
-function ratesHTML(){const row=(n,a)=>`<tr><th>${n}</th>${a.map(x=>`<td>${x}</td>`).join('')}</tr>`,q=S.stats;
+function ratesHTML(){if(sum.kind==='hero')return heroRates();const row=(n,a)=>`<tr><th>${n}</th>${a.map(x=>`<td>${x}</td>`).join('')}</tr>`,q=S.stats;
  return`<table><tr><th></th>${RARITIES.map(r=>`<th style="color:${RARITY[r].color}">${RARITY[r].n}</th>`).join('')}</tr>${row('소환',GRADES.summon.map(x=>x+'%'))}${row('일반·강화',GRADES.mob.map(x=>x+'%'))}${row('정예',GRADES.elite.map(x=>x+'%'))}${row('중간 보스',GRADES.mid.map(x=>x+'%'))}${row('보스',GRADES.boss.map(x=>x+'%'))}${row('획득 수',RARITIES.map(r=>fmt(q.byRarity[r]||0)))}</table>
  <p>장비가 나올 확률: ${Object.values(KIND).map(k=>`${k.n} ${k.drop}%`).join(', ')}</p><p>소환 장비 레벨은 캐릭터 레벨(지금 ${S.level})과 같아요. 10회 소환도 하나하나 따로 뽑아요. 스킬은 등급 안의 5종이 같은 확률로 나와요. 지금까지 소환에 쓴 골드: ${fmt(q.goldSpent)}</p><p>골드 획득 경로: 사냥 ${fmt(Math.floor(S.income.monster))} · 최초 클리어 ${fmt(Math.floor(S.income.clear))} · 터치 ${fmt(S.income.tap)} · 오프라인 ${fmt(Math.floor(S.income.offline))} · 판매 ${fmt(S.income.sell)}</p><p>몬스터별 드롭: ${Object.entries(q.byMonster).map(([k,n])=>`${MOB_NAME[k]} ${fmt(n)}개`).join(', ')||'아직 없음'}</p>`}
 
@@ -262,7 +274,7 @@ function tapInit(){const b=$('tap');b.onpointerdown=tapStart;
  b.oncontextmenu=e=>e.preventDefault();for(const k of['blur','pagehide'])addEventListener(k,tapStop);document.addEventListener('visibilitychange',()=>{if(document.hidden)tapStop()})}
 
 function gearUI(){
- skillInit();tapInit();stageInit();fuseInit();
+ skillInit();heroInit();tapInit();stageInit();fuseInit();
  const opts=(l,first)=>`<option value="">${first}</option>`+l.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
  $('fslot').innerHTML=opts(Object.entries(SLOTS).map(([k,s])=>[k,s.n]),'모든 부위');$('frar').innerHTML=opts(RARITIES.map((r,i)=>[i,RARITY[r].n]),'모든 등급');
  $('fmax').innerHTML=RARITIES.slice(0,5).map((r,i)=>`<option value="${i}" ${i===view_.max?'selected':''}>${RARITY[r].n}${i?' 이하':''}</option>`).join('');
@@ -274,13 +286,13 @@ function gearUI(){
  $('growbtn').onclick=()=>twice($('growbtn'),`${fmt(bagCost())} 골드로 늘리기, 한 번 더`,act(()=>toast(growBag()?`가방이 ${bagSize()}칸이 됐어요`:'가방을 늘리지 못했어요')));
  $('boxbtn').onclick=act(()=>{if(!claimBox())toast('가방에 빈칸이 없어요')});
  for(const [id,how,w] of[['sellall','sell','판매'],['breakall','salvage','분해']])$(id).onclick=()=>twice($(id),'한 번 더 누르면 '+w,act(()=>{const r=dump(listed.filter(i=>T(i).r<=view_.max),how);toast(`${r.n}개 ${w}: ${how==='sell'?fmt(r.sum)+' 골드':'강화석 '+fmt(r.sum)}`)}));
- for(const id of['worn','list','sumr','planb'])$(id).onclick=e=>{const b=e.target.closest('[data-id],[data-sk]');if(b)b.dataset.sk?openSkill(b.dataset.sk):openItem(byId(b.dataset.id))};
+ for(const id of['worn','list','sumr','planb'])$(id).onclick=e=>{const b=e.target.closest('[data-id],[data-sk],[data-h]');if(b)b.dataset.h?openHeroInfo(b.dataset.h):b.dataset.sk?openSkill(b.dataset.sk):openItem(byId(b.dataset.id))};
  $('itemb').onclick=itemClick;$('itemb').onchange=e=>{const d=e.target.dataset;if(d.l)e.target.checked?locks.add(d.l):locks.delete(d.l);if(d.p)picked=d.p;itemUI()};
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
  $('bag').addEventListener('close',()=>S.items.forEach(i=>i.isNew=false)); // 창을 닫으면 다 본 것으로 친다
  // 창을 닫으면 알림이 그 안에 갇히지 않게 꺼내 둔다
  document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{if(d.contains($('toast')))document.body.append($('toast'))}));
- $('sumbtnopen').onclick=()=>openSummon('gear');for(const k of['gear','skill'])$('tab-'+k).onclick=()=>openSummon(k);
+ $('sumbtnopen').onclick=()=>openSummon('gear');for(const k in KINDS)$('tab-'+k).onclick=()=>openSummon(k);
  $('ratesbox').ontoggle=()=>$('rates').innerHTML=ratesHTML();
  $('one').onclick=()=>startSummon(1);$('ten').onclick=()=>startSummon(SUMMON.many);$('sumagain').onclick=()=>startSummon(sum.n);$('skip').onclick=endSummon;
  $('summon').addEventListener('close',()=>{endSummon();sum.state='idle'});

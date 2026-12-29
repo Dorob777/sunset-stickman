@@ -30,7 +30,7 @@ const GEAR={
  refund:.7,                   // 분해할 때 강화에 쓴 강화석을 돌려주는 비율
  perfect:.01,                 // 옵션이 정확히 최대 수치로 나올 확률
  quality:[[.3,'하급','#8b8b8b'],[.6,'중급','#3f9a4c'],[.85,'상급','#2f7fd6'],[1,'최상급','#a24de0'],[1/0,'완벽','#e07a00']],
- cap:{criticalChance:100,dodgeChance:60,blockChance:75,reduction:80,cooldownReduction:60,lifeSteal:20,attackSpeed:5},
+ cap:{criticalChance:100,dodgeChance:60,blockChance:75,reduction:80,cooldownReduction:50,lifeSteal:20,attackSpeed:5},
  heroScale:10, baseDefense:20, waveBarrier:5, // waveBarrier: 방패를 들면 몬스터 무리가 나올 때마다 생기는 보호막(최대 체력 %)
                 // 장비 표의 단위(무기 100)에 맞춘 캐릭터와 몬스터 능력치 배율
  defenseK:260, defenseLevel:1.008, // 방어 피해 감소 = 방어력 / (방어력 + K x 배율^(스테이지-1))

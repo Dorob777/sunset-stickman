@@ -10,22 +10,22 @@ function foeCtx(boss,g=S.stage){
 /* 묶음 하나의 평가. d: 버프를 뺀 능력치. 돌려주는 값: 여섯 항목과 표시용 초당 피해(total), 버틸 여유(safe: 1이면 겨우 버팀) */
 function evalSkills(ids,d,c){
  const L=ids.map(id=>skillInfo(id,Math.max(1,lvOf(id)))),cr=1+d.criticalChance/100*Math.max(0,d.criticalDamage/100-1),g={attackPercent:0,defensePercent:0,damageReduction:0};
- let cds=L.map(s=>s.cd*(1-d.cooldownReduction/100)),spd=d.attackSpeed/ups('spd'),haste=0,healed=0,shield=0,inv=0,proc=0,recast=0,cut=0,reset=0;
- const buff=(b,u)=>{for(const k in b)if(k==='attackSpeed')haste+=u*Math.max(0,Math.min(b[k]/100,GEAR.cap.attackSpeed-spd));else if(k in g)g[k]+=u*b[k]};
+ let cds=L.map(s=>s.cd*(1-d.cooldownReduction/100)),spd=d.attackSpeed/d.baseSpeed,P=d.perk,stun=Math.min(1,d.attackSpeed*d.stunChance/100*STATUS.stun.t*(c.boss?STATUS.stun.boss:1)),haste=0,healed=0,shield=0,inv=0,proc=0,recast=0,cut=0,reset=0;
+ const buff=(b,u)=>{for(const k in b)if(k==='attackSpeed')haste+=u*Math.max(0,Math.min(b[k]/100,d.speedCap-spd));else if(k in g)g[k]+=u*b[k]};
  // 장비 고유 효과: 조건이 1초에 몇 번 맞는지로 평균을 낸다
- const casts=cds.reduce((a,x)=>a+1/x,0),rate={attack:d.attackSpeed,crit:(d.attackSpeed+casts)*d.criticalChance/100,skill:casts,tick:10,fatal:0,low:.05};
+ const casts=cds.reduce((a,x)=>a+1/x,0),rate={attack:d.attackSpeed,crit:(d.attackSpeed+casts)*d.criticalChance/100,skill:casts,tick:10,fatal:0,low:.05,dodge:c.n/1.3*d.dodgeChance/100,hurt:c.n/1.3*(1-d.dodgeChance/100)};
  for(const f of d.fx){const r=(rate[f.on]??.3)*f.chance/100;if(!r)continue;const t=f.cd+1/r;
-  if(f.dmg)proc+=f.dmg*Math.min(f.n,c.n)/t;if(f.buff)buff(f.buff,Math.min(1,f.t/t));healed+=(f.heal??0)/t;shield+=(f.barrier??0)/t;inv+=(f.inv??0)/t;cut+=(f.cut??0)/t;reset+=f.reset?.5/t:0;recast+=(f.recast??0)/t}
+  if(f.dmg)proc+=f.dmg*(f.hits??1)*Math.min(f.n,c.n)/t;if(f.buff)buff(f.buff,Math.min(1,f.t/t));healed+=(f.heal??0)/t;shield+=(f.barrier??0)/t;inv+=(f.inv??0)/t;cut+=(f.cut??0)/t;reset+=f.reset?.5/t:0;recast+=(f.recast??0)/t}
  const fast=L.map((s,i)=>1+cut+L.reduce((a,x,j)=>a+(j===i?0:x.m.cut/cds[j]),0)+reset*cds[i]);
- cds=cds.map((x,i)=>x/fast[i]);const busy=Math.max(1,cds.reduce((a,x)=>a+SKILLCFG.lock/x,0));cds=cds.map(x=>x*busy); // 동작이 겹치면 서로 기다린다
+ cds=cds.map((x,i)=>x/fast[i]*(1-P.quickCast[0]*P.quickCast[1]/1e4));const busy=Math.max(1,cds.reduce((a,x)=>a+SKILLCFG.lock/x,0));cds=cds.map(x=>x*busy); // 동작이 겹치면 서로 기다린다
  L.forEach((s,i)=>s.buff&&buff(s.buff,Math.min(1,s.t/cds[i])));
- const A=1+g.attackPercent/(100+d.attackPercent),atk=d.attack*A,def=c.def*(1-d.armorPenetration/100);
+ const A=(1+g.attackPercent/(100+d.attackPercent))*boost(P.rage*.3)*boost(P.stunDamage*stun),atk=d.attack*A,def=c.def*(1-d.armorPenetration/100);
  const hit=(el,skill)=>atk*elementMult(d,el)*cr*boost(skill?d.skillDamage:d.basicDamage)*(1+d.executeDamage*.003)*(c.boss?boost(d.bossDamage):mix(boost(d.normalDamage),boost(d.eliteDamage),c.elite))*(1-def/(def+atk))*(el==='holy'?1+ELEMENT.holy.undead/100*c.undead:1);
  let dps=0,area=0,skill=0,syn=0,total=0,free=1,leech=0;const dot={},hp=c.hp;
  // x: 한 명에게 주는 1회 피해, n: 맞는 수, every: 간격. 남은 체력을 넘는 피해는 쓸모가 없다
  const add=(x,n,every,parts=1)=>{const u=Math.min(x,hp)/every;dps+=u;area+=u*(n-1)+(parts>1?u*(1-1/parts)*.5:0);total+=x*n/every;return u*n};
- const as=ups('spd')*(spd+haste)*(1+Math.min(.9,d.comboChance/100));
- add(hit(d.weapon)*(1+d.extraHitChance*.006),1+(d.areaRange?.35*(c.n-1):0),1/as);if(proc)add(hit('physical',1)*proc,1,1);
+ const as=d.baseSpeed*(spd+haste)*(1+Math.min(.9,d.comboChance/100));
+ add(hit(d.weapon)*(1+d.extraHitChance*.006+P.nextHit/100*Math.min(1,rate.dodge/as))+Object.keys(P.extra).reduce((a,k)=>a+hit(k)*P.extra[k],0),1+(d.areaRange?.35*(c.n-1):0),1/as);if(proc)add(hit('physical',1)*proc,1,1);
  L.forEach((s,i)=>{const cd=cds[i],n=Math.min(s.n,c.n),el=s.q.el??'physical',up=Math.min(1,s.t/cd);let u=0;
   if(s.dmg){const one=hit(el,1)*s.dmg*s.hits*(1+s.m.echo);u+=add(one,n,cd,s.hits*(1+s.m.echo));leech+=Math.min(Math.min(one,hp)*n*s.leech/100,d.maxHp*SKILLCFG.cap.heal/100)/cd}
   if(s.ally){const h=hit(s.ally.el??'physical',1);u+=add(h*s.ally.dmg,s.ally.all?c.n:1,s.ally.every/s.ally.n/up);if(s.m.echo)u+=add(h*s.m.echo,c.n,cd)}
@@ -36,8 +36,8 @@ function evalSkills(ids,d,c){
  if(recast&&casts){const u=recast*skill/casts;dps+=u/c.n;area+=u*(1-1/c.n);total+=u}
  syn+=skill*(1-1/A);
  const cutOf=r=>1-totalCut([defenseCut(d.defense*(1+g.defensePercent/(100+d.defensePercent)),c.g),r/100,c.boss?d.bossDamageReduction/100:0,c.el*Math.min(.8,d.elementResistance/100)]);
- const take=c.atk*c.n/1.3*cutOf(Math.min(GEAR.cap.reduction,d.damageReduction+g.damageReduction))*(1-d.dodgeChance/100)*(1-d.blockChance*d.blockReduction/1e4)*free*(1-Math.min(.9,inv)),T=c.boss?Math.min(BOSS_RULE.time,c.hp/dps):SKILL_AUTO.fight;
- const back=d.regen+(dps*d.lifeSteal/100+leech+d.maxHp*healed/100)*d.heal+d.maxHp*shield/100*d.barrier,safe=(back+d.maxHp/Math.max(1,T))/Math.max(1e-9,take);
+ const take=c.atk*c.n/1.3*cutOf(Math.min(GEAR.cap.reduction,d.damageReduction+g.damageReduction))*(1-d.dodgeChance/100)*(1-d.blockChance*d.blockReduction/1e4)*free*(1-stun/c.n)*(1-Math.min(.9,inv)),T=c.boss?Math.min(BOSS_RULE.time,c.hp/dps):SKILL_AUTO.fight;
+ const back=d.regen+(dps*d.lifeSteal/100+leech+d.maxHp*healed/100)*d.heal+d.maxHp*shield/100*d.barrier+Math.min(take*P.mana.take/100,d.maxHp*P.mana.cap/100*(P.mana.regen/100+1/Math.max(1,T)))+d.fx.reduce((a,f)=>a+(f.revive?d.maxHp*f.revive/100/Math.max(T,f.cd):0),0),safe=(back+d.maxHp/Math.max(1,T))/Math.max(1e-9,take);
  return{dps,area,buff:A*(spd+haste)/spd-1,survive:Math.log1p(safe),synergy:syn,status:1-free+.3*burn,total,safe}}
 
 /* 한 칸씩 바꿔 가며 더 좋아지지 않을 때까지 찾는다. fixed는 그대로 둔다 */
@@ -71,6 +71,7 @@ function bestSkills(mode){const J=skillJudge(mode),cur=slotIds(),fixed=cur.filte
    오프라인 사냥 속도도 새 스킬의 초당 피해에 맞춘다 */
 function applySlots(next){const old=S.skill.slots,gone=id=>Object.hasOwn(SKILL,id)&&!next.includes(id);
  regear(()=>{S.skill.slots=next;for(const id of next)if(id&&!old.includes(id))cds[id]=Math.max(cds[id]||0,skillInfo(id,lvOf(id)).cd*(1-D.cooldownReduction/100));
-  allies=allies.filter(a=>!gone(a.id));buffs=buffs.filter(b=>!gone(b.id));S.skill.lock=S.skill.lock.filter(id=>next.includes(id))},()=>evalSkills(slotIds(),statsNow(),foeCtx(false,S.safe)).total)}
+  allies=allies.filter(a=>!gone(a.id));buffs=buffs.filter(b=>!gone(b.id));S.skill.lock=S.skill.lock.filter(id=>next.includes(id))},huntDps)}
+const huntDps=()=>evalSkills(slotIds(),statsNow(),foeCtx(false,S.safe)).total;
 function autoEquipSkills(){const p=bestSkills(),old=S.skill.slots;p.out=old.filter(id=>id&&!p.next.includes(id));p.in=p.next.filter(id=>id&&!old.includes(id));
  if(p.in.length)applySlots(p.next);return p}
