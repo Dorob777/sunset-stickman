@@ -110,7 +110,7 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <dialog id="summon" class="sheet" aria-labelledby="sumt"><header><h2 id="sumt">장비 소환</h2><b id="sumg"></b><button data-close class="alt">닫기</button></header>
 <div class="act"><button id="tab-gear" class="alt">장비</button><button id="tab-skill" class="alt">스킬</button></div>
 <canvas id="sumcv" aria-hidden="true"></canvas><div id="sumr" hidden></div><button id="skip" class="alt" hidden>연출 건너뛰기</button><div class="act"><button id="sumagain" class="alt" hidden></button></div>
-<div id="sumbtn" class="act"><button id="one"></button><button id="ten"></button></div><p id="sumn"></p>
+<div id="sumbtn" class="act"><button id="one"></button><button id="ten"></button></div><p id="sumn"></p><p><small id="sumup"></small></p>
 <details id="ratesbox"><summary>등급별 획득 확률</summary><div id="rates"></div></details></dialog>
 <dialog id="skill" class="sheet" aria-labelledby="skt"><header><h2 id="skt">스킬</h2><span id="essence"></span><button data-close class="alt">닫기</button></header>
 <div id="skslots" class="slots"></div><div class="act"><button id="mergeall"></button><button id="gosum" class="alt">스킬 소환</button></div><label><input type="checkbox" id="automerge">재료가 모이면 자동 합성</label>
@@ -152,7 +152,7 @@ function fmt(n){
  const i=Math.floor(Math.log10(n)/4+1e-9);
  return i>5?n.toExponential(2):(Math.floor(n/1e4**i*100+1e-6)/100).toFixed(2)+'만억조경해'[i-1];
 }
-const fresh=()=>({gold:0,stone:0,stage:1,base:1,auto:true,sound:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
+const fresh=()=>({gold:0,stone:0,stage:1,base:1,auto:true,sound:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),paid:{gear:0,skill:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
 function load(){
  const s=fresh();
  try{

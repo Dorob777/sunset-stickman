@@ -53,9 +53,10 @@ const DUNGEON={keys:3,minutes:30,at:3,hp:1.6,atk:1.15,count:3,grade:'mid',stones
 const GOLD_TAP={goldPerTap:1,autoTapPerSecond:10,autoTapIntervalMs:100,maxGoldPerSecond:10,holdToAutoTap:true,onlineOnly:true,includeInOfflineReward:false,applyGoldBonusMultiplier:false};
 /* 오프라인 골드 = 온라인에서 실제로 측정한 몬스터 사냥 골드 속도 x efficiency. startRate: 측정 전 기본값(일반 몬스터 몇 마리 몫/초) */
 const OFFLINE={efficiency:.9,startRate:2,grade:'summon',minutes:30,max:16};  // 이 시간마다 장비 1개
-/* 장비와 스킬 소환이 함께 쓰는 가격. 여러 번 뽑기 가격 = cost x many x (1-discount) */
-const SUMMON={cost:100,many:10,discount:.2,grade:'summon'};
-const SUMMON_COST=n=>n===1?SUMMON.cost:Math.round(SUMMON.cost*n*(1-SUMMON.discount));
+/* 장비와 스킬 소환이 함께 쓰는 가격. step번 소환할 때마다 1회 가격이 raise만큼 오르고(장비와 스킬은 따로 센다),
+   여러 번 뽑기 가격 = 지금 1회 가격 x many x (1-discount) */
+const SUMMON={cost:100,many:10,discount:.2,step:10,raise:.05,grade:'summon'};
+const SUMMON_COST=(n,count)=>{const one=Math.round(SUMMON.cost*(1+SUMMON.raise)**Math.floor(count/SUMMON.step));return n===1?one:Math.round(one*n*(1-SUMMON.discount))};
 
 /* 속성. innate: 장비에 붙는 고정 수치 / weapon: 무기일 때 전투 효과 */
 const ELEMENT={

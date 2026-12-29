@@ -38,14 +38,14 @@ function claimBox(){const n=Math.max(0,Math.min(room(),S.box.length));S.items.pu
 /* 소환: 확인, 차감, 생성, 저장을 한 번에 한다. 저장이 안 되면 전부 되돌린다. 연출은 저장이 끝난 뒤에 시작한다 */
 let summonBusy=false;
 function summon(n){
- const cost=SUMMON_COST(n);
+ const cost=SUMMON_COST(n,S.paid.gear);
  if(summonBusy)return{error:'소환이 진행 중이에요'};
  if(S.gold<cost)return{error:`골드가 부족해요. ${fmt(Math.ceil(cost-S.gold))} 골드가 더 필요해요`};
  if(room()<n)return{error:`가방 공간이 부족해요. ${n-room()}칸을 더 비워 주세요`};
- const old={gold:S.gold,items:S.items,stats:S.stats},batch=newId();
+ const old={gold:S.gold,items:S.items,stats:S.stats,paid:S.paid},batch=newId();
  const items=Array.from({length:n},()=>makeItem({grade:SUMMON.grade,level:S.level,src:{acquisitionSource:'goldSummon',sourceStage:S.stage,summonBatchId:batch}}));
  S.gold-=cost;S.items=[...S.items,...items];S.stats=structuredClone(S.stats);
- S.stats.summons+=n;S.stats.goldSpent+=cost;items.forEach(i=>count(S.stats.byRarity,T(i).rarity));
+ S.paid={...S.paid,gear:S.paid.gear+n};S.stats.summons+=n;S.stats.goldSpent+=cost;items.forEach(i=>count(S.stats.byRarity,T(i).rarity));
  if(!save()){Object.assign(S,old);return{error:'저장 공간에 문제가 있어 소환을 취소했어요. 골드는 그대로예요'}}
  summonBusy=true;return{items,cost};
 }
@@ -76,6 +76,7 @@ function loadGear(s,d,ok){
  if(ok(d.keys))s.keys=Math.min(DUNGEON.keys,Math.floor(d.keys));if(ok(d.keyT))s.keyT=d.keyT;
  s.sound=d.sound!==false;for(const r of RARITIES)if(d.trash?.[r]===true)s.trash[r]=true;
  for(const k in s.income)if(ok(d.income?.[k]))s.income[k]=d.income[k];if(ok(d.hunt))s.hunt=d.hunt;if(ok(d.base))s.base=Math.max(1,Math.min(s.stage,Math.floor(d.base)));
+ for(const k in s.paid)if(ok(d.paid?.[k]))s.paid[k]=Math.floor(d.paid[k]);
  for(const k of['summons','goldSpent'])if(ok(d.stats?.[k]))s.stats[k]=d.stats[k];
  for(const k of['byRarity','byMonster'])for(const [a,n] of Object.entries(d.stats?.[k]??{}))if(ok(n)&&(k==='byRarity'?a in RARITY:a in MOB))s.stats[k][a]=n;
  loadSkill(s,d,ok);

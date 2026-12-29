@@ -59,11 +59,11 @@ function merge(id,all){const o=S.skill.own[id];let n=0;while(canMerge(id,o)&&(al
  if(o&&o.lv>=SKILLCFG.max){S.skill.essence+=o.mat;o.mat=0}if(n&&S.skill.slots.includes(id))recalc();return n}
 const mergeAll=()=>Object.keys(S.skill.own).reduce((a,id)=>a+merge(id,true),0);
 function summonSkill(n){
- const cost=SUMMON_COST(n);if(summonBusy)return{error:'소환이 진행 중이에요'};
+ const cost=SUMMON_COST(n,S.paid.skill);if(summonBusy)return{error:'소환이 진행 중이에요'};
  if(S.gold<cost)return{error:`골드가 부족해요. ${fmt(Math.ceil(cost-S.gold))} 골드가 더 필요해요`};
- const old={gold:S.gold,skill:S.skill,stats:S.stats};S.skill=structuredClone(S.skill);S.stats=structuredClone(S.stats);
+ const old={gold:S.gold,skill:S.skill,stats:S.stats,paid:S.paid};S.skill=structuredClone(S.skill);S.stats=structuredClone(S.stats);
  const items=Array.from({length:n},()=>{const r=rollRarity(SUMMON.grade),id=pick(SKILL_IDS.filter(k=>SKILL[k].r===r),()=>1);return{skill:id,how:addSkill(S.skill,id)}});
- S.gold-=cost;S.skill.pulls+=n;S.stats.goldSpent+=cost;
+ S.gold-=cost;S.paid={...S.paid,skill:S.paid.skill+n};S.skill.pulls+=n;S.stats.goldSpent+=cost;
  if(S.skill.auto)mergeAll();
  if(!save()){Object.assign(S,old);return{error:'저장 공간에 문제가 있어 소환을 취소했어요. 골드는 그대로예요'}}
  summonBusy=true;return{items,cost}}

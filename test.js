@@ -37,7 +37,7 @@ function engine(){
  assert.deepEqual([d.criticalChance,d.dodgeChance,d.blockChance,d.cooldownReduction,d.lifeSteal,d.attackSpeed],[100,60,75,60,20,6]);assert.equal(G.totalCut([.9,.9]),.8);
  const w=G.makeItem({slot:'weapon',rarity:0,level:1});near(G.calc(hero,[{...w}],[{attackPercent:50}]).attack,(100+100)*1.5,1e-9,'최종 공격력 공식');
  // 가격: 10회가 정확히 20% 싸다
- assert.deepEqual([G.SUMMON_COST(1),G.SUMMON_COST(10)],[100,800]);assert.equal(G.SUMMON_COST(10),G.SUMMON_COST(1)*10*.8);
+ assert.deepEqual([0,9,10,20,100].map(c=>G.SUMMON_COST(1,c)),[100,100,105,110,163]);for(let c=0;c<5000;c+=7){near(G.SUMMON_COST(10,c)/(G.SUMMON_COST(1,c)*8),1,1e-9,'10회 할인');assert(G.SUMMON_COST(1,c+10)>G.SUMMON_COST(1,c))}
  assert.deepEqual(Object.values(G.KIND).map(k=>k.drop),[2,5,15,50,100]);
  // 스킬 30종
  const S=Object.values(G.SKILL);assert.equal(S.length,30);for(let r=0;r<6;r++)assert.equal(S.filter(q=>q.r===r).length,5);assert.equal(new Set(S.map(q=>q.n)).size,30);
@@ -64,12 +64,12 @@ function engine(){
    // 장비 소환: 골드 부족, 공간 부족, 중복 클릭, 저장 실패, 복구
    reset();S.gold=99;A(summon(1).error&&S.gold===99&&!S.items.length,'소환 골드 부족');
    S.gold=1000;A(summon(10).items.length===10&&S.gold===200&&S.items.length===10,'10회 소환 차감');A(summon(1).error&&S.gold===200,'중복 클릭 차단');summonBusy=false;
-   A(summon(1).items.length===1&&S.gold===100,'1회 소환 차감');summonBusy=false;A(S.stats.summons===11&&S.stats.goldSpent===900,'소환 통계');
+   A(summon(1).items.length===1&&S.gold===95&&S.paid.gear===11&&S.paid.skill===0,'1회 소환 차감, 오른 가격');summonBusy=false;A(S.stats.summons===11&&S.stats.goldSpent===905,'소환 통계');
    A(new Set(S.items.map(i=>i.instanceId)).size===11&&S.items.every(i=>i.acquisitionSource==='goldSummon'&&i.summonBatchId&&i.acquiredAt),'획득 기록');
    S.gold=1e6;while(room()>5)S.items.push(makeItem({grade:'mob',level:1}));A(summon(10).error&&S.gold===1e6,'가방 부족이면 차감 없음');
    while(room()>0)S.items.push(makeItem({grade:'mob',level:1}));A(grant(makeItem({grade:'boss',level:1}))==='box'&&S.box.length===1,'임시 보관함');
-   const set=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new Error('full')};S.items.splice(0,30);const n=S.items.length;A(summon(10).error&&S.gold===1e6&&S.items.length===n,'저장 실패 되돌리기');
-   const sk=JSON.stringify(S.skill);A(summonSkill(10).error&&S.gold===1e6&&JSON.stringify(S.skill)===sk,'스킬 저장 실패 되돌리기');Storage.prototype.setItem=set;
+   const set=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new Error('full')};S.items.splice(0,30);const n=S.items.length,pd=JSON.stringify(S.paid);A(summon(10).error&&S.gold===1e6&&S.items.length===n&&JSON.stringify(S.paid)===pd,'저장 실패 되돌리기');
+   const sk=JSON.stringify(S.skill);A(summonSkill(10).error&&S.gold===1e6&&JSON.stringify(S.skill)===sk&&JSON.stringify(S.paid)===pd,'스킬 저장 실패 되돌리기');Storage.prototype.setItem=set;
    // 장착, 잠금, 판매, 강화, 재련
    reset();const w=makeItem({slot:'weapon',rarity:4,level:3}),a0=D.attack;S.items.push(w);equip(w);A(D.attack>a0+500&&POSE.idle,'장착 반영');A(dump([w],'sell').n===0,'착용 장비 판매 금지');
    const g=makeItem({slot:'armor',rarity:5,level:3});S.items.push(g);g.isLocked=true;A(dump([g],'salvage').n===0,'잠금');g.isLocked=false;g.isFavorite=true;A(dump([g],'sell').n===0,'즐겨찾기');g.isFavorite=false;
@@ -89,7 +89,7 @@ function engine(){
    for(const t of Object.values(TEMPLATE))if(t.fx){foes=[mob('goblin','normal',0),mob('bat','elite',1)];foes.forEach(e=>e.x=150);lastSkill='S02';runFx(t.fx,foes[0]);A(Number.isFinite(hp)&&Number.isFinite(D.attack),t.fx.id)}
    for(let i=0;i<50;i++){buffs.push({id:'S20',s:{attackPercent:0},t:1});castSkill('S20');allies.length<30||A(0,'소환수 중첩')}A(buffs.filter(x=>x.id==='S20').length===1,'강화 중첩 금지');
    // 저장과 복구
-   reset();for(let i=0;i<40;i++)S.items.push(makeItem({grade:'boss',level:i+1}));equipBest();S.skill.own.S30={lv:7,mat:3};setSlot('S30',5);S.income.tap=55;A(save(),'저장');const l=load();for(const k of['items','gear','skill','income','stats','stone','level'])A(JSON.stringify(l[k])===JSON.stringify(S[k]),'복구 '+k);
+   reset();for(let i=0;i<40;i++)S.items.push(makeItem({grade:'boss',level:i+1}));equipBest();S.skill.own.S30={lv:7,mat:3};setSlot('S30',5);S.income.tap=55;S.paid={gear:37,skill:5};A(save(),'저장');const l=load();for(const k of['items','gear','skill','paid','income','stats','stone','level'])A(JSON.stringify(l[k])===JSON.stringify(S[k]),'복구 '+k);
    localStorage.setItem(KEY,JSON.stringify({...S,items:[null,{templateId:'x'},...S.items,S.items[0],{...S.items[1],instanceId:'z',itemLevel:-1}],gear:{weapon:'없음',helmet:5},skill:{own:{S99:{lv:3},S01:{lv:'x'},S02:{lv:500,mat:-1}},slots:['S02','S02','S30',7]},box:'?',gold:'x',stage:-3}));
    const m=load();A(m.items.length===40&&m.gold===0&&m.stage===1&&!m.gear.weapon&&m.skill.own.S02.lv===100&&m.skill.slots.filter(Boolean).length===1&&!m.box.length,'손상된 저장');
    o.fmt=[fmt(9999),fmt(1e4),fmt(1.5e8),fmt(1e30)].join();A(o.fmt==='9,999,1.00만,1.50억,1.00e+30',o.fmt);
@@ -137,7 +137,7 @@ function engine(){
   await p.waitForTimeout(1500);await pic('1-battle');const lv=()=>p.evaluate(()=>S.lv.atk);let a=await lv();await p.click('#u-atk');assert.equal(await lv(),a+1);await p.hover('#u-atk');await p.mouse.down();await p.waitForTimeout(800);await p.mouse.up();assert(await lv()>a+3);
   await p.click('#sumbtnopen');await p.waitForTimeout(200);assert((await p.textContent('#one')).includes('100 G')&&(await p.textContent('#ten')).includes('800 G')&&(await p.textContent('#ten')).includes('20% 할인'));
   await p.evaluate(()=>{$('ten').click();$('ten').click();$('ten').click()});assert.equal(await p.evaluate(()=>S.stats.summons),10);await p.click('#skip');await p.waitForTimeout(1000);assert.equal(await p.locator('#sumr .cell').count(),10);await pic('2-summon');
-  await p.locator('#sumr .cell').first().click();assert(await p.locator('#item').isVisible());await p.click('#item [data-close]');await p.click('#sumagain');await p.click('#skip');assert.equal(await p.evaluate(()=>S.stats.summons),20);
+  await p.locator('#sumr .cell').first().click();assert(await p.locator('#item').isVisible());await p.click('#item [data-close]');await p.click('#sumagain');await p.click('#skip');assert.equal(await p.evaluate(()=>S.stats.summons),20);assert((await p.textContent('#one')).includes('110 G')&&(await p.textContent('#ten')).includes('880 G'));
   await p.click('#tab-skill');await p.click('#one');await p.waitForSelector('#sumagain:visible',{timeout:9000});assert.equal(await p.evaluate(()=>S.skill.pulls),1);await p.click('#ratesbox summary');await pic('3-rates');await p.click('#summon [data-close]');
   await p.click('#bagbtn');await p.click('#best');assert(await p.evaluate(()=>worn().length>0));await pic('4-bag');await p.selectOption('#frar','0');await p.selectOption('#frar','');await p.selectOption('#fmax','4');await p.click('#sellall');assert(await p.evaluate(()=>{window.old=listed.filter(i=>T(i).r<5).map(i=>i.instanceId);const i=makeItem({slot:'armor',rarity:1,level:1});window.fresh1=i.instanceId;showLoot(i,200,30,grant(i));return old.length>0&&old.every(byId)}));await p.click('#sellall');assert(await p.evaluate(()=>!old.some(byId)&&!!byId(fresh1)));
   await p.evaluate(()=>{const i=makeItem({slot:'necklace',rarity:4,level:5});S.items.push(i);bagUI();openItem(i)});await p.evaluate(()=>{S.gold=S.stone=1e8;itemUI()});await p.click('[data-a=enh]');await p.locator('[data-l]').first().check();await p.click('[data-r=all]');await p.waitForTimeout(200);await pic('5-refine');await p.click('[data-a=new]');await p.click('[data-a=on]');assert(await p.evaluate(()=>worn().some(i=>T(i).slot==='necklace'&&i.enhancement===1)));await p.click('#item [data-close]');await p.click('#bag [data-close]');

@@ -185,6 +185,9 @@ function sumUI(){
  put($('sumg'),fmt(Math.floor(S.gold))+' 골드');put($('sumn'),`누적 ${sum.kind==='gear'?'장비':'스킬'} 소환 ${(sum.kind==='gear'?S.stats.summons:S.skill.pulls).toLocaleString()}회`);
  const play=sum.state==='play',done=sum.state==='done';
  $('skip').hidden=!play;$('sumcv').hidden=done;$('sumr').hidden=!done;$('sumbtn').hidden=play;$('sumagain').hidden=!done;
+ const c=S.paid[sum.kind],q=n=>fmt(SUMMON_COST(n,c))+' G';
+ $('one').innerHTML=`1회 소환<small>${q(1)}</small>`;$('ten').innerHTML=`${SUMMON.many}회 소환<small>${q(SUMMON.many)}</small><mark>${SUMMON.discount*100}% 할인</mark>`;
+ put($('sumup'),`${SUMMON.step-c%SUMMON.step}회 더 소환하면 가격이 ${SUMMON.raise*100}% 올라요`);
  put($('sumt'),sum.kind==='gear'?'장비 소환':'스킬 소환');for(const k of['gear','skill']){$('tab-'+k).setAttribute('aria-pressed',sum.kind===k);$('tab-'+k).disabled=play}
  put($('sumagain'),`다시 뽑기 (${sum.n}회)`);
  if(done)$('sumr').innerHTML=sum.items.map((i,k)=>{const h=i.skill?skCell(i.skill,`<span>${SKILL[i.skill].n}</span><q>${{new:'새 스킬',mat:'재료 +1',essence:'정수 +1'}[i.how]}</q>`):byId(i.instanceId)?cell(i,`<span>${T(i).n}</span>`):`<div class="cell none">정리함</div>`;return h.replace('class="cell','class="flip cell').replace('style="',`style="animation-delay:${k*60}ms;`)}).join('');
@@ -261,8 +264,6 @@ function gearUI(){
  document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{if(d.contains($('toast')))document.body.append($('toast'))}));
  $('sumbtnopen').onclick=()=>openSummon('gear');for(const k of['gear','skill'])$('tab-'+k).onclick=()=>openSummon(k);
  $('ratesbox').ontoggle=()=>$('rates').innerHTML=ratesHTML();
- $('one').innerHTML=`1회 소환<small>${SUMMON.cost.toLocaleString()} G</small>`;
- $('ten').innerHTML=`${SUMMON.many}회 소환<small>${SUMMON_COST(SUMMON.many).toLocaleString()} G</small><mark>${SUMMON.discount*100}% 할인</mark>`;
  $('one').onclick=()=>startSummon(1);$('ten').onclick=()=>startSummon(SUMMON.many);$('sumagain').onclick=()=>startSummon(sum.n);$('skip').onclick=endSummon;
  $('summon').addEventListener('close',()=>{endSummon();sum.state='idle'});
  $('dunbtn').onclick=()=>{if(!enterDungeon())toast(S.stage<DUNGEON.at?`던전은 스테이지 ${DUNGEON.at}부터 열려요`:dungeon?'이미 던전에 있어요':S.keys<1?`열쇠가 없어요. ${DUNGEON.minutes}분마다 하나씩 생겨요`:'지금은 들어갈 수 없어요');ui()};
