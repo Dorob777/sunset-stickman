@@ -65,7 +65,7 @@ function engine(){
   const r=await p.evaluate(async()=>{
    window.requestAnimationFrame=()=>0;const A=(c,m)=>{if(!c)throw new Error('실패: '+m)},eq=(a,b,m)=>A(JSON.stringify(a)===JSON.stringify(b),`${m}: ${JSON.stringify(a)} (기대 ${JSON.stringify(b)})`),K=DUN_KEYS;
    const realNow=Date.now,realSave=save;let shift=0;const setNow=t=>{Date.now=()=>t;clkGap=t-performance.now();clkOff=0},D0=Date.UTC(2026,5,10,3);
-   const strong=()=>{S.level=2000;for(const u of['atk','hp','reg'])S.lv[u]=900;recalc();hp=D.maxHp};
+   const strong=()=>{S.level=2000;for(const u of['atk','hp','reg'])S.lv[u]=40000;recalc();hp=D.maxHp};
    const reset=()=>{setNow(D0);clkOk=true;S=fresh();buffs=[];allies=[];cds={};fxcd={};hst={};dg=null;dungeon=false;down=0;inv=nul=barrier=mana=0;D=null;recalc();giveGifts();recalc();hp=D.maxHp;moveTo(1);for(const i of['dun','dund','dunres'])$(i).close()};
    const fight=()=>{let t=0;while(dg&&t<200){step(.05);t+=.05}return t};
    // 설정과 공식
@@ -117,6 +117,45 @@ function engine(){
    const old=JSON.parse(localStorage.getItem(KEY));delete old.dun;delete old.income.dungeon;old.gold=55;localStorage.setItem(KEY,JSON.stringify(old));z=load();eq([z.dun.gold.best,z.dun.gold.left,z.gold,z.income.dungeon],[0,5,55,0],'예전 저장');old.dun={day:'x',gold:{best:1e9,left:99,claims:5},hero:null};localStorage.setItem(KEY,JSON.stringify(old));z=load();eq([z.dun.gold.best,z.dun.gold.left,z.dun.hero.left],[3000,5,5],'깨진 저장');
    reset();Date.now=realNow;await syncClock();localStorage.removeItem(KEY);S=fresh();save();return'던전 통과'});console.log(r);
   assert(await p.evaluate(async()=>(await Promise.all(DUN_KEYS.flatMap(k=>[0,1,2].map(async d=>{const i=new Image;i.src=dunArtURL(k,d);await i.decode();return i.width===1024&&i.height===768})))).every(Boolean)));await p.close();
+ }
+
+ async function upgrades(){ // 상위 능력치: 해금, 비용, 묶음 구매, 연속 공격, 극 치명타, 저장
+  const p=await open(PHONE);await p.waitForTimeout(300);
+  console.log(await p.evaluate(()=>{
+   window.requestAnimationFrame=()=>0;const A=(c,m)=>{if(!c)throw new Error('실패: '+m)},eq=(a,b,m)=>A(JSON.stringify(a)===JSON.stringify(b),`${m}: ${JSON.stringify(a)} (기대 ${JSON.stringify(b)})`),near=(a,b,t,m)=>A(Math.abs(a/b-1)<=t,`${m}: ${a} (기대 ${b})`);
+   const U=Object.fromEntries([...UPS,...ADV].map(u=>[u.k,u])),reset=()=>{S=fresh();S.best=200;S.safe=200;S.stage=1;buffs=[];allies=[];cds={};fxcd={};hst={};D=null;recalc();hp=D.maxHp;moveTo(1)},base=l=>{let s=0;for(let i=0;i<l;i++)s+=Math.ceil(10*1.15**i);return s};
+   // 잘게 나눈 기본 레벨: 예전과 같은 골드에 같은 힘, 이어지는 값
+   for(const l of[10,90,91,120,200]){reset();S.lv.atk=toFine(l);near(ups('atk'),10*1.1**l,1e-9,'힘 '+l);near(sumTo(U.atk,toFine(l)),base(l),2e-3,'누적 비용 '+l)}for(let l=1;l<6000;l++)A(U.atk.v(l)>U.atk.v(l-1)&&costAt(U.atk,l)>0,'계속 오른다');near(toFine(108.2),1000,1e-9,'Lv.1,000');
+   // 해금: 직전에는 잠기고 도달하면 열린다. 장비와 버프의 치명타는 세지 않는다
+   const at=(k,v,g)=>{reset();S.lv[k]=v-1;if(k==='cri')buffs=[{id:'x',s:{criticalChance:90},t:9}];recalc();ui();A(!S.open[g],'아직 잠김 '+g);S.gold=1e15;for(const u of ADV)if(u.open===g)A(!buy(u)&&$('u-'+u.k).classList.contains('lock'),'잠기면 못 산다');S.lv[k]=v;recalc();ui();A(S.open[g]&&/NEW UPGRADE UNLOCKED/.test($('toast').textContent)&&JSON.parse(localStorage.getItem(KEY)).open[g],'해금 '+g);for(const u of ADV)if(u.open===g)A(!$('u-'+u.k).classList.contains('lock')&&buy(u),'구매 '+u.k)};
+   at('cri',127,'SuperCritical');at('atk',1000,'DoubleSlash');at('DoubleSlashLevel',1000,'TripleSlash');at('atk',5000,'PowerStrike');at('hp',1000,'KingsHeart');
+   // 비용 공식, 묶음, MAX, 최대 레벨
+   reset();for(const k in UNLOCK)S.open[k]=true;const first={SuperCriticalRateLevel:[2e4,.008],SuperCriticalDamageLevel:[2e4,.003],DoubleSlashLevel:[1e4,.008],TripleSlashLevel:[1e5,.008],PowerStrikeLevel:[5e5,.002],KingsHeartLevel:[1e4,.002]};
+   for(const u of ADV){const [b,r]=first[u.k];for(const n of QTY.slice(0,4)){S.lv[u.k]=0;S.qty=n;let s=0;for(let i=0;i<n;i++)s+=Math.floor(b*(1+r)**i);eq(deal(u),{n,c:s},u.k+' +'+n);S.gold=s-1;A(!canBuy(u)&&!buy(u),'1골드 모자람');S.gold=s;A(buy(u),'딱 맞음');eq([S.gold,S.lv[u.k]],[0,n],'차감')}
+    S.lv[u.k]=3;S.qty='max';S.gold=5e9;const q=deal(u);A(q.c<=S.gold&&(q.n===maxLv(u)-3||q.c+costAt(u,3+q.n)>S.gold),'MAX');buy(u);eq([S.gold,S.lv[u.k]],[5e9-q.c,3+q.n],'MAX 구매')}
+   for(const k of['SuperCriticalRateLevel','DoubleSlashLevel','TripleSlashLevel']){S.gold=1e300;S.qty=1000;S.lv[k]=995;eq(deal(U[k]).n,5,'넘치게 사지 않는다');buy(U[k]);A(S.lv[k]===1000&&!buy(U[k])&&U[k].v(5000)===1,'최대 '+k)}
+   const t0=performance.now();S.gold=1e60;S.lv.PowerStrikeLevel=0;S.qty='max';A(buy(U.PowerStrikeLevel)&&S.lv.PowerStrikeLevel>5e4&&[D.attack,D.maxHp,S.gold].every(Number.isFinite),'큰 수');for(const u of[U.atk,U.hp,U.cri,U.spd,...ADV])A(Number.isFinite(costAt(u,maxLv(u)-1)),'넘침 '+u.k);A(performance.now()-t0<1500,'대량 구매 시간');
+   // 저장 실패는 전부 되돌린다
+   const sv=save;S.gold=1e9;S.qty=10;S.lv.KingsHeartLevel=0;recalc();const m0=D.maxHp;save=()=>false;A(!buy(U.KingsHeartLevel),'저장 실패');eq([S.gold,S.lv.KingsHeartLevel,D.maxHp],[1e9,0,m0],'되돌리기');save=sv;
+   // 왕의 심장, 세게치기: 한 번만 곱하고 체력은 비율을 지킨다
+   reset();for(const k in UNLOCK)S.open[k]=true;for(const s of['weapon','armor']){const i=makeItem({slot:s,rarity:4,level:30});S.items.push(i);S.gear[s]=i.instanceId}recalc();const M=D.maxHp;hp=M*.4;S.gold=1e9;S.qty=100;buy(U.KingsHeartLevel);near(D.maxHp,M*1.5,1e-9,'왕의 심장');near(hp/D.maxHp,.4,1e-9,'체력 비율');
+   const flat=()=>calc({...heroBase(),attack:0},worn()).attack,a0=D.attack-flat();buy(U.PowerStrikeLevel);near(D.attack-flat(),a0*1.5,1e-9,'세게치기');
+   // 타격 수와 우선순위
+   const count=(d,t,N=4000)=>{S.lv.DoubleSlashLevel=d;S.lv.TripleSlashLevel=t;recalc();const n={};for(let i=0;i<N;i++){let k=0;const o=strike;strike=(e,m,q)=>{if(!q.proc)k++;return 0};foes=[{...mob('slime','normal',0),hp:1e99,max:1e99,x:100}];basicHit(foes[0]);strike=o;n[k]=(n[k]??0)+1}return n};
+   S.items=[];S.gear={};eq(count(0,0,50),{1:50},'일반');eq(count(1000,0,50),{2:50},'더블');eq(count(1000,1000,50),{3:50},'트리플이 먼저, 겹치지 않는다');const mx=count(500,300);near(mx[3]/4000,.3,.12,'트리플 확률');near(mx[2]/4000,.35,.12,'더블 확률');near(mx[1]/4000,.35,.12,'나머지');
+   // 극 치명타: 타격마다 따로, 스킬에도, 배율은 평균 계산과 같다. 실제 피해가 예상 초당 피해와 같은 비율로 는다
+   S.lv.cri=127;S.lv.cd=30;S.lv.SuperCriticalRateLevel=400;S.lv.SuperCriticalDamageLevel=150;S.lv.TripleSlashLevel=S.lv.DoubleSlashLevel=0;recalc();const dummy=()=>{foes=[{...mob('slime','normal',0),hp:1e99,max:1e99,x:100}];return foes[0]},e=dummy();
+   for(const skill of[false,true]){const l={};let sum=0;for(let i=0;i<20000;i++){const d=strike(e,1,{skill,proc:true,el:'physical'});l[d.toPrecision(9)]=(l[d.toPrecision(9)]??0)+1;sum+=d}const v=Object.entries(l).sort((a,b)=>a[0]-b[0]);eq(v.length,2,'일반 치명타와 극 치명타');near(v[1][0]/v[0][0],3.5,1e-6,'극 치명타 배율');near(v[1][1]/20000,.4,.04,'극 치명타 확률');near(sum/20000,v[0][0]/3*critAvg(D),.03,'평균')}
+   A(nums.some(n=>n.s==='SUPER CRITICAL'),'문구');S.lv.cri=0;recalc();dummy();nums=[];for(let i=0;i<300;i++)strike(foes[0],1,{proc:true,el:'physical'});A(nums.length>0,'숫자');
+   const seen=[];S.lv.cri=60;S.lv.TripleSlashLevel=1000;recalc();const h=hurt;hurt=(x,d,o)=>seen.push(o.crit);for(let i=0;i<2000;i++){dummy();seen.length=0;basicHit(foes[0]);if(new Set(seen.slice(0,3)).size>1)break}hurt=h;A(new Set(seen.slice(0,3)).size>1,'타격마다 따로 판정');
+   // 전투력, 자동 장착, 오프라인 속도에 반영
+   reset();for(const k in UNLOCK)S.open[k]=true;S.lv.atk=S.lv.cri=60;S.hunt=.3;recalc();const p0=power(statsNow(),1),d0=huntDps(),h0=S.hunt,g0=offlineGold(3600);S.gold=1e12;S.qty=1000;buy(U.DoubleSlashLevel);near(offense(statsNow())/offense({...statsNow(),double:0}),2,.02,'예상 피해 2배');A(power(statsNow(),1)>p0&&huntDps()>d0&&S.hunt>h0&&offlineGold(3600)>g0,'연동');
+   // 영웅 교체, 던전, 저장
+   S.hero.own.elf_F={lv:1,g:0,p:0,open:true};setHero('elf_F');A(D.double===1&&S.lv.DoubleSlashLevel===1000&&S.open.TripleSlash!==undefined,'영웅 교체 뒤 유지');enterDun('gold');A(dg&&D.double===1,'던전');leaveDun();
+   save();const z=load();eq([z.lv,z.open,z.qty],[S.lv,S.open,S.qty],'다시 열기');
+   const old=JSON.parse(localStorage.getItem(KEY));delete old.open;delete old.qty;old.lv={atk:115,hp:70,reg:50,spd:3,cri:100,cd:9};localStorage.setItem(KEY,JSON.stringify(old));S=load();eq([S.lv.atk,S.lv.hp,S.lv.reg,S.lv.cri,S.lv.PowerStrikeLevel],[90+25*50,70,50,100,0],'예전 저장');near(ups('atk'),10*1.1**115,1e-9,'예전과 같은 힘');recalc();ui();eq(S.open,{DoubleSlash:true},'업데이트 직후 자동 해금');
+   localStorage.removeItem(KEY);S=fresh();save();return'상위 능력치 통과'}));
+  await p.close();
  }
 
  async function heroes(){ // 영웅: 기획 수치, 소환, 성장, 초월, 교체, 전투 효과
@@ -364,6 +403,6 @@ function engine(){
   assert(await o2.evaluate(async()=>{for(let i=1;i<31;i++){const r=await fetch(`skills/skill_${String(i).padStart(3,'0')}.png`);if(!r.ok)return false}return true}));await c.close();
  }
  const only=process.env.ONLY?.split(',');
- await Promise.all(Object.entries({dungeons,heroes,rules,migrate,bot,tap,screens,offline}).filter(([k])=>!only||only.includes(k)).map(async([k,f])=>{await f().catch(e=>{console.error(k,e);process.exitCode=1});console.log(k,'끝')}));
+ await Promise.all(Object.entries({upgrades,dungeons,heroes,rules,migrate,bot,tap,screens,offline}).filter(([k])=>!only||only.includes(k)).map(async([k,f])=>{await f().catch(e=>{console.error(k,e);process.exitCode=1});console.log(k,'끝')}));
  assert.deepEqual(errs,[]);console.log(process.exitCode?'실패 있음':'모두 통과');await b.close();srv.closeAllConnections();srv.close();
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -9,11 +9,11 @@ function foeCtx(boss,g=S.stage){
  return{boss,g,n:boss?1:PACK*SKILL_AUTO.alive,hp:avg(e=>e.hp),atk:avg(e=>e.atk),def:avg(e=>e.def),elite:avg(e=>+(e.kind==='elite')),undead:avg(e=>+FOE.undead.includes(e.k)),el:avg(e=>+!!e.el)}}
 /* 묶음 하나의 평가. d: 버프를 뺀 능력치. 돌려주는 값: 여섯 항목과 표시용 초당 피해(total), 버틸 여유(safe: 1이면 겨우 버팀) */
 function evalSkills(ids,d,c){
- const L=ids.map(id=>skillInfo(id,Math.max(1,lvOf(id)))),cr=1+d.criticalChance/100*Math.max(0,d.criticalDamage/100-1),g={attackPercent:0,defensePercent:0,damageReduction:0};
+ const L=ids.map(id=>skillInfo(id,Math.max(1,lvOf(id)))),cr=critAvg(d),sl=slashAvg(d),g={attackPercent:0,defensePercent:0,damageReduction:0};
  let cds=L.map(s=>s.cd*(1-d.cooldownReduction/100)),spd=d.attackSpeed/d.baseSpeed,P=d.perk,stun=Math.min(1,d.attackSpeed*d.stunChance/100*STATUS.stun.t*(c.boss?STATUS.stun.boss:1)),haste=0,healed=0,shield=0,inv=0,proc=0,recast=0,cut=0,reset=0;
  const buff=(b,u)=>{for(const k in b)if(k==='attackSpeed')haste+=u*Math.max(0,Math.min(b[k]/100,d.speedCap-spd));else if(k in g)g[k]+=u*b[k]};
  // 장비 고유 효과: 조건이 1초에 몇 번 맞는지로 평균을 낸다
- const casts=cds.reduce((a,x)=>a+1/x,0),rate={attack:d.attackSpeed,crit:(d.attackSpeed+casts)*d.criticalChance/100,skill:casts,tick:10,fatal:0,low:.05,dodge:c.n/1.3*d.dodgeChance/100,hurt:c.n/1.3*(1-d.dodgeChance/100)};
+ const casts=cds.reduce((a,x)=>a+1/x,0),rate={attack:d.attackSpeed,crit:(d.attackSpeed*sl+casts)*d.criticalChance/100,skill:casts,tick:10,fatal:0,low:.05,dodge:c.n/1.3*d.dodgeChance/100,hurt:c.n/1.3*(1-d.dodgeChance/100)};
  for(const f of d.fx){const r=(rate[f.on]??.3)*f.chance/100;if(!r)continue;const t=f.cd+1/r;
   if(f.dmg)proc+=f.dmg*(f.hits??1)*Math.min(f.n,c.n)/t;if(f.buff)buff(f.buff,Math.min(1,f.t/t));healed+=(f.heal??0)/t;shield+=(f.barrier??0)/t;inv+=(f.inv??0)/t;cut+=(f.cut??0)/t;reset+=f.reset?.5/t:0;recast+=(f.recast??0)/t}
  const fast=L.map((s,i)=>1+cut+L.reduce((a,x,j)=>a+(j===i?0:x.m.cut/cds[j]),0)+reset*cds[i]);
@@ -25,7 +25,7 @@ function evalSkills(ids,d,c){
  // x: 한 명에게 주는 1회 피해, n: 맞는 수, every: 간격. 남은 체력을 넘는 피해는 쓸모가 없다
  const add=(x,n,every,parts=1)=>{const u=Math.min(x,hp)/every;dps+=u;area+=u*(n-1)+(parts>1?u*(1-1/parts)*.5:0);total+=x*n/every;return u*n};
  const as=d.baseSpeed*(spd+haste)*(1+Math.min(.9,d.comboChance/100));
- add(hit(d.weapon)*(1+d.extraHitChance*.006+P.nextHit/100*Math.min(1,rate.dodge/as))+Object.keys(P.extra).reduce((a,k)=>a+hit(k)*P.extra[k],0),1+(d.areaRange?.35*(c.n-1):0),1/as);if(proc)add(hit('physical',1)*proc,1,1);
+ add(hit(d.weapon)*(1+d.extraHitChance*.006+P.nextHit/100*Math.min(1,rate.dodge/as))+Object.keys(P.extra).reduce((a,k)=>a+hit(k)*P.extra[k],0),1+(d.areaRange?.35*(c.n-1):0),1/as);if(sl>1)add(hit(d.weapon)+Object.keys(P.extra).reduce((a,k)=>a+hit(k)*P.extra[k],0),1,1/(as*(sl-1)));if(proc)add(hit('physical',1)*proc,1,1);
  L.forEach((s,i)=>{const cd=cds[i],n=Math.min(s.n,c.n),el=s.q.el??'physical',up=Math.min(1,s.t/cd);let u=0;
   if(s.dmg){const one=hit(el,1)*s.dmg*s.hits*(1+s.m.echo);u+=add(one,n,cd,s.hits*(1+s.m.echo));leech+=Math.min(Math.min(one,hp)*n*s.leech/100,d.maxHp*SKILLCFG.cap.heal/100)/cd}
   if(s.ally){const h=hit(s.ally.el??'physical',1);u+=add(h*s.ally.dmg,s.ally.all?c.n:1,s.ally.every/s.ally.n/up);if(s.m.echo)u+=add(h*s.m.echo,c.n,cd)}

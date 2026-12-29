@@ -120,6 +120,10 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 #dunres{text-align:center;border:3px solid var(--c)}#dunres h2{font-size:28px;color:var(--c);filter:brightness(.8);margin:6px 0}#dunres p{margin:6px 0}#dunres.bad h2{color:#6b5160}.rg{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,56px));justify-content:center;gap:6px;margin:10px 0}.rg .cell.hs{aspect-ratio:auto;padding-bottom:4px}.rg .cell.hs img{position:static;height:auto}.rg .cell.hs span,.rg .cell.hs small{position:static;display:block;line-height:1.15;color:var(--ink)}.rg q{quotes:none}
 .ub{position:relative;height:96px;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:#2a1230;color:#fff}.ub b{position:relative;font-size:26px;text-shadow:0 0 12px var(--c),0 0 4px #000}.ub i{position:absolute;width:420px;height:420px;background:repeating-conic-gradient(var(--c) 0 12deg,#0000 12deg 30deg);opacity:.75}
 @media(prefers-reduced-motion:no-preference){.ub i{animation:ray 9s linear infinite}.ub b{animation:pop .7s cubic-bezier(.2,2,.5,1) backwards .2s}}@keyframes ray{to{transform:rotate(360deg)}}@keyframes pop{from{transform:scale(0) rotate(-12deg)}}
+#ups .wide{grid-column:1/-1}#ups button:not(.adv){grid-template-columns:minmax(max-content,1fr) auto}#ups h2{font:400 16px 'Black Han Sans',sans-serif;margin:8px 0 0}#qty{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}#ups #qty button{display:block;text-align:center;padding:0;min-height:36px;font-size:12px;font-weight:700;background:var(--plum);color:var(--cream)}#ups #qty [aria-pressed=true]{background:var(--cream);color:var(--ink)}
+#ups .adv{position:relative;grid-template-columns:1fr auto;padding:8px 10px 11px 46px;background:var(--cream);border:2.5px solid var(--c)}.adv svg{position:absolute;left:7px;top:10px;width:32px}.adv b,.adv small{color:var(--ink)}#ups .adv b{font-size:13.5px}#ups .adv small:nth-child(n+3){grid-column:1/-1;text-align:left;font-size:10.5px}#ups .adv small:nth-child(4){font-weight:700}
+.adv i{position:absolute;inset:auto 0 0;height:4px;background:#2a123022;border-radius:0 0 9px 9px;overflow:hidden}.adv s{display:block;height:100%;background:var(--c)}#ups .adv[aria-disabled=true]{background:#d9c6b4;color:var(--c)}#ups .adv.lock{background:#6f6673;border-color:#8d8492}#ups .lock b,#ups .lock small{color:#f0e8ee}.lock svg{filter:grayscale(1) brightness(1.6);opacity:.6}
+.adv.fresh{box-shadow:0 0 0 3px #fff,0 0 22px 5px var(--c)}.adv.fresh:after{content:'NEW';position:absolute;right:-3px;top:-9px;background:var(--red);color:#fff;font:700 10px/1.6 sans-serif;padding:0 6px;border-radius:9px}@media(prefers-reduced-motion:no-preference){.adv.fresh{animation:pop .7s cubic-bezier(.2,2,.5,1),quake .14s 5}}
 #dunexit{background:var(--red)!important;color:#fff!important;font-size:12px!important;width:120px!important}</style></head><body>
 <div id="scene"><canvas id="cv" role="img" aria-label="스틱맨 검사가 적과 자동으로 싸우는 장면"></canvas>
 <div id="top"><h1 id="stage"><small id="wn"></small><span id="sn"></span></h1><div id="res"><b id="gold">0</b><br><span id="sub"></span></div></div>
@@ -177,17 +181,18 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <script src="stage.js"></script>
 <script src="dungeon-data.js"></script>
 <script src="dungeon.js"></script>
+<script src="upgrade.js"></script>
 <script src="fusion.js"></script>
 <script src="skill-auto.js"></script>
 <script src="gear-ui.js"></script>
 <script>
 const $=i=>document.getElementById(i), KEY='sunset-stickman-1';
 const UPS=[
- {k:'atk',s:'attack',n:'공격력',base:10,at:1,v:l=>10*1.1**l,f:v=>fmt(v)},
- {k:'hp',s:'maxHp',n:'체력',base:10,at:1,v:l=>100*1.1**l,f:v=>fmt(v)},
+ {k:'atk',s:'attack',n:'공격력',base:10,at:1,max:1e5,fine:true,v:l=>10*1.1**fineLv(l),f:v=>fmt(v)},
+ {k:'hp',s:'maxHp',n:'체력',base:10,at:1,max:1e5,fine:true,v:l=>100*1.1**fineLv(l),f:v=>fmt(v)},
  {k:'reg',s:'regen',n:'초당 회복',base:15,at:1,v:l=>2*1.1**l,f:v=>fmt(v)},
  {k:'spd',s:'attackSpeed',n:'공격 속도',base:60,at:3,max:60,v:l=>1.2+.04*l,f:v=>v.toFixed(2)},
- {k:'cri',s:'criticalChance',n:'치명타 확률',base:120,at:5,max:100,v:l=>5+.75*l,f:v=>v.toFixed(1)+'%'},
+ {k:'cri',s:'criticalChance',n:'치명타 확률',base:120,at:5,max:127,v:l=>Math.min(100,5+.75*l),f:v=>v.toFixed(1)+'%'},
  {k:'cd',s:'criticalDamage',n:'치명타 피해',base:200,at:8,v:l=>150+5*l,f:v=>v+'%'}];
 // hp, atk: 1스테이지 일반 몬스터 기준, h: 화면 키, air: 떠 있는 높이. 어디에 나오는지는 stage-data.js
 const MOB={goblin:{hp:20,atk:4,v:45,h:62},slime:{hp:30,atk:3,v:34,h:50},bat:{hp:12,atk:3,v:80,h:56,air:34},skeleton:{hp:26,atk:4,v:40,h:68},
@@ -205,7 +210,7 @@ function fmt(n){
  const i=Math.floor(Math.log10(n)/3+1e-9),x=n/1e3**i,d=x<10?100:x<100?10:1;
  return i<UNITS.length?Math.floor(x*d+1e-6)/d+UNITS[i]:n.toExponential(2);
 }
-const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,goal:'power',fuseTop:4,bagUp:0,auto:true,sound:true,music:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),hero:freshHero(),dun:freshDun(),paid:{gear:0,skill:0,hero:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
+const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,goal:'power',fuseTop:4,bagUp:0,auto:true,sound:true,music:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),hero:freshHero(),dun:freshDun(),paid:{gear:0,skill:0,hero:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),open:{},qty:1,lv:Object.fromEntries([...UPS,...ADV].map(u=>[u.k,0]))});
 function load(){
  const s=fresh();
  try{
@@ -214,21 +219,15 @@ function load(){
   if(ok(d.stage))s.stage=Math.max(1,Math.floor(d.stage));
   if(ok(d.t))s.t=d.t;
   s.auto=d.auto!==false;
-  for(const u of UPS)if(ok(d.lv?.[u.k]))s.lv[u.k]=Math.min(u.max??1e4,Math.floor(d.lv[u.k]));
+  loadUp(s,d,ok);
   loadGear(s,d,ok);
  }catch{}
  return s;
 }
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch{return false}}
 const ups=k=>UPS.find(u=>u.k===k).v(S.lv[k]);
-const cost=u=>Math.ceil(u.base*1.15**S.lv[u.k]);
-const canBuy=u=>frontier()>=u.at&&S.lv[u.k]<(u.max??1e4)&&S.gold>=cost(u);
 const goldAt=g=>BASE.gold*GROW.gold**(g-1); // 그 스테이지 일반 몬스터 한 마리의 골드
 const reward=()=>goldAt(S.stage)*(1+D.goldGain/100);
-function buy(u){
- if(!canBuy(u))return false;
- S.gold-=cost(u);S.lv[u.k]++;recalc();return true;
-}
 // 자리를 비운 동안: 안정적으로 깬 스테이지에서, 측정한 사냥 속도 x 마지막 배속의 90%. 골드 터치는 넣지 않는다
 const goldBase=()=>D.goldGain-buffs.reduce((a,b)=>a+(b.s.goldGain||0),0); // 일시 버프를 뺀 골드 획득량
 const offlineGold=sec=>Math.floor((oldRate??goldAt(S.safe)*S.hunt*S.speed)*(1+goldBase()/100)*OFFLINE.efficiency*Math.min(OFFMAX,Math.max(0,sec))*(1+D.offlineReward/100));
@@ -255,8 +254,9 @@ function hurt(e,dmg,{crit,proc,el='physical',dot}={}){
  if(e.hp<=0)return;
  if(e.b&&!(dmg=bossGuard(e,dmg,dot)))return;
  e.hp-=dmg;if(!dot)e.hit=.12;
- if(nums.length<45)nums.push({x:e.x+Math.random()*16-8,y:e.h+(MOB[e.k].air||0)+4,t:.8,s:fmt(dmg),c:crit?'#ffc861':dot?ELEMENT[el].color:'#fff',z:crit?24:dot?12:15});
+ if(nums.length<45)nums.push({x:e.x+Math.random()*16-8,y:e.h+(MOB[e.k].air||0)+4,t:.8,s:fmt(dmg),c:crit===2?'#ff4b6e':crit?'#ffc861':dot?ELEMENT[el].color:'#fff',z:crit===2?31:crit?24:dot?12:15});
  if(!dot)spark(e,el,crit);
+ if(crit){critSound(crit===2);if(crit===2&&!nums.some(n=>n.sup&&n.t>.4))nums.push({x:e.x,y:e.h+(MOB[e.k].air||0)+30,t:1,s:'SUPER CRITICAL',c:'#ff4b6e',z:19,sup:true})}
  if(e.b)bossAfter(e,dot);
  if(e.hp<=0){
   const q=KIND[e.kind];
@@ -273,8 +273,8 @@ const boost=x=>1+x/100;
 function strike(e,mult,{skill,proc,el=D.weapon}={}){
  if(e.hp<=0)return;
  const all=el==='chaos';if(all)el=pick(ELEMS,()=>1);
- const crit=Math.random()*100<D.criticalChance,big=e.boss,def=e.def*(1-D.armorPenetration/100),dr=def/(def+D.attack);
- let d=D.attack*mult*elementMult(D,all||D.weapon==='chaos'?'chaos':el)*(crit?D.criticalDamage/100:1)*boost(skill?D.skillDamage:D.basicDamage);
+ const crit=Math.random()*100<D.criticalChance?D.superRate&&Math.random()<D.superRate?2:1:0,big=e.boss,def=e.def*(1-D.armorPenetration/100),dr=def/(def+D.attack);
+ let d=D.attack*mult*elementMult(D,all||D.weapon==='chaos'?'chaos':el)*(crit?D.criticalDamage/100:1)*(crit===2?D.superMult:1)*boost(skill?D.skillDamage:D.basicDamage);
  d*=boost(big?D.bossDamage:e.kind==='elite'?D.eliteDamage:D.normalDamage)*(e.hp<e.max*.3?boost(D.executeDamage):1)*(1-dr)*(e.st.curse?1+STATUS.curse.v:1);
  d*=boost(D.perk.rage*(1-Math.max(0,hp)/D.maxHp))*(e.st.stun?boost(D.perk.stunDamage):1);
  if(el==='holy'&&FOE.undead.includes(e.k))d*=boost(ELEMENT.holy.undead);
@@ -284,12 +284,21 @@ function strike(e,mult,{skill,proc,el=D.weapon}={}){
 }
 function inflict(e,k,t){const q=STATUS[k];if(!q||e.hp<=0||e.b&&Math.random()*100<e.b.q.res)return;const o=e.st[k];
  e.st[k]={t:(t??q.t)*(e.boss?q.boss??1:1),n:Math.min(q.stack??1,(o?.n||0)+1),d:q.dps?q.dps*D.attack*boost(D[q.el+'Damage']??0):0,a:o?.a??0}}
-/* 기본 공격이 맞았을 때만 생기는 일 */
+const roll=p=>Math.random()*100<p,weaponEl=()=>D.weapon==='chaos'?pick(ELEMS,()=>1):D.weapon;
+/* 기본 공격 한 번. 트리플, 더블 순서로 한 번만 정하고, 타격마다 치명타, 흡혈, 속성, 상태이상을 따로 굴린다. 앞 타격에 쓰러지면 다음 타격은 옆의 적에게 간다 */
 function basicHit(e){
- const el=D.weapon==='chaos'?pick(ELEMS,()=>1):D.weapon,q=ELEMENT[el],roll=p=>Math.random()*100<p,near=foes.filter(f=>f!==e).sort((a,b)=>a.x-b.x);
- strike(e,nextHit?boost(D.perk.nextHit):1,{el});nextHit=false;for(const k in D.perk.extra)strike(e,D.perk.extra[k],{proc:true,el:k});
+ const n=D.triple&&Math.random()<D.triple?UPGRADE.tripleSlashHitCount:D.double&&Math.random()<D.double?UPGRADE.doubleSlashHitCount:1,el=weaponEl();if(n>1)slashFx(e,n);
+ for(let i=0,t=e;i<n;i++){if(t.hp<=0)t=foes.filter(f=>f.x<reach(f)+34).sort((a,b)=>a.x-b.x)[0];if(!t)break;oneHit(t,i?weaponEl():el)}
+ basicProc(e,el)}
+function oneHit(e,el){
+ const q=ELEMENT[el];
+ strike(e,UPGRADE.slashDamagePerHit*(nextHit?boost(D.perk.nextHit):1),{el});nextHit=false;for(const k in D.perk.extra)strike(e,D.perk.extra[k],{proc:true,el:k});
  if(q.status&&roll(q.status[1]))inflict(e,q.status[0]);if(q.also&&roll(q.also[1]))inflict(e,q.also[0]);if(q.healOnHit)heal(q.healOnHit);
  for(const [k,s] of[['burnChance','burn'],['freezeChance','freeze'],['stunChance','stun'],['poisonChance','poison'],['bleedChance','bleed']])if(D[k]&&roll(D[k]))inflict(e,s);
+}
+/* 공격 한 번에 한 번만 생기는 일: 연쇄, 광역, 추가 타격, 연속 공격, 발동 효과. 여기서는 슬래쉬를 다시 굴리지 않는다 */
+function basicProc(e,el){
+ const q=ELEMENT[el],near=foes.filter(f=>f!==e).sort((a,b)=>a.x-b.x);
  if(q.chain&&near.length&&roll(q.chain.chance)){const l=near.slice(0,q.chain.n);arc(e,l,el);l.forEach(f=>strike(f,q.chain.mult,{proc:true,el}))}
  if(D.areaRange)near.filter(f=>f.x-e.x<30+D.areaRange).forEach(f=>strike(f,.35,{proc:true,el}));
  if(roll(D.extraHitChance))strike(e,.6,{proc:true,el});
@@ -563,7 +572,7 @@ function render(){
  const [sun,amb]=worldLight(),gy=H*.88;
  // 움직이는 빛 하나: 번개 > 회전 베기 > 회복 > 칼 휘두르기
  let P=[0,0,1,0],C=[1,1,1];const at=(x,y,r,i)=>[x*U,gy+y*U,r*U,i];
- const v=vfx.at(-1);
+ const v=vfx.findLast(v=>!SLASH[v.k]);
  if(v){P=at(v.xs[0]?.[0]??HX,-50,200,calm?1:2.2*(1-v.t/v.T));C=rgb(v.c)}
  else if(swing>0){P=at(HX+45,-45,90,swing/.2*1.1);C=rgb(ELEMENT[D.weapon].color)}
  gl.uniform2f(loc.R,W,H);gl.uniform3fv(loc.sun,sun);gl.uniform3fv(loc.amb,amb);gl.uniform4fv(loc.pl,P);gl.uniform3fv(loc.pc,C);
@@ -572,14 +581,15 @@ function render(){
 initGL();new ResizeObserver(size).observe(cv);size();
 
 /* ---------- 버튼 ---------- */
-$('ups').innerHTML=UPS.map(u=>`<button id="u-${u.k}"><b>${u.n}</b><small></small><small></small><small></small></button>`).join('');
+$('ups').innerHTML=qtyRow()+UPS.map(u=>`<button id="u-${u.k}"><b>${u.n}</b><small></small><small></small><small></small></button>`).join('')+advCards();
+$('qty').onclick=e=>{const q=e.target.dataset.q;if(q){S.qty=q==='max'?q:+q;save();ui()}};
 gearUI();
 $('auto').onclick=()=>{S.auto=!S.auto;save();ui()};
 let hold=0,held=false;
 const stop=()=>{clearInterval(hold);hold=0};
-for(const u of UPS){const b=$('u-'+u.k);
+for(const u of[...UPS,...ADV]){const b=$('u-'+u.k);
  b.onpointerdown=()=>{stop();held=false;const t=Date.now();hold=setInterval(()=>{if(Date.now()-t>350){held=true;if(!buy(u))stop();ui()}},70)};
- b.onclick=()=>{if(!held)buy(u);held=false;save();ui()};
+ b.onclick=()=>{b.classList.remove('fresh');if(!held)buy(u);held=false;save();ui()};
  b.oncontextmenu=e=>e.preventDefault();
 }
 for(const e of['pointerup','pointercancel','blur'])addEventListener(e,stop);
@@ -592,9 +602,10 @@ function ui(){
  put($('hrn'),Object.values(S.hero.own).some(o=>canOpen(o)||canLevel(o)||canTrans(o))?'▲':'');
  put($('newn'),unseen?String(unseen):'');
  $('auto').setAttribute('aria-pressed',S.auto);
- for(const u of UPS){const b=$('u-'+u.k),[,lv,val,c]=b.children,l=S.lv[u.k],lock=frontier()<u.at,max=l>=(u.max??1e4);
+ for(const u of UPS){const b=$('u-'+u.k),[,lv,val,c]=b.children,l=S.lv[u.k],lock=frontier()<u.at,max=l>=maxLv(u),q=lock||max?null:deal(u);
   b.setAttribute('aria-disabled',!canBuy(u));
-  put(lv,lock?'':'Lv.'+l);put(val,lock?`Stage ${stageNo(u.at)} 해금`:u.f(+D[u.s].toFixed(4)));put(c,lock?'':max?'최대':fmt(cost(u))+' 골드')}
+  put(lv,lock?'':'Lv.'+l.toLocaleString());put(val,lock?`Stage ${stageNo(u.at)} 해금`:u.f(+D[u.s].toFixed(4)));put(c,lock?'':max?'최대':(q.n>1?`+${q.n.toLocaleString()} · `:'')+fmt(q.c)+' 골드')}
+ advUI();
 }
 function welcome(){
  const sec=(Date.now()-S.t)/1000;
