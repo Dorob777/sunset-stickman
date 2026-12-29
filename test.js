@@ -60,6 +60,65 @@ function engine(){
   if(data)await p.addInitScript(([k,d])=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(d))},[KEY,data]);await p.goto(url);await p.evaluate(()=>ready);return p};
  const PHONE={width:390,height:760};
 
+ async function dungeons(){ // 던전 3종 x 3,000 스테이지: 수치, 하루 횟수, 도전, 소탕, 해금, 한국 시간 초기화, 저장
+  const p=await open(PHONE);await p.waitForTimeout(300);
+  const r=await p.evaluate(async()=>{
+   window.requestAnimationFrame=()=>0;const A=(c,m)=>{if(!c)throw new Error('실패: '+m)},eq=(a,b,m)=>A(JSON.stringify(a)===JSON.stringify(b),`${m}: ${JSON.stringify(a)} (기대 ${JSON.stringify(b)})`),K=DUN_KEYS;
+   const realNow=Date.now,realSave=save;let shift=0;const setNow=t=>{Date.now=()=>t;clkGap=t-performance.now();clkOff=0},D0=Date.UTC(2026,5,10,3);
+   const strong=()=>{S.level=2000;for(const u of['atk','hp','reg'])S.lv[u]=900;recalc();hp=D.maxHp};
+   const reset=()=>{setNow(D0);clkOk=true;S=fresh();buffs=[];allies=[];cds={};fxcd={};hst={};dg=null;dungeon=false;down=0;inv=nul=barrier=mana=0;D=null;recalc();giveGifts();recalc();hp=D.maxHp;moveTo(1);for(const i of['dun','dund','dunres'])$(i).close()};
+   const fight=()=>{let t=0;while(dg&&t<200){step(.05);t+=.05}return t};
+   // 설정과 공식
+   eq([DUN.dungeonTypes,DUN.difficultyTypes,DUN.stagesPerDifficulty,DUN.maxStagePerDungeon,DUN.totalDungeonStages,DUN.dailyAttemptsPerDungeon],[3,3,1000,3000,9000,5],'규모');eq(K.length*DUN_DIFF.length*DUN.stagesPerDifficulty+STAGES,11000,'전체 스테이지');
+   eq([1,1000,1001,2000,2001,3000].map(dShard),[5,104,105,204,205,304],'조각');eq([1,1001,2001].map(dGold),[1000,Math.floor(1000*1.005**1000*2),Math.floor(1000*1.005**2000*4)],'골드');
+   for(const l of DUN.equipmentRates.flat())A(Math.abs(l.reduce((a,b)=>a+b)-100)<1e-9,'확률 합계');for(const b of DUNGEONS.equipment.boss)for(const k of['weapon','armor'])A(!b[k]||TEMPLATE[b[k]]?.slot===k,b.n);
+   for(const k of K)for(let G=2;G<=3000;G++){const a=dScale(k,G-1),b=dScale(k,G);for(const x in a)A(b[x]>a[x]&&b[x]<1e13,'능력치 상승 '+G);A(dGold(G)>=dGold(G-1)&&dShard(G)>=dShard(G-1)&&dLevel(G)>=dLevel(G-1)&&dLevel(G)<=2000,'보상 상승 '+G)}
+   A(Math.abs(dScale('gold',1001).hp/dScale('gold',1000).hp-1.008*1.5)<1e-9,'난이도 배율은 겹치지 않는다');eq([999,1000,1001,2000,2001].map(G=>[dDiff(G),dStage(G)]),[[0,999],[0,1000],[1,1],[1,1000],[2,1]],'번호');
+   eq([1,1000,1001,1335,1668,2000,2001,2500,2501,3000].map(dTier),[0,0,1,2,3,3,4,4,5,5],'보스 초월 패시브');
+   // 장비 등급: 12개 구간을 실제 보상으로 굴려 본다
+   for(let d=0;d<3;d++)for(let q=0;q<4;q++){const n=[0,0,0,0,0,0],G=d*1000+q*250+7;for(let i=0;i<12000;i++)n[pick([0,1,2,3,4,5],r=>dRates(G)[r])]++;n.forEach((c,r)=>{const w=DUN.equipmentRates[d][q][r]/100;A(Math.abs(c/12000-w)<=4.6*Math.sqrt(w*(1-w)/12000),`확률 ${G} ${r}`)})}
+   // 실제 전투: 세 던전 1스테이지. 잡는 동안에는 아무것도 얻지 못하고, 깨면 보상과 횟수와 기록이 함께 바뀐다
+   for(const k of K){reset();strong();S.best=30;moveTo(7);killed=9;const g0=S.gold,i0=S.items.length,e0=S.exp,st=S.stone;A(enterDun(k).ok&&dungeon&&S.dun.active.g===1,'입장');eq(S.dun[k].left,5,'입장으로는 줄지 않는다');A(enterDun('gold').error&&sweep(k,1).error&&!pickStage(3),'동시에 들어갈 수 없다');
+    let seen=0;while(dg){step(.05);if(dg){seen=Math.max(seen,dg.killed);eq([S.gold,S.items.length,S.exp,S.stone],[g0,i0,e0,st],'처치 보상 없음')}}
+    A(seen>=(k==='gold'?30:0),'처치 수');eq([S.dun[k].left,S.dun[k].best,S.dun[k].clears,S.dun.active,S.stage,killed,dungeon],[4,1,1,null,7,9,false],'클리어 '+k);A($('dunres').open&&/DUNGEON CLEAR/.test($('dunrb').textContent),'결과 창');
+    if(k==='gold')eq([S.gold-g0,S.income.dungeon],[1000,1000],'골드 보상');if(k==='equipment'){eq(S.items.length-i0,3,'장비 3개');A(S.items.slice(-3).every(i=>i.acquisitionSource==='equipmentDungeon'&&okItem(i)),'장비 출처')}if(k==='hero')eq(Object.values(S.hero.own).reduce((a,o)=>a+o.p,0),5,'조각 5개');
+    for(const x of K)if(x!==k)eq([S.dun[x].best,S.dun[x].left],[0,5],'다른 던전은 그대로');eq(JSON.parse(localStorage.getItem(KEY)).dun[k].best,1,'저장')}
+   // 난이도가 바뀌는 곳: 해금, 소탕 대상, 마지막 스테이지
+   reset();strong();S.dun.gold.best=999;eq(dunState('gold'),{per:[999,0,0],open:0,next:1000},'Normal 999');enterDun('gold');fight();eq(dunState('gold'),{per:[1000,0,0],open:1,next:1001},'Nightmare 해금');A(/Nightmare 해금/.test($('dunrb').textContent),'해금 연출');$('dunres').close();
+   let q=sweep('gold',1);eq([q.G,q.gold,S.dun.gold.best],[1000,dGold(1000),1000],'새 난이도 전에는 이전 난이도를 소탕');enterDun('gold');A(dg.d===1&&dg.total===40,'Nightmare 입장');fight();eq(sweep('gold',1).G,1001,'새 난이도 소탕');
+   for(const [b,open,next] of[[1999,1,2000],[2000,2,2001],[2999,2,3000],[3000,2,0]]){S.dun.hero.best=b;const s=dunState('hero');eq([s.open,s.next],[open,next],'해금 '+b)}A(enterDun('hero').error,'3,000 뒤에는 도전이 없다');eq(dunState('equipment').open,0,'던전마다 따로 해금');
+   S.dun.hero.best=2999;S.dun.hero.left=1;A(enterDun('hero').ok,'Hell 1000');fight();A(S.dun.hero.best===3000&&/던전 완전 정복/.test($('dunrb').textContent),'완전 정복');
+   // 실패: 죽음, 시간 초과, 포기. 횟수, 보상, 기록 모두 그대로
+   for(const how of['die','time','exit']){reset();S.dun.equipment.best=1500;const g0=S.gold;enterDun('equipment');if(how==='die'){fight()}else if(how==='time'){strong();foes=[];dg.time=.2;run=9;fight()}else $('dunexit').onclick();
+    eq([dungeon,S.dun.equipment.left,S.dun.equipment.best,S.gold,S.items.length,S.dun.active,S.dun.equipment.claims.length],[false,5,1500,g0,0,null,0],'실패 '+how);A(/DUNGEON FAILED.*횟수는 줄지 않았어요/s.test($('dunrb').textContent)&&!$('dunrb').querySelector('[data-go]').disabled,'실패 창')}
+   // 제한 시간은 게임 시간
+   reset();strong();enterDun('gold');eq(dg.time,90,'90초');step(.05);A(Math.abs(dg.time-89.95)<1e-9,'게임 시간');leaveDun();enterDun('hero');eq(dg.time,60,'60초');
+   // 소탕: 여러 번, 횟수, 비활성 조건, 가방이 찬 경우
+   reset();A(!canSweep('gold',1)&&sweep('gold',1).error,'클리어 전에는 소탕 불가');S.dun.gold.best=S.dun.equipment.best=S.dun.hero.best=2100;q=sweep('gold',5);eq([q.gold,S.dun.gold.left,S.dun.gold.best,S.dun.gold.sweeps],[5*dGold(2100),0,2100,5],'5회 소탕');A(sweep('gold',1).error&&enterDun('gold').error,'횟수 없음');
+   q=sweep('equipment',2);eq([q.items.length,S.dun.equipment.left],[14,3],'장비 소탕');A(new Set(q.items.map(i=>i.instanceId)).size===14&&q.items.every(i=>i.itemLevel===dLevel(2100)&&T(i).r>1),'장비 등급');A(sweep('equipment',5).error,'남은 횟수보다 많이는 불가');while(room()>0)S.items.push(makeItem({slot:'armor',rarity:0,level:1}));q=sweep('equipment',3);A(q.boxed===21&&S.box.length===21,'임시 보관함');
+   q=sweep('hero',5);eq([q.heroes.length,Object.values(S.hero.own).reduce((a,o)=>a+o.p,0),Object.entries(S.hero.own).filter(([id,o])=>id!=='human_M'&&o.open).length],[5,5*dShard(2100),0],'조각 소탕');
+   // 저장이 안 되면 전부 되돌리고, 같은 도전 번호로는 두 번 받지 못한다
+   reset();S.dun.gold.best=S.dun.equipment.best=S.dun.hero.best=50;const b0=JSON.stringify({...S,t:0});save=()=>false;for(const k of K)A(sweep(k,1).error,'저장 실패');A(enterDun('gold').error&&!dungeon,'입장 저장 실패');eq(JSON.stringify({...S,t:0}),b0,'되돌리기');save=realSave;
+   A(!dunPay('gold',51,1,'same',{hero:''}).error&&dunPay('gold',51,1,'same',{hero:''}).error,'중복 지급');eq([S.gold,S.dun.gold.left],[dGold(51),4],'한 번만');
+   // 영웅 보스: 24명이 같은 확률, 같은 종족의 남녀는 능력치가 같고, 플레이어의 성장과 관계없다
+   reset();save=()=>true;dunLook=()=>null;S.dun.hero.best=2999;const cnt={};for(let i=0;i<4800;i++){enterDun('hero');cnt[dg.hero]=(cnt[dg.hero]??0)+1;leaveDun()}A(Object.keys(cnt).length===24&&Object.values(cnt).every(n=>n>130&&n<275),'영웅 확률');
+   const mk=(h,G)=>{S.dun.hero.best=G-1;enterDun('hero');dg.hero=h;spawnDun();const e=dg.boss,o=[e.max,e.atk,e.def,e.b.dodge,e.b.s.fx.length,e.b.s.criticalChance];leaveDun();return o};for(const c of Object.keys(HERO_RACE)){eq(mk(c+'_M',2700),mk(c+'_F',2700),'남녀 '+c)}const h0=mk('ogre_M',500);S.hero.own.ogre_M={lv:100,g:5,p:0,open:true};S.hero.on='ogre_M';recalc();eq(mk('ogre_M',500),h0,'내 성장과 무관');A(mk('ogre_M',2700)[0]>h0[0]*1e3,'지옥 보스');
+   // 모든 보스가 수치 오류 없이 싸운다
+   for(const id of HERO_IDS)for(const G of[900,1900,2900]){reset();save=()=>true;strong();S.level=1;S.lv.atk=1;recalc();S.dun.hero.best=G-1;enterDun('hero');dg.hero=id;for(let i=0;i<400&&dg;i++){step(.05);if(dg&&dg.boss){hp=D.maxHp;dg.boss.hp=Math.max(dg.boss.hp,dg.boss.max*(i%80<40?.9:.2));A([dg.boss.hp,dg.boss.b.barrier,dg.boss.b.mana,hp].every(Number.isFinite),'보스 수치 '+id)}}A(dg,'전투 유지 '+id+down);leaveDun()}save=realSave;
+   // 한국 시간 0시 초기화
+   reset();A(kstDay(Date.UTC(2026,0,1,14,59,59))+1===kstDay(Date.UTC(2026,0,1,15)),'한국 0시');const mid=Date.UTC(2026,5,10,15);setNow(mid-1000);eq(untilReset(),'00:00:01','남은 시간');S.dun.gold.best=9;sweep('gold',5);dunDay();eq(S.dun.gold.left,0,'자정 전');
+   S.dun.hero.left=2;strong();enterDun('hero');setNow(mid+1000);dunDay();eq([S.dun.gold.left,S.dun.hero.left],[5,5],'자정이 지나면 바로 5회, 이월 없음');fight();eq([S.dun.hero.best,S.dun.hero.left],[1,5],'자정 전에 시작한 도전은 어제 횟수');
+   // 기기 시계를 앞으로 돌려도 서버 시간이 기준이다
+   reset();Date.now=realNow;await syncClock();S.dun=freshDun();S.dun.gold.best=9;sweep('gold',5);Date.now=()=>realNow()+3*864e5;await syncClock();A(clkOk&&Math.abs(clkOff+3*864e5)<12e4&&S.dun.gold.left===0,'기기 시계 조작');Date.now=realNow;await syncClock();
+   // 인터넷이 없으면 기기 날짜로 7번까지만
+   reset();clkOk=false;let got=0;for(let i=1;i<20;i++){S.dun.gold.left=0;Date.now=()=>D0+i*864e5;clkGap=Date.now()-performance.now();clkOk=false;dunDay();got+=S.dun.gold.left===5}eq(got,7,'확인 못 한 초기화');clkOk=true;setNow(D0+864e5);dunDay();S.dun.gold.left=2;setNow(D0+5*864e5);dunDay();eq(S.dun.gold.left,2,'미리 받은 날은 다시 받지 못한다');setNow(D0+8*864e5);dunDay();eq(S.dun.gold.left,5,'진짜 날짜가 따라오면 정상');
+   // 저장 데이터: 진행 중이던 도전은 실패로, 나머지는 그대로. 던전이 없던 저장도 열린다
+   reset();S.dun.gold.best=1234;S.dun.gold.left=3;S.dun.hero.best=77;S.dun.equipment.sweeps=8;enterDun('gold');save();let z=load();eq([z.dun.gold.best,z.dun.gold.left,z.dun.hero.best,z.dun.equipment.sweeps,z.dun.active],[1234,3,77,8,null],'다시 열기');
+   const old=JSON.parse(localStorage.getItem(KEY));delete old.dun;delete old.income.dungeon;old.gold=55;localStorage.setItem(KEY,JSON.stringify(old));z=load();eq([z.dun.gold.best,z.dun.gold.left,z.gold,z.income.dungeon],[0,5,55,0],'예전 저장');old.dun={day:'x',gold:{best:1e9,left:99,claims:5},hero:null};localStorage.setItem(KEY,JSON.stringify(old));z=load();eq([z.dun.gold.best,z.dun.gold.left,z.dun.hero.left],[3000,5,5],'깨진 저장');
+   reset();Date.now=realNow;await syncClock();localStorage.removeItem(KEY);S=fresh();save();return'던전 통과'});console.log(r);
+  assert(await p.evaluate(async()=>(await Promise.all(DUN_KEYS.flatMap(k=>[0,1,2].map(async d=>{const i=new Image;i.src=dunArtURL(k,d);await i.decode();return i.width===1024&&i.height===768})))).every(Boolean)));await p.close();
+ }
+
  async function heroes(){ // 영웅: 기획 수치, 소환, 성장, 초월, 교체, 전투 효과
   const p=await open(PHONE);await p.waitForTimeout(300);
   const r=await p.evaluate(()=>{
@@ -282,7 +341,11 @@ function engine(){
   await p.evaluate(()=>{$('toast').className='';document.querySelectorAll('dialog[open]').forEach(d=>d.close());S.gold=1e8;S.hero.own.demon_F={lv:99,g:0,p:160,open:false};ui()});assert(await p.evaluate(()=>$('hrn').textContent==='▲'));await p.click('#herobtn');assert.equal(await p.locator('.hc').count(),24);await pic('7-heroes');
   await p.selectOption('#hown','1');assert.equal(await p.locator('.hc').count(),1);await p.selectOption('#hown','');await p.selectOption('#hrace','demon');assert.equal(await p.locator('.hc').count(),2);await p.click('[data-h=demon_F]');await p.click('[data-a=open]');await p.click('[data-a=lv]');await p.click('[data-a=tr]');await p.click('[data-a=cmp]');assert(await p.evaluate(()=>S.hero.own.demon_F.g===1&&S.hero.own.demon_F.p===0&&/비교/.test($('hdb').textContent)));await pic('7-hero');
   await p.click('[data-a=on]');assert(await p.evaluate(()=>S.hero.on==='demon_F'&&JSON.parse(localStorage.getItem(KEY)).hero.on==='demon_F'&&$('hdb').scrollWidth<=$('hdb').clientWidth));await p.click('#hd [data-close]');await p.click('#herosum');await p.evaluate(()=>{$('ten').click();$('ten').click()});assert.equal(await p.evaluate(()=>S.hero.pulls),10);await p.click('#skip');await p.waitForTimeout(1000);assert.equal(await p.locator('#sumr .hs').count(),10);await pic('7-herosum');await p.click('#summon [data-close]');await p.waitForTimeout(400);await pic('7-battle');
-  await p.evaluate(()=>{for(const id of SKILL_IDS)delete cds[id]});await p.click('#dunbtn');assert(await p.evaluate(()=>dungeon));await p.waitForTimeout(700);await pic('8-dungeon');
+  await p.evaluate(()=>{for(const id of SKILL_IDS)delete cds[id]});await p.evaluate(()=>{S.dun.gold.best=1000;S.dun.gold.left=3;S.dun.hero.best=40;ui()});await p.click('#dunbtn');await p.waitForTimeout(500);assert.equal(await p.locator('.dc').count(),3);assert.equal(await p.locator('#dunl [data-sw="5"]:disabled').count(),2);await pic('8-dungeons');
+  await p.click('[data-see][data-k=gold]');assert(await p.evaluate(()=>/🔒/.test($('dundb').querySelector('[data-d="2"]').textContent)&&!/🔒/.test($('dundb').querySelector('[data-d="1"]').textContent)&&$('dundb').querySelector('[data-go]').textContent==='Nightmare Stage 1 도전'));await p.click('#dundb [data-d="2"]');assert(await p.evaluate(()=>/Nightmare Stage 1,000을 클리어하면/.test($('dundb').textContent)));await pic('8-detail');
+  await p.evaluate(()=>{const b=$('dundb').querySelector('[data-sw="1"]');b.click();b.click()});assert.deepEqual(await p.evaluate(()=>[S.dun.gold.left,$('dunres').open,$('dund').open]),[2,true,false]);await pic('8-sweep');await p.waitForTimeout(450);await p.click('[data-list]');await p.click('#dunl [data-go=hero]');
+  assert(await p.evaluate(()=>dg.k==='hero'&&!$('dun').open&&!$('dunexit').hidden&&$('stagebtn').hidden));await p.waitForTimeout(900);await pic('8-dungeon');await p.click('#dunexit');assert(await p.evaluate(()=>!dg&&$('dunres').open&&S.dun.hero.left===5&&!$('stagebtn').hidden));await p.waitForTimeout(450);await p.click('[data-list]');
+  await p.click('#keydun');assert(await p.evaluate(()=>dungeon&&!dg&&!$('dun').open));
   assert.deepEqual(await p.evaluate(()=>{dungeon=true;S.keys=3;const n=S.items.length+S.box.length;stageCheck();return[S.keys,S.items.length+S.box.length-n,S.items.at(-1).acquisitionSource]}),[2,3,'dungeon']);
   await p.evaluate(()=>{$('toast').className=''});for(const [w,h] of[[360,560],[320,568],[720,760]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(150);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&$('panel').getBoundingClientRect().bottom<=innerHeight+1&&$('menu').getBoundingClientRect().left>=0&&$('ctl').scrollWidth<=$('ctl').clientWidth&&$('ctl').getBoundingClientRect().right<=innerWidth&&$('ctl').getBoundingClientRect().bottom<$('menu').getBoundingClientRect().top),'배치 '+w)}await pic('9-wide');
   await p.evaluate(()=>{slow=3});await p.waitForTimeout(400);assert(await p.evaluate(()=>sharp===1&&cv.width===Math.round(W)));
@@ -301,6 +364,6 @@ function engine(){
   assert(await o2.evaluate(async()=>{for(let i=1;i<31;i++){const r=await fetch(`skills/skill_${String(i).padStart(3,'0')}.png`);if(!r.ok)return false}return true}));await c.close();
  }
  const only=process.env.ONLY?.split(',');
- await Promise.all(Object.entries({heroes,rules,migrate,bot,tap,screens,offline}).filter(([k])=>!only||only.includes(k)).map(async([k,f])=>{await f().catch(e=>{console.error(k,e);process.exitCode=1});console.log(k,'끝')}));
+ await Promise.all(Object.entries({dungeons,heroes,rules,migrate,bot,tap,screens,offline}).filter(([k])=>!only||only.includes(k)).map(async([k,f])=>{await f().catch(e=>{console.error(k,e);process.exitCode=1});console.log(k,'끝')}));
  assert.deepEqual(errs,[]);console.log(process.exitCode?'실패 있음':'모두 통과');await b.close();srv.closeAllConnections();srv.close();
 })().catch(e=>{console.error(e);process.exit(1)});

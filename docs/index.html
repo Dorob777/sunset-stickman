@@ -113,7 +113,14 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 #herol{display:grid;gap:6px;margin:10px 0;grid-template-columns:repeat(4,minmax(0,1fr))}#herol p{grid-column:1/-1;padding:16px 0}
 .sheet .hc{position:relative;width:100%;padding:8px 2px 5px;border:3px solid var(--c);color:var(--ink);background:radial-gradient(circle at 50% 30%,#fff1dc,color-mix(in srgb,var(--c) 40%,#fff1dc));overflow:hidden;line-height:1.25}.hc img{display:block;width:78%;margin:auto}.hc b{font-size:13px}.hc.no img,.cell.hs.no img{filter:brightness(.25)}.hc u{position:absolute;right:4px;top:9px;color:#1c7a35;text-decoration:none;font-size:13px}
 .hh{text-align:center;border-radius:16px;margin-top:8px;padding:4px 0 8px;background:radial-gradient(circle at 50% 40%,#fff,color-mix(in srgb,var(--c) 45%,#fff1dc))}#hbody{position:static;width:min(72%,280px);height:auto;margin:auto}.hh small{display:block}#hdb .act.wrap button{flex:1 1 45%}
-#sumr .cell.hs img{height:auto;aspect-ratio:1}</style></head><body>
+#sumr .cell.hs img{height:auto;aspect-ratio:1}
+.dc{border:2.5px solid var(--c);border-radius:14px;padding:8px;margin-top:10px;background:color-mix(in srgb,var(--c) 9%,#fff1dc);font-size:12px}.dc p{display:flex;justify-content:space-between;gap:8px;margin:4px 0 2px}.dc span{white-space:nowrap}.dc .act{margin-top:6px}.dc .act button,#dundb .act button{padding:4px 5px}
+.dp,.sheet .dp{display:flex;flex-direction:column;justify-content:end;width:100%;min-height:74px;padding:6px 10px;text-align:left;color:#fff;border-radius:10px;background:var(--c) center/cover;text-shadow:0 0 4px #000,0 0 4px #000,0 0 8px #000}.dp b{font-size:18px;line-height:1.1}.dp small{font-size:10px}.dp.big{min-height:112px;margin:8px 0 4px}
+.sheet .dt{background:#f3dcc0;color:var(--ink);border:2.5px solid var(--c)}.sheet .dt[aria-pressed=true]{background:var(--c);color:#fff}.dr td,.dr th{font-size:10px!important}.dr td{font-weight:700;text-shadow:none;filter:brightness(.78)}.dr .here{background:#f3dcc0}
+#dunres{text-align:center;border:3px solid var(--c)}#dunres h2{font-size:28px;color:var(--c);filter:brightness(.8);margin:6px 0}#dunres p{margin:6px 0}#dunres.bad h2{color:#6b5160}.rg{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,56px));justify-content:center;gap:6px;margin:10px 0}.rg .cell.hs{aspect-ratio:auto;padding-bottom:4px}.rg .cell.hs img{position:static;height:auto}.rg .cell.hs span,.rg .cell.hs small{position:static;display:block;line-height:1.15;color:var(--ink)}.rg q{quotes:none}
+.ub{position:relative;height:96px;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:#2a1230;color:#fff}.ub b{position:relative;font-size:26px;text-shadow:0 0 12px var(--c),0 0 4px #000}.ub i{position:absolute;width:420px;height:420px;background:repeating-conic-gradient(var(--c) 0 12deg,#0000 12deg 30deg);opacity:.75}
+@media(prefers-reduced-motion:no-preference){.ub i{animation:ray 9s linear infinite}.ub b{animation:pop .7s cubic-bezier(.2,2,.5,1) backwards .2s}}@keyframes ray{to{transform:rotate(360deg)}}@keyframes pop{from{transform:scale(0) rotate(-12deg)}}
+#dunexit{background:var(--red)!important;color:#fff!important;font-size:12px!important;width:120px!important}</style></head><body>
 <div id="scene"><canvas id="cv" role="img" aria-label="스틱맨 검사가 적과 자동으로 싸우는 장면"></canvas>
 <div id="top"><h1 id="stage"><small id="wn"></small><span id="sn"></span></h1><div id="res"><b id="gold">0</b><br><span id="sub"></span></div></div>
 <div id="ctl"></div>
@@ -152,6 +159,9 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <dialog id="sk" class="sheet" aria-labelledby="skbt"><header><span></span><button data-close class="alt">닫기</button></header><div id="skb"></div></dialog>
 <dialog id="stages" class="sheet" aria-labelledby="stagest"><header><h2 id="stagest">스테이지</h2><button data-close class="alt">닫기</button></header><p id="bestt"></p><div class="act"><button id="gotop">도전 중인 스테이지로 이동</button></div>
 <div id="worlds"></div><h3 id="wname"></h3><div id="mids" class="five"></div><div id="subs" class="five"></div></dialog>
+<dialog id="dun" class="sheet" aria-labelledby="dunt"><header><h2 id="dunt">던전</h2><button data-close class="alt">닫기</button></header><p><small id="duntime"></small></p><div id="dunl"></div><div class="act"><button id="keydun" class="alt"></button></div></dialog>
+<dialog id="dund" class="sheet" aria-labelledby="dundn"><header><h2 id="dundn"></h2><button data-close class="alt">닫기</button></header><div id="dundb"></div></dialog>
+<dialog id="dunres" class="sheet" aria-labelledby="dunrt"><div id="dunrb"></div></dialog>
 <div id="toast" role="status"></div>
 <script src="sprites.js"></script>
 <script src="stage-data.js"></script>
@@ -165,6 +175,8 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <script src="hero-art.js"></script>
 <script src="hero.js"></script>
 <script src="stage.js"></script>
+<script src="dungeon-data.js"></script>
+<script src="dungeon.js"></script>
 <script src="fusion.js"></script>
 <script src="skill-auto.js"></script>
 <script src="gear-ui.js"></script>
@@ -193,7 +205,7 @@ function fmt(n){
  const i=Math.floor(Math.log10(n)/3+1e-9),x=n/1e3**i,d=x<10?100:x<100?10:1;
  return i<UNITS.length?Math.floor(x*d+1e-6)/d+UNITS[i]:n.toExponential(2);
 }
-const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,goal:'power',fuseTop:4,bagUp:0,auto:true,sound:true,music:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),hero:freshHero(),paid:{gear:0,skill:0,hero:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
+const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,goal:'power',fuseTop:4,bagUp:0,auto:true,sound:true,music:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),hero:freshHero(),dun:freshDun(),paid:{gear:0,skill:0,hero:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
 function load(){
  const s=fresh();
  try{
@@ -229,6 +241,7 @@ let barrier=0, inv=0, nul=0, hst={}, fxcd={}, dungeon=false, lastSkill=null, hun
 const mob=(k,kind,i,name=MOB_NAME[k],g=S.stage)=>{const t=MOB[k],q=KIND[kind],z=GEAR.heroScale,boss=['mid','boss','world'].includes(kind),h=(boss?Math.max(t.h,130):t.h)*q.size,s=g-1,c=stageInfo(g).ch-1,m=z*q.hp*HARD.hp[c]*GROW.hp**s*(dungeon?DUNGEON.hp:1);
  return{k,kind,name,boss,el:world().el??FOE.el[k],def:BASE.def*GROW.def**s*(boss?FOE.bossDef:1),hp:t.hp*m,max:t.hp*m,atk:t.atk*z*q.atk*HARD.atk[c]*GROW.atk**s*(dungeon?DUNGEON.atk:1),v:t.v,h,w:h*ATLAS[k][2]/ATLAS[k][3],x:view()+40+i*46,cd:.5,sw:0,hit:0,n:i,st:{}}};
 function spawn(){
+ if(dg)return spawnDun();
  const q=stageInfo(S.stage),w=q.world,one=(m,kind,i)=>mob(m[0],kind,i,m[1]),any=()=>pick(w.mobs,()=>1);
  if(dungeon)foes=[one(any(),'elite',0),one(any(),'elite',1),one(w.boss,'boss',2)];
  else if(q.boss){foes=[one(w[q.boss==='world'?'final':q.boss],q.boss,0)];bossT=BOSS_RULE.time}
@@ -240,16 +253,19 @@ const say2=(s,c)=>nums.length<45&&nums.push({x:HX,y:104,t:1.3,s,c,z:15});
 function heal(p,flat=0){const x=hp+(D.maxHp*p/100+flat)*D.heal*(hst.curse?.5:1),o=D.perk.overheal;hp=Math.min(D.maxHp,x);if(o&&x>hp)barrier=Math.max(barrier,Math.min(D.maxHp*o/100,barrier+x-hp))}
 function hurt(e,dmg,{crit,proc,el='physical',dot}={}){
  if(e.hp<=0)return;
+ if(e.b&&!(dmg=bossGuard(e,dmg,dot)))return;
  e.hp-=dmg;if(!dot)e.hit=.12;
  if(nums.length<45)nums.push({x:e.x+Math.random()*16-8,y:e.h+(MOB[e.k].air||0)+4,t:.8,s:fmt(dmg),c:crit?'#ffc861':dot?ELEMENT[el].color:'#fff',z:crit?24:dot?12:15});
  if(!dot)spark(e,el,crit);
+ if(e.b)bossAfter(e,dot);
  if(e.hp<=0){
   const q=KIND[e.kind];
+  if(dg)dg.killed++;else{ // 던전 안의 몬스터는 골드, 경험치, 장비를 주지 않는다
   earn('monster',reward()*q.gold);huntN+=q.gold*(1+D.goldGain/100)/(1+goldBase()/100);S.stone+=Math.floor(q.stones*(1+D.materialGain/100)+Math.random());
-  if(gainExp(BASE.exp*GROW.exp**(S.stage-1)*q.gold*(1+D.expGain/100)))say2('레벨 '+S.level,'#ffc861');
+  if(gainExp(BASE.exp*GROW.exp**(S.stage-1)*q.gold*(1+D.expGain/100)))say2('레벨 '+S.level,'#ffc861');}
   if(!dungeon)killed++;
   dead.push({...e,t:.7});foes=foes.filter(f=>f!==e);if(e.boss)shake=.4;
-  dropFrom(e);if(D.killHeal)heal(D.killHeal);if(!proc)fire('kill');
+  if(!dg)dropFrom(e);if(D.killHeal)heal(D.killHeal);if(!proc)fire('kill');
  }
 }
 const boost=x=>1+x/100;
@@ -266,7 +282,7 @@ function strike(e,mult,{skill,proc,el=D.weapon}={}){
  const real=Math.min(d,e.hp);hurt(e,d,{crit,proc,el});
  if(crit&&!proc)fire('crit',e);return real;
 }
-function inflict(e,k,t){const q=STATUS[k];if(!q||e.hp<=0)return;const o=e.st[k];
+function inflict(e,k,t){const q=STATUS[k];if(!q||e.hp<=0||e.b&&Math.random()*100<e.b.q.res)return;const o=e.st[k];
  e.st[k]={t:(t??q.t)*(e.boss?q.boss??1:1),n:Math.min(q.stack??1,(o?.n||0)+1),d:q.dps?q.dps*D.attack*boost(D[q.el+'Damage']??0):0,a:o?.a??0}}
 /* 기본 공격이 맞았을 때만 생기는 일 */
 function basicHit(e){
@@ -299,25 +315,26 @@ function takeHit(raw,e){
  if(nul>0){nul--;return say2('무효','#fff3a0')}
  if(Math.random()*100<D.dodgeChance){say2('회피','#a8f0dc');nextHit=D.perk.nextHit>0;fire('dodge',e);return}
  const block=Math.random()*100<D.blockChance,big=e.boss;
- let d=raw*(1-totalCut([defenseCut(D.defense,S.stage),D.damageReduction/100,big?D.bossDamageReduction/100:0,e.el?Math.min(.8,D.elementResistance/100):0,block?D.blockReduction/100:0,e.el==='fire'?D.perk.fireResist/100:0]));
+ let d=raw*(1-totalCut([defenseCut(D.defense,dg?dg.eq:S.stage),D.damageReduction/100,big?D.bossDamageReduction/100:0,e.el?Math.min(.8,D.elementResistance/100):0,block?D.blockReduction/100:0,e.el==='fire'?D.perk.fireResist/100:0]));
  const a=Math.min(barrier,d);barrier-=a;d-=a;const m=Math.min(mana,d*D.perk.mana.take/100);mana-=m;d-=m;hp-=d;heroHit=.16;voice('hit');
  if(D.damageReflect&&e.hp>0)hurt(e,raw*D.damageReflect/100,{proc:true});
  if(block){say2('방어','#7fd8ff');heal(D.blockHeal);fire('block',e)}
  if(hp<=0){if(fire('fatal',e))return;hp=0;return}
  if(hp<D.maxHp*.35)fire('low',e);fire('hurt',e);
- const k=FOE.inflict[e.el];if(k&&Math.random()*100<FOE.inflictChance*(1-Math.min(100,D.statusResistance)/100))hst[k]={t:FOE.inflictTime,d:STATUS[k].dps?e.atk*FOE.inflictDps*(k==='burn'?1-D.perk.fireResist/100:1):0};
+ const k=FOE.inflict[e.el];if(k&&Math.random()*100<FOE.inflictChance*(dg?DUN_BOSS[dg.d].inflict:1)*(1-Math.min(100,D.statusResistance)/100))hst[k]={t:FOE.inflictTime,d:STATUS[k].dps?e.atk*FOE.inflictDps*(k==='burn'?1-D.perk.fireResist/100:1):0};
 }
 function enterDungeon(){
  chargeKeys();if(frontier()<DUNGEON.at||S.keys<1||dungeon||down>0)return false;
  moveTo(S.stage);dungeon=true;run=.6;hp=D.maxHp;return true}
 function step(dt){
- if((huntT+=dt)>=30){S.hunt=mix(S.hunt,huntN/huntT,.3);huntN=huntT=0} // 사냥 속도 측정(게임 시간 1초에 일반 몬스터 몇 마리 몫)
+ if(!dg&&(huntT+=dt)>=30){S.hunt=mix(S.hunt,huntN/huntT,.3);huntN=huntT=0} // 사냥 속도 측정(게임 시간 1초에 일반 몬스터 몇 마리 몫)
  clock+=dt/2;noteT-=dt/S.speed;shake-=dt;swing-=dt;inv-=dt;
  castT-=dt;for(const k in cds)cds[k]=Math.max(0,cds[k]-dt);for(const k in fxcd)fxcd[k]-=dt;
  if(buffs.length){buffs.forEach(b=>b.t-=dt);if(buffs.some(b=>b.t<=0)){buffs=buffs.filter(b=>b.t>0);recalc()}}
  if(fx&&(fx.t-=dt)<=0)fx=null;
  nums=nums.filter(n=>(n.t-=dt/2)>0);dead=dead.filter(e=>(e.t-=dt)>0);
- if(down>0){if((down-=dt)<=0){if(dungeon){dungeon=false;moveTo(S.stage)}else failStage();hp=D.maxHp}return}
+ if(down>0){if((down-=dt)<=0){if(dg)return failDun('쓰러졌어요');if(dungeon){dungeon=false;moveTo(S.stage)}else failStage();hp=D.maxHp}return}
+ if(dg&&(dg.time-=dt)<=0)return failDun('제한 시간이 지났어요');
  heal(0,D.regen/D.heal*dt);heroHit-=dt;mana=Math.min(manaMax(),mana+manaMax()*D.perk.mana.regen/100*dt);
  for(const k in hst){hp-=hst[k].d*dt;if((hst[k].t-=dt)<=0)delete hst[k]}
  if(!foes.length){
@@ -328,27 +345,29 @@ function step(dt){
   return;
  }
  if(!dungeon&&bossT>0&&(bossT-=dt)<=0){note='시간 초과! 강화하고 다시 도전';noteT=1.8;failStage();hp=D.maxHp;return}
- if(S.auto)autoCast();
+ if(S.auto&&!hst.stun)autoCast();
  stepAllies(dt);if(!foes.length)return stageCheck();
  for(const e of foes.slice())for(const k in e.st){const s=e.st[k];if((s.t-=dt)<=0)delete e.st[k];if(s.d&&(s.a+=dt)>=.5){s.a-=.5;hurt(e,s.d*s.n*.5,{proc:true,dot:true,el:STATUS[k].el})}}
- atkT-=dt*(hst.slow?.7:1);
+ atkT-=dt*(hst.stun?0:hst.slow?.7:1);
  const near=foes.reduce((a,b)=>!a||b.x-reach(b)<a.x-reach(a)?b:a,null);
  if(near&&near.x<reach(near)+18){fire('tick',near);if(atkT<=0&&near.hp>0){atkT=1/D.attackSpeed;swing=.2;voice('attack');basicHit(near)}}
  foes.slice().forEach((e,i)=>{
   if(e.hp<=0)return;
   e.hit-=dt;e.sw-=dt;if(e.st.freeze||e.st.stun){e.walk=false;return}
+  if(e.b){bossTick(e,dt);if(e.hp<=0)return}
   const stop=reach(e)+i*15,s=e.st.slow?STATUS.slow.v:1;e.walk=e.x>stop;
   if(e.x>stop){e.x=Math.max(stop,e.x-e.v*dt*1.6*s);return}
-  if((e.cd-=dt*s)<=0){e.cd=1.3;e.sw=.25;if(e.k==='mage')shots.push({x:e.x-20,e});else takeHit(e.atk,e)}
+  if((e.cd-=dt*s)<=0){e.cd=e.b?1.3/e.b.s.attackSpeed:1.3;e.sw=.25;if(e.b)bossAttack(e);else if(e.k==='mage')shots.push({x:e.x-20,e});else takeHit(e.atk,e)}
  });
  if(!foes.length)return stageCheck();
  shots=shots.filter(o=>{o.x-=dt*230;if(o.x>HX+10)return true;takeHit(o.e.atk,o.e);return false});
- if(hp<=0&&!fire('fatal',near)){hp=0;shots=[];hst={};barrier=0;allies=[];down=1.8;voice('die');note=dungeon?'던전 실패. 열쇠는 그대로예요':'쓰러졌다! 강화하고 다시 도전';noteT=1.8;return}
+ if(hp<=0&&!fire('fatal',near)){hp=0;shots=[];hst={};barrier=0;allies=[];down=1.8;voice('die');note=dg?'쓰러졌다!':dungeon?'던전 실패. 열쇠는 그대로예요':'쓰러졌다! 강화하고 다시 도전';noteT=1.8;return}
  if(!foes.length)stageCheck();
 }
 /* 나온 몬스터를 다 잡았을 때 */
 function stageCheck(){
  run=.6;
+ if(dg)return dunCheck();
  if(dungeon){
   dungeon=false;moveTo(S.stage);S.keys--;if(S.keys===DUNGEON.keys-1)S.keyT=Date.now();S.stone+=Math.floor(DUNGEON.stones*(1+D.materialGain/100));hp=D.maxHp;
   for(let i=0;i<DUNGEON.count;i++)reward1('dungeon',DUNGEON.grade,HX+70+i*34,60);
@@ -406,8 +425,8 @@ const ready=Promise.all(['c','n','o'].map(async k=>{const i=new Image();i.src=`s
  const c=SHEET.w=document.createElement('canvas'),i=SHEET.c;c.width=i.width;c.height=i.height; // 맞았을 때 쓰는 흰 실루엣
  const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);dress()});
 /* 발밑 가운데가 원점. k = 원본 1px의 화면 크기 */
-function sprite(name,k,flash){
- const [x,y,w,h,ax]=ATLAS[name],P=POSE[name],s=P??SHEET,put=P?i=>g.drawImage(i,(-w*ax-PAD)*k,(-h-PAD)*k,(w+PAD*2)*k,(h+PAD*2)*k):i=>g.drawImage(i,x,y,w,h,-w*k*ax,-h*k,w*k,h*k);
+function sprite(name,k,flash,P=POSE[name]){
+ const [x,y,w,h,ax]=ATLAS[name],s=P??SHEET,put=P?i=>g.drawImage(i,(-w*ax-PAD)*k,(-h-PAD)*k,(w+PAD*2)*k,(h+PAD*2)*k):i=>g.drawImage(i,x,y,w,h,-w*k*ax,-h*k,w*k,h*k);
  if(PASS==='ao')return put(s.o);
  if(PASS==='normal'){g.save();g.globalCompositeOperation='destination-out';put(s.c);g.restore();return put(s.n)}
  put(flash?s.w:MOB[name]?monsterSheet():s.c);
@@ -427,7 +446,7 @@ function hero(){
 }
 function monster(e){
  const m=MOB[e.k],[, , ,H]=ATLAS[e.k],q=clock*(m.v/9+3)+e.n*1.7,s=Math.sin(q),p=e.sw>0?Math.sin(Math.PI*(1-e.sw/.25)):0;
- g.translate(-p*(e.boss?20:15),0);
+ g.translate(-p*(e.boss?20:15),0);if(e.look)return drawLook(e);
  if(e.k==='bat'){g.translate(0,-m.air-6*Math.sin(clock*5+e.n));g.scale(1+.07*s,1-.16*s)}           // 날갯짓
  else if(e.k==='slime'){const j=e.walk?s:s*.35;g.translate(0,-7*Math.max(0,j));g.scale(1-.1*j,1+.14*j)} // 통통 튀기
  else if(e.walk){g.translate(0,-(e.boss?3:4)*Math.abs(s));g.rotate(.05*s)}
@@ -454,22 +473,23 @@ function actors(){
   g.fillStyle='#8b3df0';g.beginPath();g.arc(o.x,-42,8,0,7);g.fill();g.fillStyle='#f3e2ff';g.beginPath();g.arc(o.x,-42,4,0,7);g.fill()}
 }
 function draw(){
- const p=world().sky, gy=H*.88;
+ const p=world().sky, gy=H*.88, art=dg&&dunArt(dg.k,dg.d);
  g.save();if(shake>0&&!calm)g.translate(Math.sin(clock*90)*4,0);
+ if(art){if(PASS!=='normal')dunLayers(g,art,W,gy,U,scroll)}else{
  if(PASS!=='normal'){const k=g.createLinearGradient(0,0,0,gy);k.addColorStop(0,p[0]);k.addColorStop(1,p[1]);g.fillStyle=k;g.fillRect(-9,0,W+18,H);
  const sx=W*.68,sy=H*.4,R=40*U,gl=g.createRadialGradient(sx,sy,R*.8,sx,sy,R*3.4);gl.addColorStop(0,'#fff1dcb0');gl.addColorStop(1,'#fff1dc00');g.fillStyle=gl;g.fillRect(-9,0,W+18,H);
  g.fillStyle='#fff6e6';g.beginPath();g.arc(sx,sy,R,0,7);g.fill();
  const cw=512*U*.9,cx=-((scroll*.05*U+clock*3)%cw);for(let x=cx;x<W+9;x+=cw)g.drawImage(CLOUD,x,H*.1,cw,H*.42)}
  ridge(p[2],gy-34*U,62,150,.12,7.5);haze(gy,80*U,p[1]);
- ridge(p[3],gy-10*U,46,95,.3,21.5);haze(gy,34*U,p[1]);
+ ridge(p[3],gy-10*U,46,95,.3,21.5);haze(gy,34*U,p[1])}
  const e=g.createLinearGradient(0,gy-6*U,0,H);e.addColorStop(0,tone(p[4],.16));e.addColorStop(.35,p[4]);e.addColorStop(1,'#2a1230');g.fillStyle=e;if(PASS!=='normal')g.fillRect(-9,gy-7*U,W+18,H);
  if(PASS!=='albedo'){g.save();if(PASS==='normal')g.globalAlpha=.85;g.translate(0,gy);g.scale(U,U*.6);g.translate(-scroll,0);g.fillStyle=PASS==='bake'?SOIL:SOIL_N;g.fillRect(scroll-9,-11,view()+18,(H-gy)/U/.6+12);g.restore()}
- g.translate(0,gy);g.scale(U,U);drawProps(world());
+ g.translate(0,gy);g.scale(U,U);if(!art)drawProps(world());
  actors();
  if(PASS!=='normal')drawAir(world());
  // 앞쪽 풀: 밀도와 높이, 바람을 노이즈로 정한다
  g.fillStyle=tone(p[4],-.55);
- for(let i=Math.floor(scroll*1.25/5);i<(scroll*1.25+view())/5+2;i++){const n=noise(i*.13,40);if(n<.45)continue;
+ if(!art)for(let i=Math.floor(scroll*1.25/5);i<(scroll*1.25+view())/5+2;i++){const n=noise(i*.13,40);if(n<.45)continue;
   const x=i*5+hash(i,9)*4-scroll*1.25,h=(n-.3)*22*(.5+hash(i,5)),wd=(noise(i*.08-clock*1.3,60)-.5)*9;
   g.beginPath();g.moveTo(x-1.3,14);g.quadraticCurveTo(x,14-h*.6,x+wd,14-h);g.quadraticCurveTo(x+1.4,14-h*.5,x+1.5,14);g.fill()}
  if(PASS!=='normal')drawVfx();
@@ -479,7 +499,7 @@ function draw(){
  for(const n of nums){g.globalAlpha=Math.min(1,n.t*3);text(n.s,n.x,-n.y-(.8-n.t)*36,n.z??15,n.c||'#fff')}
  g.globalAlpha=1;g.restore();
  const b=foes.find(e=>e.boss),q=stageInfo(S.stage),w=Math.min(W-32,420);
- g.save();g.translate((W-w)/2,HUD);g.scale(1,b?2:1.4);bar(0,0,w,b?b.hp/b.max:q.boss||dungeon?1:killed/q.plan.count,b||q.boss?'#e8433f':'#ffc861');g.restore();text(hudText(),W/2,HUD+(b?26:22),14,'#fff1dc');
+ g.save();g.translate((W-w)/2,HUD);g.scale(1,b?2:1.4);bar(0,0,w,b?b.hp/b.max:dg?dg.total?dg.killed/dg.total:0:q.boss||dungeon?1:killed/q.plan.count,b||q.boss?'#e8433f':'#ffc861');if(b?.b?.barrier>0)bar(0,0,w*Math.min(1,b.b.barrier/b.max),1,'#7fd8ff');if(b?.b?.mana>0){g.translate(0,6);g.scale(1,.35);bar(0,0,w*Math.min(1,b.b.mana/b.max),1,'#5a8cff')}g.restore();text(hudText(),W/2,HUD+(b?26:22),14,'#fff1dc');
  if(noteT>0)text(note,W/2,Math.max(H*.3,HUD+62),Math.min(32,W/13),'#fff1dc');
 }
 
@@ -566,7 +586,7 @@ for(const e of['pointerup','pointercancel','blur'])addEventListener(e,stop);
 function put(e,s){if(e.textContent!==s)e.textContent=s}
 function ui(){
  stageHud();tapInfo();put($('gold'),fmt(Math.floor(S.gold))+' 골드');
- put($('sub'),`Lv.${S.level} · 강화석 ${fmt(Math.floor(S.stone))}`);put($('dunbtn'),frontier()<DUNGEON.at?'던전':`던전 ${S.keys}/${DUNGEON.keys}`);chargeKeys();
+ put($('sub'),`Lv.${S.level} · 강화석 ${fmt(Math.floor(S.stone))}`);chargeKeys();dunDay();if($('dun').open)dunTime();
  hotbar();
  put($('skn'),Object.keys(S.skill.own).some(id=>canMerge(id))?'▲':'');
  put($('hrn'),Object.values(S.hero.own).some(o=>canOpen(o)||canLevel(o)||canTrans(o))?'▲':'');

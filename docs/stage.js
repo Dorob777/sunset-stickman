@@ -36,7 +36,7 @@ function failStage(){
 }
 
 /* ---------- 배경: 월드 색으로 물들인 몬스터, 배경 물체, 날리는 것 ---------- */
-const world=()=>stageInfo(S.stage).world;
+const world=()=>dg?.world??stageInfo(S.stage).world;
 let tinted=null;
 function monsterSheet(){const w=world();if(!w.tint)return SHEET.c;if(tinted===w)return SHEET.t;tinted=w;
  const c=SHEET.t??=document.createElement('canvas'),i=SHEET.c;c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='color';x.globalAlpha=.55;x.fillStyle=w.tint;x.fillRect(0,0,c.width,c.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(i,0,0);return c}
@@ -97,15 +97,15 @@ function stagesUI(){
 }
 const bossName=e=>`${KIND[e.kind].n} ${e.name}`;
 function hudText(){const b=foes.find(e=>e.boss),q=stageInfo(S.stage);
- return dungeon?'던전':q.boss?b?`${bossName(b)} · 남은 시간 ${Math.ceil(bossT)}초`:KIND[q.boss].n+' 등장 준비':`몬스터 ${killed} / ${q.plan.count}`}
+ return dg?dunHud():dungeon?'강화석 던전':q.boss?b?`${bossName(b)} · 남은 시간 ${Math.ceil(bossT)}초`:KIND[q.boss].n+' 등장 준비':`몬스터 ${killed} / ${q.plan.count}`}
 function stageHud(){
- const q=stageInfo(S.stage);put($('wn'),`${chapter(S.stage)} · ${q.world.n}`);put($('sn'),'Stage '+stageNo(S.stage));
+ const q=stageInfo(S.stage);put($('wn'),dg?DUNGEONS[dg.k].n+' · '+DUN_DIFF[dg.d].n:`${chapter(S.stage)} · ${q.world.n}`);put($('sn'),'Stage '+(dg?dStage(dg.G):stageNo(S.stage)));$('dunexit').hidden=!dg;for(const k of['go','retry','stagebtn'])$(k).hidden=!!dg;
  put($('beststage'),S.best?`최고 ${stageInfo(S.best).ch}장 ${stageNo(S.best)}`:'최고 없음');
  for(const x of SPEEDS)$('x'+x).setAttribute('aria-pressed',S.speed===x);
  for(const k of['go','retry']){$(k).setAttribute('aria-pressed',S[k]);put($(k).lastChild,S[k]?'ON':'OFF')}
 }
 function stageInit(){
- $('ctl').innerHTML=`<div role="group" aria-label="게임 배속">${SPEEDS.map(x=>`<button id="x${x}" aria-label="${x}배속">${x}x</button>`).join('')}</div><button id="go">자동 진행<small></small></button><button id="retry">보스 재도전<small></small></button><button id="stagebtn">스테이지<small id="beststage"></small></button>`;
+ $('ctl').innerHTML=`<div role="group" aria-label="게임 배속">${SPEEDS.map(x=>`<button id="x${x}" aria-label="${x}배속">${x}x</button>`).join('')}</div><button id="go">자동 진행<small></small></button><button id="retry">보스 재도전<small></small></button><button id="stagebtn">스테이지<small id="beststage"></small></button><button id="dunexit" hidden>던전 나가기</button>`;
  for(const x of SPEEDS)$('x'+x).onclick=()=>{S.speed=x;save();ui()};
  for(const k of['go','retry'])$(k).onclick=()=>{S[k]=!S[k];save();ui()};
  const show=()=>{const q=stageInfo(S.stage);seeCh=q.ch;seeMid=q.mid;stagesUI()};

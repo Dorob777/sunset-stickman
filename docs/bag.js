@@ -8,8 +8,8 @@ function growBag(){const c=bagCost();if(S.bagUp>=BAG_UP.max||S.gold<c)return fal
 const canDump=i=>!isWorn(i)&&!i.isLocked&&!i.isFavorite;
 const freshStats=()=>({summons:0,goldSpent:0,fusions:0,byRarity:{},byMonster:{}});
 const heroBase=(trait=heroTrait(S.hero.on))=>({trait,attack:ups('atk')*GEAR.heroScale,maxHp:ups('hp')*GEAR.heroScale,regen:ups('reg')*GEAR.heroScale,speed:ups('spd'),crit:ups('cri'),critDamage:ups('cd'),level:S.level,skill:skillRate()});
-/* 골드가 들어오는 길은 여기 하나다. 경로별 누적: monster, clear(최초 클리어), tap, offline, quest(퀘스트가 생기면 사용), sell */
-const freshIncome=()=>({monster:0,tap:0,offline:0,quest:0,sell:0,clear:0});
+/* 골드가 들어오는 길은 여기 하나다. 경로별 누적: monster, clear(최초 클리어), dungeon(황금 광산), tap, offline, quest(퀘스트가 생기면 사용), sell */
+const freshIncome=()=>({monster:0,tap:0,offline:0,quest:0,sell:0,clear:0,dungeon:0});
 function earn(k,x){S.gold+=x;S.income[k]+=x}
 /* 장비, 강화, 옵션, 버프가 바뀔 때만 부른다 */
 let D=null,buffs=[];
@@ -84,7 +84,7 @@ function loadGear(s,d,ok){
  for(const k in s.paid)if(ok(d.paid?.[k]))s.paid[k]=Math.floor(d.paid[k]);
  for(const k of['summons','goldSpent','fusions'])if(ok(d.stats?.[k]))s.stats[k]=d.stats[k];
  for(const k of['byRarity','byMonster'])for(const [a,n] of Object.entries(d.stats?.[k]??{}))if(ok(n)&&(k==='byRarity'?a in RARITY:a in MOB))s.stats[k][a]=n;
- loadSkill(s,d,ok);loadHero(s,d,ok);
+ loadSkill(s,d,ok);loadHero(s,d,ok);loadDun(s,d,ok);
  const ids=new Set,clean=l=>(Array.isArray(l)?l:[]).map(okItem).filter(i=>i&&!ids.has(i.instanceId)&&ids.add(i.instanceId));
  s.items=clean(d.items);s.box=clean(d.box);
  for(const k in SLOTS){const i=s.items.find(i=>i.instanceId===d.gear?.[k]);if(i&&T(i).slot===k)s.gear[k]=i.instanceId}

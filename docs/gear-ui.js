@@ -62,6 +62,7 @@ function drawLoot(){
 function drawFoeMarks(e){
  const q=KIND[e.kind];if(q.color&&!e.boss){g.save();g.globalAlpha=.85;g.strokeStyle=q.color;g.lineWidth=2.5;g.beginPath();g.ellipse(e.x,1,e.w*.46,5,0,0,7);g.stroke();g.restore()}
  let i=0;for(const k in e.st){g.fillStyle=STATUS[k].color;g.beginPath();g.arc(e.x-12+i++*8,-e.h-(MOB[e.k].air||0)-20,3,0,7);g.fill()}
+ if(e.b?.barrier>0){g.save();g.globalAlpha=.35+.4*Math.min(1,e.b.barrier/e.max*4);g.strokeStyle='#7fd8ff';g.lineWidth=3;g.beginPath();g.ellipse(e.x,-e.h*.5,e.w*.52,e.h*.6,0,0,7);g.stroke();g.restore()}
 }
 function drawHeroMarks(){
  if(mana>0&&manaMax())bar(HX-24,-heroTop()+7,48,mana/manaMax(),'#5a8cff');
@@ -164,7 +165,7 @@ function statTable(a,b,diff){const row=(n,x,y,u)=>{const f=v=>u===2?v.toFixed(2)
 const delta=(d,f)=>Math.abs(d)<.005?'<span>변화 없음</span>':`<span class="${d>0?'up':'dn'}">${d>0?'▲ +':'▼ -'}${f(Math.abs(d))}</span>`;
 function optRow(o,i,ctl=''){const q=quality(o,i);return`<li>${ctl}<div><span>${statText(o.stat,o.value)}</span><small style="color:${q.c}">${q.n}</small><div class="ga"><i style="width:${Math.max(4,q.p*100)}%;background:${q.c}"></i></div>${q.lo!=null?`<small>범위 ${fmt(q.lo)}~${fmt(q.hi)}</small>`:''}</div></li>`}
 const costText=c=>`<small>${fmt(c.gold)} 골드 · 강화석 ${fmt(c.stone)}</small>`;
-const SOURCE={monsterDrop:'몬스터 드롭',goldSummon:'골드 소환',dungeon:'던전',treasureChest:'보물상자',firstClear:'최초 클리어 보상',equipmentFusion:'장비 합성',offline:'오프라인 보상',legacy:'이전 버전 장비'};
+const SOURCE={monsterDrop:'몬스터 드롭',goldSummon:'골드 소환',dungeon:'강화석 던전',equipmentDungeon:'장비의 거리',treasureChest:'보물상자',firstClear:'최초 클리어 보상',equipmentFusion:'장비 합성',offline:'오프라인 보상',legacy:'이전 버전 장비'};
 function itemCard(i,label,id=''){if(!i)return`<div class="card none" style="--c:#cbb39a">${label}<br>비어 있음</div>`;const t=T(i),k=SLOTS[t.slot].stat,v=baseValue(i);
  return`<div class="card" style="--c:${rcol(t.r)}"><p>${label}</p>${icon(t)}<b ${id&&`id="${id}"`}>${t.n}${i.enhancement?' +'+i.enhancement:''}</b><p><strong style="color:${rcol(t.r)}">${rar(i).n}</strong> · Lv.${i.itemLevel} · 강화 +${i.enhancement}</p><ul><li>${BASE_NAME[k]} +${k==='skillDamage'?pc(v):fmt(Math.round(v))}</li><li>${statText(ELEMENT[t.el].innate[0],ELEMENT[t.el].innate[1]*rar(i).innate)}</li></ul>${i.randomOptions.length?`<ul>${i.randomOptions.map(o=>`<li>${statText(o.stat,o.value)}</li>`).join('')}</ul>`:''}${t.fx?`<ul><li>${t.fx.name}: ${fxText(t.fx)}</li></ul>`:''}</div>`}
 function openItem(i){if(!i)return;i.isNew=false;cur=i.instanceId;locks=new Set;picked=null;itemUI();if(!$('item').open)$('item').showModal();$('item').scrollTop=0}
@@ -182,7 +183,7 @@ function itemUI(){
  ${byId(cur)?`<h3>강화</h3><p>${mx?'최고 단계예요':`+${i.enhancement} → +${i.enhancement+1}: ${BASE_NAME[k]} ${bf(v)} → <span class="up">${bf(baseValue(i,i.enhancement+1))}</span>`}</p>${mx?'':`<p>비용 ${costText(ec)}</p>`}
  ${i.randomOptions.length&&!pend?`<h3>재련</h3><p>${S.pend?'다른 장비의 재련 결과를 먼저 골라 주세요.':`잠근 옵션 ${locks.size}개는 그대로 두고, 잠글수록 비용이 두 배가 돼요.`}</p>${S.pend?'':`<div class="act wrap">${rf('all','옵션 모두 다시 뽑기',locks.size>=i.randomOptions.length)}${rf('value','수치만 다시 뽑기',locks.size>=i.randomOptions.length)}${rf('one','선택한 하나만 바꾸기',!picked)}</div>`}`:''}
 `:'<p>임시 보관함에 있어요. 가방을 비우고 가져오세요.</p>'}
- <p class="src">${SOURCE[i.acquisitionSource]??''}${i.sourceMonsterId?' · '+MOB_NAME[i.sourceMonsterId]:''}${i.sourceStage?` · ${i.sourceStage<=STAGES?stageName(i.sourceStage):i.sourceStage}`:''} · ${new Date(i.acquiredAt||0).toLocaleString('ko',{dateStyle:'short',timeStyle:'short'})}</p>
+ <p class="src">${SOURCE[i.acquisitionSource]??''}${i.sourceMonsterId?' · '+MOB_NAME[i.sourceMonsterId]:''}${i.sourceStage?` · ${i.acquisitionSource==='equipmentDungeon'?dName(i.sourceStage):i.sourceStage<=STAGES?stageName(i.sourceStage):i.sourceStage}`:''} · ${new Date(i.acquiredAt||0).toLocaleString('ko',{dateStyle:'short',timeStyle:'short'})}</p>
  <div class="act bar four">${byId(cur)?`<button data-a="${on?'off':'on'}">${on?'장비 해제':'장비 장착'}</button><button class="alt" data-a="lock">${i.isLocked?'잠금 풀기':'장비 잠금'}</button><button class="alt" data-a="fav">${i.isFavorite?'★ 해제':'즐겨찾기'}</button><button data-a="enh" ${mx||!okPay(ec)?'disabled':''}>강화<small>${mx?'최고':'+'+(i.enhancement+1)}</small></button>
  <button class="alt" data-a="fuse" ${canFuse(i)?'':'disabled'}>합성</button><button class="alt" data-a="sell" ${canDump(i)?'':'disabled'}>판매<small>${fmt(sellPrice(i))} 골드</small></button><button class="alt" data-a="break" ${canDump(i)?'':'disabled'}>분해<small>강화석 ${fmt(salvageStones(i))}</small></button>`:''}<button class="alt" data-a="close">닫기</button></div>`;
 }
@@ -296,5 +297,5 @@ function gearUI(){
  $('ratesbox').ontoggle=()=>$('rates').innerHTML=ratesHTML();
  $('one').onclick=()=>startSummon(1);$('ten').onclick=()=>startSummon(SUMMON.many);$('sumagain').onclick=()=>startSummon(sum.n);$('skip').onclick=endSummon;
  $('summon').addEventListener('close',()=>{endSummon();sum.state='idle'});
- $('dunbtn').onclick=()=>{if(!enterDungeon())toast(frontier()<DUNGEON.at?`던전은 ${stageName(DUNGEON.at)}부터 열려요`:dungeon?'이미 던전에 있어요':S.keys<1?`열쇠가 없어요. ${DUNGEON.minutes}분마다 하나씩 생겨요`:'지금은 들어갈 수 없어요');ui()};
+ dunInit();
 }
