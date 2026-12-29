@@ -30,7 +30,7 @@ const GEAR={
  refund:.7,                   // 분해할 때 강화에 쓴 강화석을 돌려주는 비율
  perfect:.01,                 // 옵션이 정확히 최대 수치로 나올 확률
  quality:[[.3,'하급','#8b8b8b'],[.6,'중급','#3f9a4c'],[.85,'상급','#2f7fd6'],[1,'최상급','#a24de0'],[1/0,'완벽','#e07a00']],
- cap:{criticalChance:100,dodgeChance:60,blockChance:75,reduction:80,cooldownReduction:50,lifeSteal:20,attackSpeed:5},
+ cap:{criticalChance:100,dodgeChance:85,blockChance:75,reduction:90,cooldownReduction:50,lifeSteal:20,attackSpeed:5},
  heroScale:10, baseDefense:20, waveBarrier:5, // waveBarrier: 방패를 들면 몬스터 무리가 나올 때마다 생기는 보호막(최대 체력 %)
                 // 장비 표의 단위(무기 100)에 맞춘 캐릭터와 몬스터 능력치 배율
  defenseK:260, defenseLevel:1.008, // 방어 피해 감소 = 방어력 / (방어력 + K x 배율^(스테이지-1))
@@ -42,8 +42,8 @@ const GEAR={
 /* 가방 확장: 한 번에 늘어나는 칸, 최대 횟수, 첫 가격, 살 때마다 곱하는 배율 */
 const BAG_UP={size:20,max:15,gold:5000,raise:1.5};
 
-/* 장비 등급 합성: 필요한 재료 수, 골드 비용, 성공률(0~1) */
-const FUSION={autoFusionTrigger:'manualOnly',fusionRequiredCount:5,fusionGoldCost:0,fusionSuccessRate:1};
+/* 장비 등급 합성: 필요한 재료 수, 골드 비용, 성공률(0~1). 등급만 같으면 부위와 종류는 달라도 되고, 결과의 부위와 종류는 무작위다 */
+const FUSION={autoFusionTrigger:'manualOnly',fusionRequiredCount:5,fusionGoldCost:0,fusionSuccessRate:1,equipmentFusionSameSlotRequired:false,equipmentFusionSameTemplateRequired:false,equipmentFusionSameRarityRequired:true};
 
 /* 등급 확률표(%). 노멀, 매직, 레어, 유니크, 전설, 유물 순서이고 합계는 100이어야 한다 */
 const GRADES={mob:[60,25,10,4,.9,.1],elite:[45,30,15,7,2.7,.3],mid:[30,30,23,12,4.5,.5],boss:[15,25,30,20,9,1],summon:[45,30,15,7,2.7,.3]};
@@ -60,7 +60,7 @@ const DUNGEON={keys:3,minutes:30,at:3,hp:1,atk:1,count:3,grade:'mid',stones:40};
    실제 시간으로만 세고(배속 무관), 장비 골드 옵션과 오프라인 보상에는 넣지 않는다 */
 const GOLD_TAP={baseTapGold:1,tapGoldGrowthPerStage:.01,tapGoldGrowthMode:'compound',tapGoldStageReference:'highestClearedStage',autoTapPerSecond:10,autoTapIntervalMs:100,maxTapsPerSecond:10,holdToAutoTap:true,onlineOnly:true,includeInOfflineReward:false,affectedByGameSpeed:false};
 /* 오프라인 골드 = 온라인에서 실제로 측정한 몬스터 사냥 골드 속도 x efficiency. startRate: 측정 전 기본값(게임 시간 1초에 일반 몬스터 몇 마리 몫). 배속은 받을 때 한 번만 곱한다 */
-const OFFLINE={efficiency:.9,startRate:.5,grade:'summon',minutes:30,max:16};  // 이 시간마다 장비 1개
+const OFFLINE={efficiency:.9,stageProgression:false,ultimateEnabled:false,ultimateChargeEnabled:false,startRate:.5,grade:'summon',minutes:30,max:16};  // 이 시간마다 장비 1개
 /* 장비와 스킬 소환이 함께 쓰는 가격. step번 소환할 때마다 1회 가격이 raise만큼 오르고(장비와 스킬은 따로 센다),
    여러 번 뽑기 가격 = 지금 1회 가격 x many x (1-discount) */
 const SUMMON={cost:100,many:10,discount:.2,step:10,raise:.03,grade:'summon'};

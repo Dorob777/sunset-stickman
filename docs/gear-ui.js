@@ -203,9 +203,9 @@ function itemClick(e){
 /* ---------- 소환 ---------- */
 const sum={kind:'gear',state:'idle',t:0,items:[],n:1,best:0,parts:[]};
 const SUM_TIME=[.9,1.1,1.4,1.8,2.3,3];
-const KINDS={gear:'장비',skill:'스킬',hero:'영웅'};
+const KINDS={gear:'장비',skill:'스킬',hero:'영웅',pet:'펫'};
 function sumUI(){
- put($('sumg'),fmt(Math.floor(S.gold))+' 골드');put($('sumn'),`누적 ${KINDS[sum.kind]} 소환 ${({gear:S.stats.summons,skill:S.skill.pulls,hero:S.hero.pulls})[sum.kind].toLocaleString()}회`);
+ put($('sumg'),fmt(Math.floor(S.gold))+' 골드');put($('sumn'),`누적 ${KINDS[sum.kind]} 소환 ${({gear:S.stats.summons,skill:S.skill.pulls,hero:S.hero.pulls,pet:S.pet.pulls})[sum.kind].toLocaleString()}회`);
  const play=sum.state==='play',done=sum.state==='done';
  $('skip').hidden=!play;$('sumcv').hidden=done;$('sumr').hidden=!done;$('sumbtn').hidden=play;$('sumagain').hidden=!done;
  const c=S.paid[sum.kind],q=n=>fmt(SUMMON_COST(n,c))+' G';
@@ -213,12 +213,12 @@ function sumUI(){
  put($('sumup'),`${SUMMON.step-c%SUMMON.step}회 더 소환하면 가격이 ${SUMMON.raise*100}% 올라요`);
  put($('sumt'),KINDS[sum.kind]+' 소환');put($('ratest'),sum.kind==='hero'?'영웅 획득 확률':'등급별 획득 확률');for(const k in KINDS){$('tab-'+k).setAttribute('aria-pressed',sum.kind===k);$('tab-'+k).disabled=play}
  put($('sumagain'),`다시 뽑기 (${sum.n}회)`);
- if(done)$('sumr').innerHTML=sum.items.map((i,k)=>{const h=i.hero?heroCell(i):i.skill?skCell(i.skill,`<span>${SKILL[i.skill].n}</span><q>${{new:'새 스킬',mat:'재료 +1',essence:'정수 +1'}[i.how]}</q>`):byId(i.instanceId)?cell(i,`<span>${T(i).n}</span>`):`<div class="cell none">정리함</div>`;return h.replace('class="cell','class="flip cell').replace('style="',`style="animation-delay:${k*60}ms;`)}).join('');
+ if(done)$('sumr').innerHTML=sum.items.map((i,k)=>{const h=i.pet?petById(i.pet.id)?petCell(i.pet,`<span>${petName(i.pet)}</span>`):'<div class="cell none">합성함</div>':i.hero?heroCell(i):i.skill?skCell(i.skill,`<span>${SKILL[i.skill].n}</span><q>${{new:'새 스킬',mat:'재료 +1',essence:'정수 +1'}[i.how]}</q>`):byId(i.instanceId)?cell(i,`<span>${T(i).n}</span>`):`<div class="cell none">정리함</div>`;return h.replace('class="cell','class="flip cell').replace('style="',`style="animation-delay:${k*60}ms;`)}).join('');
 }
 function openSummon(k){if(sum.state==='play')return;Object.assign(sum,{kind:k,state:'idle',t:0});$('rates').innerHTML=ratesHTML();sumUI();if(!$('summon').open)$('summon').showModal()}
 function startSummon(n){
- const r={gear:summon,skill:summonSkill,hero:summonHero}[sum.kind](n);if(r.error)return toast(r.error);
- Object.assign(sum,{state:'play',t:0,items:r.items,n,best:Math.max(...r.items.map(i=>i.hero?i.r:i.skill?SKILL[i.skill].r:T(i).r)),parts:[]});$('sumr').className=n===1?'solo':'';sumUI();ui();chime(0);
+ const r={gear:summon,skill:summonSkill,hero:summonHero,pet:summonPet}[sum.kind](n);if(r.error)return toast(r.error);
+ Object.assign(sum,{state:'play',t:0,items:r.items,n,best:Math.max(...r.items.map(i=>i.hero||i.pet?i.r:i.skill?SKILL[i.skill].r:T(i).r)),parts:[]});$('sumr').className=n===1?'solo':'';sumUI();ui();chime(0);
 }
 function endSummon(){if(sum.state!=='play')return;sum.state='done';summonBusy=false;$('summon').classList.remove('quake');chime(sum.best);
  $('sumr').style.setProperty('--c',rcol(sum.best));$('sumr').dataset.best=sum.best;sumUI();if(sum.best>3)toast(sum.kind==='hero'?'완성 영웅 등장!':`${RARITY[RARITIES[sum.best]].n} ${KINDS[sum.kind]} 등장!`,sum.best)}
@@ -245,7 +245,7 @@ function drawCircle(c,sum,dt,end){
  x.restore();
  if(play){c.closest('dialog').classList.toggle('quake',r===5&&rv>.1&&!calm);if(sum.t>=T1)end()}
 }
-function ratesHTML(){if(sum.kind==='hero')return heroRates();const row=(n,a)=>`<tr><th>${n}</th>${a.map(x=>`<td>${x}</td>`).join('')}</tr>`,q=S.stats;
+function ratesHTML(){const row=(n,a)=>`<tr><th>${n}</th>${a.map(x=>`<td>${x}</td>`).join('')}</tr>`,q=S.stats;if(sum.kind==='hero')return heroRates();if(sum.kind==='pet')return`<table><tr>${RARITIES.map(r=>`<th style="color:${RARITY[r].color}">${RARITY[r].n}</th>`).join('')}</tr><tr>${PETCFG.petSummonRates.map(x=>`<td>${x}%</td>`).join('')}</tr></table><p>등급을 먼저 정하고, 그 등급에서 30종이 같은 확률로 나와요. 10회 소환도 하나하나 따로 뽑아요.</p>`;
  return`<table><tr><th></th>${RARITIES.map(r=>`<th style="color:${RARITY[r].color}">${RARITY[r].n}</th>`).join('')}</tr>${row('소환',GRADES.summon.map(x=>x+'%'))}${row('일반·강화',GRADES.mob.map(x=>x+'%'))}${row('정예',GRADES.elite.map(x=>x+'%'))}${row('중간 보스',GRADES.mid.map(x=>x+'%'))}${row('보스',GRADES.boss.map(x=>x+'%'))}${row('획득 수',RARITIES.map(r=>fmt(q.byRarity[r]||0)))}</table>
  <p>장비가 나올 확률: ${Object.values(KIND).map(k=>`${k.n} ${k.drop}%`).join(', ')}</p><p>소환 장비 레벨은 캐릭터 레벨(지금 ${S.level})과 같아요. 10회 소환도 하나하나 따로 뽑아요. 스킬은 등급 안의 5종이 같은 확률로 나와요. 지금까지 소환에 쓴 골드: ${fmt(q.goldSpent)}</p><p>골드 획득 경로: 사냥 ${fmt(Math.floor(S.income.monster))} · 최초 클리어 ${fmt(Math.floor(S.income.clear))} · 터치 ${fmt(S.income.tap)} · 오프라인 ${fmt(Math.floor(S.income.offline))} · 판매 ${fmt(S.income.sell)}</p><p>몬스터별 드롭: ${Object.entries(q.byMonster).map(([k,n])=>`${MOB_NAME[k]} ${fmt(n)}개`).join(', ')||'아직 없음'}</p>`}
 
@@ -287,7 +287,7 @@ function gearUI(){
  $('growbtn').onclick=()=>twice($('growbtn'),`${fmt(bagCost())} 골드로 늘리기, 한 번 더`,act(()=>toast(growBag()?`가방이 ${bagSize()}칸이 됐어요`:'가방을 늘리지 못했어요')));
  $('boxbtn').onclick=act(()=>{if(!claimBox())toast('가방에 빈칸이 없어요')});
  for(const [id,how,w] of[['sellall','sell','판매'],['breakall','salvage','분해']])$(id).onclick=()=>twice($(id),'한 번 더 누르면 '+w,act(()=>{const r=dump(listed.filter(i=>T(i).r<=view_.max),how);toast(`${r.n}개 ${w}: ${how==='sell'?fmt(r.sum)+' 골드':'강화석 '+fmt(r.sum)}`)}));
- for(const id of['worn','list','sumr','planb'])$(id).onclick=e=>{const b=e.target.closest('[data-id],[data-sk],[data-h]');if(b)b.dataset.h?openHeroInfo(b.dataset.h):b.dataset.sk?openSkill(b.dataset.sk):openItem(byId(b.dataset.id))};
+ for(const id of['worn','list','sumr','planb'])$(id).onclick=e=>{const b=e.target.closest('[data-id],[data-sk],[data-h],[data-pet]');if(b)b.dataset.pet?openPet(petById(b.dataset.pet)):b.dataset.h?openHeroInfo(b.dataset.h):b.dataset.sk?openSkill(b.dataset.sk):openItem(byId(b.dataset.id))};
  $('itemb').onclick=itemClick;$('itemb').onchange=e=>{const d=e.target.dataset;if(d.l)e.target.checked?locks.add(d.l):locks.delete(d.l);if(d.p)picked=d.p;itemUI()};
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
  $('bag').addEventListener('close',()=>S.items.forEach(i=>i.isNew=false)); // 창을 닫으면 다 본 것으로 친다
@@ -297,5 +297,5 @@ function gearUI(){
  $('ratesbox').ontoggle=()=>$('rates').innerHTML=ratesHTML();
  $('one').onclick=()=>startSummon(1);$('ten').onclick=()=>startSummon(SUMMON.many);$('sumagain').onclick=()=>startSummon(sum.n);$('skip').onclick=endSummon;
  $('summon').addEventListener('close',()=>{endSummon();sum.state='idle'});
- dunInit();
+ dunInit();petInit();ultInit();
 }

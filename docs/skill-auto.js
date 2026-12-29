@@ -26,6 +26,7 @@ function evalSkills(ids,d,c){
  const add=(x,n,every,parts=1)=>{const u=Math.min(x,hp)/every;dps+=u;area+=u*(n-1)+(parts>1?u*(1-1/parts)*.5:0);total+=x*n/every;return u*n};
  const as=d.baseSpeed*(spd+haste)*(1+Math.min(.9,d.comboChance/100));
  add(hit(d.weapon)*(1+d.extraHitChance*.006+P.nextHit/100*Math.min(1,rate.dodge/as))+Object.keys(P.extra).reduce((a,k)=>a+hit(k)*P.extra[k],0),1+(d.areaRange?.35*(c.n-1):0),1/as);if(sl>1)add(hit(d.weapon)+Object.keys(P.extra).reduce((a,k)=>a+hit(k)*P.extra[k],0),1,1/(as*(sl-1)));if(proc)add(hit('physical',1)*proc,1,1);
+ for(const h of d.hits)add((hit(h.el)*h.dmg*h.hits*(c.boss?boost(h.boss):1)+d.attack*h.dot*h.cd)/boost(d.basicDamage),Math.min(h.n,c.n),h.cd,h.hits); // 펫 공격
  L.forEach((s,i)=>{const cd=cds[i],n=Math.min(s.n,c.n),el=s.q.el??'physical',up=Math.min(1,s.t/cd);let u=0;
   if(s.dmg){const one=hit(el,1)*s.dmg*s.hits*(1+s.m.echo);u+=add(one,n,cd,s.hits*(1+s.m.echo));leech+=Math.min(Math.min(one,hp)*n*s.leech/100,d.maxHp*SKILLCFG.cap.heal/100)/cd}
   if(s.ally){const h=hit(s.ally.el??'physical',1);u+=add(h*s.ally.dmg,s.ally.all?c.n:1,s.ally.every/s.ally.n/up);if(s.m.echo)u+=add(h*s.m.echo,c.n,cd)}
@@ -35,22 +36,22 @@ function evalSkills(ids,d,c){
  let burn=0;for(const k in dot){const w=Math.min(1,dot[k]),q=STATUS[k];burn+=w;const x=q.dps*atk*boost(d[q.el+'Damage']??0);dps+=Math.min(x,hp)*w;area+=Math.min(x,hp)*w*(c.n-1);total+=x*w*c.n} // 같은 지속 피해는 겹치지 않는다
  if(recast&&casts){const u=recast*skill/casts;dps+=u/c.n;area+=u*(1-1/c.n);total+=u}
  syn+=skill*(1-1/A);
- const cutOf=r=>1-totalCut([defenseCut(d.defense*(1+g.defensePercent/(100+d.defensePercent)),c.g),r/100,c.boss?d.bossDamageReduction/100:0,c.el*Math.min(.8,d.elementResistance/100)]);
+ const cutOf=r=>1-totalCut([defenseCut(d.defense*(1+g.defensePercent/(100+d.defensePercent)),c.g),r/100,c.boss?d.bossDamageReduction/100:0,(1-c.el)*d.physCut/100,c.el*Math.min(.8,d.elementResistance/100)]);
  const take=c.atk*c.n/1.3*cutOf(Math.min(GEAR.cap.reduction,d.damageReduction+g.damageReduction))*(1-d.dodgeChance/100)*(1-d.blockChance*d.blockReduction/1e4)*free*(1-stun/c.n)*(1-Math.min(.9,inv)),T=c.boss?Math.min(BOSS_RULE.time,c.hp/dps):SKILL_AUTO.fight;
- const back=d.regen+(dps*d.lifeSteal/100+leech+d.maxHp*healed/100)*d.heal+d.maxHp*shield/100*d.barrier+Math.min(take*P.mana.take/100,d.maxHp*P.mana.cap/100*(P.mana.regen/100+1/Math.max(1,T)))+d.fx.reduce((a,f)=>a+(f.revive?d.maxHp*f.revive/100/Math.max(T,f.cd):0),0),safe=(back+d.maxHp/Math.max(1,T))/Math.max(1e-9,take);
+ const back=d.regen+(dps*d.lifeSteal/100+leech+d.maxHp*(healed+d.healRate)/100)*d.heal+d.maxHp*(shield+d.barrierRate)/100*d.barrier+Math.min(take*P.mana.take/100,d.maxHp*P.mana.cap/100*(P.mana.regen/100+1/Math.max(1,T)))+d.fx.reduce((a,f)=>a+(f.revive?d.maxHp*f.revive/100/Math.max(T,f.cd):0),0),safe=(back+d.maxHp/Math.max(1,T))/Math.max(1e-9,take);
  return{dps,area,buff:A*(spd+haste)/spd-1,survive:Math.log1p(safe),synergy:syn,status:1-free+.3*burn,total,safe}}
 
 /* 한 칸씩 바꿔 가며 더 좋아지지 않을 때까지 찾는다. fixed는 그대로 둔다 */
-function bestSet(f,pool,fixed,starts){
- let best=null,bv=-1;const N=Math.min(SKILLCFG.slots,fixed.length+pool.length);
+function bestSet(f,pool,fixed,starts,max=SKILLCFG.slots){
+ let best=null,bv=-1;const N=Math.min(max,fixed.length+pool.length);
  for(const st of starts){let l=[...fixed,...st.filter(id=>!fixed.includes(id))].slice(0,N),v;
   while(l.length<N){let b=null;v=-1;for(const id of pool)if(!l.includes(id)){const x=f([...l,id]);if(x>v){v=x;b=id}}l.push(b)}
-  v=f(l);for(let ch=true;ch;){ch=false;for(let i=fixed.length;i<N;i++)for(const id of pool){if(l.includes(id))continue;const m=l.with?l.with(i,id):l.map((x,j)=>j===i?id:x),x=f(m);if(x>v*(1+1e-9)){v=x;l=m;ch=true}}}
+  v=f(l);for(let ch=true;ch;){ch=false;for(let i=fixed.length;i<N;i++)for(const id of pool){if(l.includes(id))continue;const m=l.map((x,j)=>j===i?id:x),x=f(m);if(x>v*(1+1e-9)){v=x;l=m;ch=true}}}
   if(v>bv*(1+1e-9)){bv=v;best=l}}
  return best??fixed}
 /* 채점기. 항목마다 보유 스킬로 낼 수 있는 가장 큰 값을 1로 맞춘 뒤 비중을 곱해 더한다(만점 1,000) */
 function skillJudge(mode=S.skill.mode){
- const M=SKILL_AUTO.modes[mode],d=statsNow(),own=Object.keys(S.skill.own),K=Object.keys(SKILL_AUTO.weights);
+ const M=SKILL_AUTO.modes[mode],d=petStats(),own=Object.keys(S.skill.own),K=Object.keys(SKILL_AUTO.weights);
  const cs=[[1-M.boss,false],[M.boss,true]].filter(x=>x[0]).map(([p,boss])=>{const c=foeCtx(boss),safe=evalSkills([],d,c).safe,w={},ref={};
   // 맨몸으로 버틸 여유가 없으면 생존 비중을 올리고, 넉넉하면 내린다
   for(const k of K)w[k]=SKILL_AUTO.weights[k]*(M.w[k]??1)*(k==='survive'?Math.max(M.least??.25,Math.min(3,SKILL_AUTO.safe/safe)):1);
@@ -72,6 +73,6 @@ function bestSkills(mode){const J=skillJudge(mode),cur=slotIds(),fixed=cur.filte
 function applySlots(next){const old=S.skill.slots,gone=id=>Object.hasOwn(SKILL,id)&&!next.includes(id);
  regear(()=>{S.skill.slots=next;for(const id of next)if(id&&!old.includes(id))cds[id]=Math.max(cds[id]||0,skillInfo(id,lvOf(id)).cd*(1-D.cooldownReduction/100));
   allies=allies.filter(a=>!gone(a.id));buffs=buffs.filter(b=>!gone(b.id));S.skill.lock=S.skill.lock.filter(id=>next.includes(id))},huntDps)}
-const huntDps=()=>evalSkills(slotIds(),statsNow(),foeCtx(false,S.safe)).total;
+const huntDps=()=>evalSkills(slotIds(),petStats(),foeCtx(false,S.safe)).total;
 function autoEquipSkills(){const p=bestSkills(),old=S.skill.slots;p.out=old.filter(id=>id&&!p.next.includes(id));p.in=p.next.filter(id=>id&&!old.includes(id));
  if(p.in.length)applySlots(p.next);return p}

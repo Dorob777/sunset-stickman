@@ -37,7 +37,7 @@ function castSkill(id,k=1,proc=false){
 }
 /* 소환수의 공격은 proc이라 다른 효과를 다시 부르지 않는다 */
 function stepAllies(dt){if(!allies.length)return;for(const a of allies){a.t-=dt;a.sw-=dt;if((a.a-=dt)<=0&&foes.length){const l=foes.filter(e=>inRange(e,a.all?0:230));if(!l.length)continue;a.a+=a.every;a.sw=.2;
-  if(a.k==='dragon')addVfx(['breath','#ff7a2a'],l,1.2);for(const e of a.all?l:l.slice(0,1))strike(e,a.dmg,{skill:true,proc:true,el:a.el??'physical'})}}
+  if(a.k==='dragon')addVfx(['breath','#ff7a2a'],l,1.2);for(const e of a.all?l:l.slice(0,1))strike(e,a.dmg,a.ult?{ult:true,proc:true,flat:true,el:a.el}:{skill:true,proc:true,el:a.el??'physical'})}}
  allies=allies.filter(a=>a.t>0)}
 const ready_=id=>id&&lvOf(id)&&!(cds[id]>0)&&down<=0&&foes.length>0;
 function cast(i){
@@ -111,6 +111,7 @@ function drawVfx(){for(const v of vfx){const p=v.t/v.T;g.save();g.globalAlpha=Ma
 const DRAGON=new Image();DRAGON.src=skImg('S27');
 function drawAllies(back){for(const a of allies){if((a.k==='dragon')===back)continue;const al=Math.min(1,a.t*2)*(a.k==='clone'?.5:1);
  if(a.k==='dragon'){if(PASS==='normal'){g.clearRect(HX-60,-210,84,84);continue}if(!DRAGON.width)continue;g.save();g.globalAlpha=al;g.translate(HX-18,-168+Math.sin(clock*3)*6);g.beginPath();g.arc(0,0,40,0,7);g.save();g.clip();g.drawImage(DRAGON,-44,-44,88,88);g.restore();g.lineWidth=4;g.strokeStyle='#ffb03c';g.stroke();g.restore();continue}
+ if(a.k==='bone'){const x=HX+[-30,30,56,82,108][a.i],q=ATLAS.skeleton;shadow(x,14);g.save();g.globalAlpha=al;g.translate(x+(a.sw>0?12:0),0);g.scale(-1,1);sprite('skeleton',58/q[3]);g.restore();if(PASS!=='normal'&&PASS!=='ao'){g.fillStyle='#8affb0';g.globalAlpha=.35*al;g.beginPath();g.ellipse(x,0,18,4,0,0,7);g.fill();g.globalAlpha=1}continue}
  const x=HX+(a.k==='clone'?[-40,34,-62,58][a.i]:[-44,-20,38,60][a.i]),sw=a.sw>0;shadow(x,16);g.save();g.globalAlpha=al;g.translate(x+(sw?10:0),a.k==='clone'?0:-3);sprite(sw?'slash':'idle',(sw?SMALL:HEROK)*(a.k==='clone'?.9:.72));g.restore()}}
 
 /* 속성마다 음색이, 스킬마다 높이가 다르다. 겹쳐서 시끄러워지지 않게 간격을 둔다 */

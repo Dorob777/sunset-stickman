@@ -25,7 +25,7 @@ const levelHero=(id,all)=>heroDo(id,(h,o)=>{let n=0;while(o&&canLevel(o)&&(all||
 const transHero=id=>heroDo(id,(h,o)=>{if(!o||!canTrans(o))return false;o.p-=transNeed(o);return++o.g});
 /* 출전. 체력 비율은 recalc가 지키고, 스킬과 부활의 대기시간은 그대로 둔다. 앞 영웅이 남긴 효과는 지우고, 새 영웅의 발동 효과와 마나 실드는 처음부터 채운다 */
 function setHero(id){
- if(id===S.hero.on)return{error:'이미 출전 중이에요'};const keep=buffs;
+ if(id===S.hero.on)return{error:'이미 출전 중이에요'};if(ult)return{error:'궁극기를 쓰는 동안에는 영웅을 바꿀 수 없어요'};const keep=buffs;
  const r=heroDo(id,(h,o)=>{if(!o?.open)return false;h.on=id;buffs=buffs.filter(b=>!b.id.startsWith('H_'));return true});
  if(r.error){buffs=keep;recalc();return r}
  barrier=mana=0;nextHit=false;for(const f of D.fx)if(f.hero&&f.on!=='fatal')fxcd[f.id]=Math.max(fxcd[f.id]||0,f.cd);voice('skill');return r}
@@ -85,6 +85,7 @@ function heroDetail(){
  <div class="act wrap">${o.open?`<button data-a="on" ${on?'disabled':''}>${on?'출전 중':'영웅 출전'}</button><button data-a="cmp" class="alt" ${on?'disabled':''}>${heroCmp&&!on?'비교 닫기':'현재 영웅과 비교'}</button>${nx?`<button data-a="lv" ${canLevel(o)?'':'disabled'}>레벨업<small>조각 ${need}개</small></button><button data-a="max" ${max?'':'disabled'}>일괄 레벨업<small>${max?`+${max} 레벨`:'조각 부족'}</small></button>`:tn?`<button data-a="tr" ${canTrans(o)?'':'disabled'}>${tierName(o.g+1)} 초월<small>조각 ${fmt(tn)}개</small></button>`:'<button disabled>최종 초월 완료</button>'}`:`<button data-a="open" ${canOpen(o)?'':'disabled'}>영웅 해금<small>조각 ${fmt(o.p)}/${HERO_CFG.unlock}</small></button><button data-a="cmp" class="alt">${heroCmp?'비교 닫기':'현재 영웅과 비교'}</button>`}</div>
  <p><small>${o.g>=HERO_CFG.trans.length?'유물은 마지막 등급이에요.':nx?`초월은 Lv.${HERO_CFG.max}부터 할 수 있어요. ${tierName(o.g+1)} 초월에는 조각 ${fmt(tn)}개가 필요해요.`:`${o.p<tn?`${tierName(o.g+1)} 초월까지 조각 ${fmt(tn-o.p)}개 남았어요.`:`${tierName(o.g+1)} 초월을 할 수 있어요.`} 체력, 공격력, 방어력이 ${HERO_CFG.tiers[o.g]}배에서 ${HERO_CFG.tiers[o.g+1]}배가 돼요.`}</small></p>
  ${heroCmp&&!on?`<h3>${HERO[S.hero.on].n}와(과) 비교</h3>${tbl(heroStats(S.hero.on),st,HERO[S.hero.on].n,h.n)}`:''}
+ ${ultHTML(id)}
  <h3>기본 패시브</h3><p>${q.base[0]}: ${passText(q.base[1])}</p>
  <h3>초월 효과</h3><ul class="ms">${q.up.map(([n,e],i)=>`<li class="${o.open&&o.g>i?'on':''}"><b>${tierName(i+1)}</b> ${n}: ${passText(e,true)}</li>`).join('')}</ul>${q.tier?`<p><small>초월할 때마다 ${manaUp(q.tier.mana)}</small></p>`:''}
  <h3>전체 능력치${nx?`와 다음 레벨`:''}</h3>${tbl(st,next,'Lv.'+o.lv,'Lv.'+(o.lv+1))}<p><small>지금 착용한 장비를 끼운 값이에요. 레벨마다 체력 ${q.grow[0]}%, 공격력 ${q.grow[1]}%, 방어력 ${q.grow[2]}%, 공격속도 ${q.grow[3]}% 올라요. 같은 종족의 남녀는 능력이 같아요.</small></p>`;heroBody()}

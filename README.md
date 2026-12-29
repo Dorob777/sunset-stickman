@@ -6,9 +6,11 @@
 - `art/`: 원본 시안과, 시안을 잘라 `docs/sprites-*`를 만드는 `cut.py` (numpy, scipy, pillow 필요)
 - `docs/gear-data.js`, `docs/skill-data.js`: 장비와 스킬의 모든 수치(확률, 가격, 능력치, 비용, 난이도)
 - `docs/stage-data.js`: 월드 20개, 소스테이지 구성, 성장률, 월드별 난이도(`HARD`), 최초 클리어 보상. `docs/stage.js`: 스테이지 진행, 배경, 음악, 선택 화면
-- `docs/dungeon-data.js`: 던전 3종의 모든 수치(하루 횟수, 성장률, 난이도 배율, 보상, 장비 확률, 제한 시간, 보스). `docs/dungeon.js`: 하루 횟수, 도전, 소탕, 보상, 보스, 화면. `docs/dungeons/dungeon_{gold,equipment,hero}_{normal,nightmare,hell}.png`: 배경 9장(1024x768. 위에서부터 후경 320, 중경 256, 전경 192px이고 좌우로 이어진다). 같은 이름과 크기의 그림으로 바꾸면 교체된다. 지금 그림은 `art/dungeons.js`가 그린다
+- `docs/dungeon-data.js`: 던전 4종의 모든 수치(하루 횟수, 성장률, 난이도 배율, 보상, 장비 확률, 제한 시간, 보스). `docs/dungeon.js`: 하루 횟수, 도전, 소탕, 보상, 보스, 화면. `docs/dungeons/dungeon_{gold,equipment,hero}_{normal,nightmare,hell}.png`: 배경 9장(1024x768. 위에서부터 후경 320, 중경 256, 전경 192px이고 좌우로 이어진다). 같은 이름과 크기의 그림으로 바꾸면 교체된다. 지금 그림은 `art/dungeons.js`가 그린다
 - `docs/upgrade.js`: 상위 능력치 6종(극 치명타, 더블·트리플 슬래쉬, 세게치기, 왕의 심장). 해금 조건, 비용, 증가량은 맨 위 `UPGRADE`
 - `docs/hero-data.js`: 영웅 12종족의 배율, 성장, 패시브, 초월, 소환 확률. `docs/hero.js`: 영웅 소환, 성장, 교체, 화면. `docs/hero-art.js`: 영웅 24명의 그림(기사 그림에 종족별 부분을 그려 넣는다)
+- `docs/pet-data.js`: 펫 30종, 등급 배율과 상한, 영웅 궁극기 24종, 일반 스테이지와 던전의 난이도 보정(`STAGE_TUNE`, `DUNGEON_TUNE`). `docs/pet.js`: 펫 전투, 장착, 소환, 합성, 자동 장착, 화면. `docs/ultimate.js`: 궁극기 게이지, 발동, 연출
+- `docs/pets/pet_001.png`~`030.png`: 펫 그림(128px 칸 6개: 대기 2, 이동 2, 공격, 스킬. 오른쪽을 본다). 같은 이름과 크기로 바꾸면 교체되고, 이름은 `docs/pet-data.js`의 `PET_LIST`에서 바꾼다. 원본은 `art/pets.js`. 모두 이 게임을 위해 새로 만든 캐릭터다
 - `docs/fusion.js`: 장비 등급 합성과 자동 장착. 필요 수량, 비용, 성공률, 가방 칸 수는 `docs/gear-data.js`의 `FUSION`, `GEAR`
 - `docs/gear.js` 장비 계산, `docs/bag.js` 가방과 저장, `docs/skill.js` 스킬, `docs/skill-auto.js` 최적 스킬 자동 장착(비중은 `docs/skill-data.js`의 `SKILL_AUTO`), `docs/gear-ui.js` 장비 화면과 골드 터치
 - `docs/skills/skill_001.png`~`030.png`: 스킬 아이콘. 같은 이름의 정사각형 그림으로 바꾸면 교체된다

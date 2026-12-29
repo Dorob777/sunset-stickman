@@ -1,10 +1,10 @@
 /* 던전: 하루 횟수, 도전, 소탕, 보상, 보스, 화면. 수치는 dungeon-data.js.
-   S.dun={day: 한국 날짜 번호, loose: 확인 못 한 초기화 횟수, active: 진행 중인 도전, gold/equipment/hero:{best: 최고 클리어 통합 스테이지, left, clears, sweeps, claims}}
+   S.dun={day: 한국 날짜 번호, loose: 확인 못 한 초기화 횟수, active: 진행 중인 도전, gold/equipment/hero/pet:{best: 최고 클리어 통합 스테이지, left, clears, sweeps, claims}}
    난이도별 최고 기록과 해금은 best 하나에서 계산한다(dunState). 스테이지는 저장하지 않는다 */
 const dDiff=G=>Math.floor((G-1)/DUN.stagesPerDifficulty),dStage=G=>(G-1)%DUN.stagesPerDifficulty+1;
 const dLevel=G=>Math.max(1,Math.min(DUN.equipmentMaxLevel,1+Math.round((G-1)*(DUN.equipmentMaxLevel-1)/(DUN.maxStagePerDungeon-1))));
 const dName=G=>`${DUN_DIFF[dDiff(G)].n} Stage ${dStage(G).toLocaleString()}`;
-const dScale=(k,G)=>{const d=dDiff(G),b=DUNGEONS[k].base;return{hp:b[0]*(1+DUN.dungeonHPGrowth)**(G-1)*DUN.difficultyHPMultipliers[d],atk:b[1]*(1+DUN.dungeonATKGrowth)**(G-1)*DUN.difficultyATKMultipliers[d],def:b[2]*(1+DUN.dungeonDEFGrowth)**(G-1)*DUN.difficultyDEFMultipliers[d]}};
+const dScale=(k,G)=>{const d=dDiff(G),b=DUNGEONS[k].base;const [tH,tA,tD]=dungeonTune(G);return{hp:tH*b[0]*(1+DUN.dungeonHPGrowth)**(G-1)*DUN.difficultyHPMultipliers[d],atk:tA*b[1]*(1+DUN.dungeonATKGrowth)**(G-1)*DUN.difficultyATKMultipliers[d],def:tD*b[2]*(1+DUN.dungeonDEFGrowth)**(G-1)*DUN.difficultyDEFMultipliers[d]}};
 const dGold=G=>Math.floor(DUN.goldDungeonBaseReward*(1+DUN.goldDungeonRewardGrowth)**(G-1)*DUN.goldDifficultyRewardMultipliers[dDiff(G)]);
 const dShard=G=>DUN.heroDungeonBaseShardReward+Math.floor((G-1)/DUN.heroShardIncreaseInterval)*DUN.heroShardIncreaseAmount;
 const dRates=G=>DUN.equipmentRates[dDiff(G)][Math.floor((dStage(G)-1)/(DUN.stagesPerDifficulty/4))];
@@ -27,12 +27,13 @@ const untilReset=()=>{const s=Math.max(0,Math.ceil(((kstDay(dNow())+1)*864e5-(DU
 /* ---------- 보상: 지급, 횟수 차감, 기록 갱신을 한 번에 저장한다. 저장이 안 되면 전부 되돌린다 ---------- */
 function dunPay(k,G,n,id,{day=S.dun.day,hero}={}){
  if(S.dun[k].claims.some(c=>c.id===id))return{error:'이미 받은 보상이에요'};
- const keys=['gold','stone','items','box','stats','income','hero','dun'],old=Object.fromEntries(keys.map(x=>[x,S[x]])),see=unseen;
+ const keys=['gold','stone','items','box','stats','income','hero','pet','dun'],old=Object.fromEntries(keys.map(x=>[x,S[x]])),see=unseen;
  S.items=[...S.items];S.box=[...S.box];for(const x of['stats','income','hero','dun'])S[x]=structuredClone(S[x]);
- const o=S.dun[k],out={k,G,n,gold:0,items:[],heroes:[],boxed:0,trashed:0},clear=hero!==undefined;
+ const o=S.dun[k],out={k,G,n,gold:0,items:[],heroes:[],pets:[],boxed:0,trashed:0},clear=hero!==undefined;
  for(let i=0;i<n;i++){
   if(k==='gold'){const x=dGold(G);out.gold+=x;earn('dungeon',x)}
   else if(k==='equipment')for(let j=0;j<DUN.equipmentRewardCounts[dDiff(G)];j++){const q=dRates(G),it=makeItem({rarity:pick([0,1,2,3,4,5],r=>q[r]),level:dLevel(G),src:{acquisitionSource:'equipmentDungeon',sourceStage:G,summonBatchId:id}}),w=grant(it);out.items.push(it);if(w==='box')out.boxed++;if(w==='trash')out.trashed++}
+  else if(k==='pet'){const q=dRates(G),l=Array.from({length:DUN.petDungeonRewardCounts[dDiff(G)]},()=>makePet(pick([0,1,2,3,4,5],r=>q[r]),'petDungeon'));S.pet={...S.pet,items:[...S.pet.items,...l]};out.pets.push(...l)}
   else{const h=hero||HERO_IDS[Math.floor(Math.random()*HERO_IDS.length)],p=dShard(G);(S.hero.own[h]??=structuredClone(NOHERO)).p+=p;out.heroes.push([h,p])}}
  if(day===S.dun.day&&(clear?DUN.consumeAttemptOnSuccess:DUN.consumeAttemptOnSweep))o.left=Math.max(0,o.left-n); // 자정 전에 시작한 도전은 어제 횟수를 쓴 것으로 친다
  if(clear){o.best=Math.max(o.best,G);o.clears++;S.dun.active=null}else o.sweeps+=n;
@@ -48,16 +49,16 @@ function enterDun(k){
  if(o.left<1)return{error:'오늘 도전 횟수를 다 썼어요'};if(S.gold<DUN.dungeonEntryGoldCost)return{error:'골드가 부족해요'};
  const d=dDiff(G),id=newId(),old=S.dun.active;S.gold-=DUN.dungeonEntryGoldCost;S.dun.active={id,k,g:G,day:S.dun.day};
  if(!save()){S.gold+=DUN.dungeonEntryGoldCost;S.dun.active=old;return{error:'저장 공간에 문제가 있어 들어가지 못했어요'}}
- const back=killed;moveTo(S.stage);dungeon=true;run=.6;hp=D.maxHp;hst={};
+ const back=killed;ultEnter();moveTo(S.stage);dungeon=true;run=.6;hp=D.maxHp;hst={};
  dg={k,G,d,id,day:S.dun.day,back,world:q.world[d],eq:dLevel(G),time:DUN[q.time],killed:0,total:q.waves?.[d][0]??0,scale:dScale(k,G),boss:null};
  if(k==='hero')dg.hero=HERO_IDS[Math.floor(Math.random()*HERO_IDS.length)];
- else dg.pick=k==='gold'?q.boss[0]:pick(q.boss.filter(b=>b.d.includes(d)),()=>1);
+ else if(k==='pet'){dg.pet=PET_IDS[Math.floor(Math.random()*PET_IDS.length)];petImg(dg.pet);dg.pick=petBoss(dg.pet)}else dg.pick=k==='gold'?q.boss[0]:pick(q.boss.filter(b=>b.d.includes(d)),()=>1);
  const h=dg.hero??dg.pick.hero;if(h)dg.look=dunLook(h,dg.pick); // 그림 만들기는 버튼을 누른 순간에 끝내 전투가 끊기지 않게 한다
  dunArt(k,d);note=q.n;noteT=1.6;return{ok:true}}
 /* 던전을 끝내고 일반 사냥으로 돌아온다. 사냥하던 스테이지와 처치 수는 그대로다 */
-function leaveDun(){const o=dg;dg=null;dungeon=false;moveTo(S.stage);killed=o.back;down=0;hp=D.maxHp;hst={};barrier=0;allies=[];note='';noteT=0;return o}
+function leaveDun(won){const o=dg;ultLeave(won);dg=null;dungeon=false;moveTo(S.stage);killed=o.back;down=0;hp=D.maxHp;hst={};barrier=0;allies=[];note='';noteT=0;return o}
 function failDun(why){if(!dg)return;const o=leaveDun(),x=S.dun[o.k];S.dun.active=null;if(DUN.consumeAttemptOnFailure&&o.day===S.dun.day)x.left=Math.max(0,x.left-1);save();dunResult({fail:why,k:o.k,G:o.G})}
-function clearDun(){const c=dg,r=dunPay(c.k,c.G,1,c.id,{day:c.day,hero:c.hero??''});leaveDun();if(r.error){S.dun.active=null;return dunResult({fail:r.error,k:c.k,G:c.G})}dunResult({...r,clear:true})}
+function clearDun(){const c=dg,r=dunPay(c.k,c.G,1,c.id,{day:c.day,hero:c.hero??''});leaveDun(true);if(r.error){S.dun.active=null;return dunResult({fail:r.error,k:c.k,G:c.G})}dunResult({...r,clear:true})}
 function dunCheck(){if(dg.boss)return clearDun();run=.5}
 
 /* ---------- 몬스터와 보스 ---------- */
@@ -66,14 +67,16 @@ function spawnDun(){
  const q=DUNGEONS[dg.k],left=dg.total-dg.killed;
  if(left>0){const mix=q.waves[dg.d][1];foes=Array.from({length:Math.min(PACK,left)},(_,i)=>{const m=pick(q.mobs,()=>1);return scaled(m[0],pick(Object.keys(mix),k=>mix[k]),i,(dg.d?DUN_DIFF[dg.d].ko:'')+m[1])})}
  else{const h=dg.hero??dg.pick.hero,p=dg.pick,name=dg.hero?heroName(h):(dg.k==='gold'?DUN_DIFF[dg.d].ko:'')+(p.n??p[1]);
-  const e=scaled(h?'orc':p.mob??p[0],'boss',0,name);if(h){const [sx,sy]=sizeOf(HERO[h]);e.h=122*sy;e.w=66*sx;e.el=dg.world.el;e.look=dg.look}
+  const e=scaled(h?'orc':p.mob??p[0],'boss',0,name);if(h){const [sx,sy]=sizeOf(HERO[h]);e.h=122*sy;e.w=66*sx;e.el=dg.world.el;e.look=dg.look}if(dg.pet){e.pet=dg.pet;e.h=112+dg.d*10;e.w=e.h*.8;e.el=PETS[dg.pet].el==='physical'?null:PETS[dg.pet].el??dg.world.el}
   foes=[makeBoss(e,dg.hero?heroTrait(dg.hero,{lv:1,g:dTier(dg.G)}):null,p)];dg.boss=e;note=name;noteT=1.6}
  if(D.shield)barrier=Math.max(barrier,D.maxHp*GEAR.waveBarrier/100*D.barrier)}
+/* 펫 보스: 그 펫의 기술 이름과 속성으로 싸운다. 공격형은 특수 공격이 잦고, 방어형은 보호막이 두껍고, 버프형은 상태이상을 건다 */
+const petBoss=sp=>{const q=PETS[sp];return{n:'거대 '+q.n,mob:'orc',sp:q.sk,st:{fire:'burn',dark:'curse',lightning:'stun',wind:'slow',physical:'bleed'}[q.el]??(q.type==='def'?'slow':'curse'),wall:q.type==='def'?1.6:1,fast:q.type==='atk'?.8:1}};
 /* 보스 e에 싸우는 방식을 붙인다. 영웅 보스는 플레이어와 같은 계산 엔진(calc)으로 그 종족의 능력치와 패시브를 받는다. 성장 상태는 S.hero와 관계없고, 초월 배율은 빼고 패시브만 쓴다 */
 function makeBoss(e,trait,p){
  const q=DUN_BOSS[dg.d];if(trait)trait={...trait,mult:HERO_RACE[HERO[dg.hero].race].mult};
- e.b={q,trait,sp:p?.sp??(dg.hero?HERO_RACE[HERO[dg.hero].race].up[0][0].replace(/ (강화|증가)$/,'')+' 강타':'황금 지진'),st:p?.st??(dg.k==='gold'?'slow':'curse'),spT:q.every,base:{attack:e.atk,maxHp:e.max,def:e.def},buffs:[],cd:{},rev:0,next:false};
- bossCalc(e);e.hp=e.max=e.b.s.maxHp;e.b.barrier=e.max*q.shield/100;e.b.mana=e.max*e.b.s.perk.mana.cap/100;return e}
+ e.b={q,trait,sp:p?.sp??(dg.hero?HERO_RACE[HERO[dg.hero].race].up[0][0].replace(/ (강화|증가)$/,'')+' 강타':'황금 지진'),st:p?.st??(dg.k==='gold'?'slow':'curse'),spT:q.every,fast:p?.fast??1,base:{attack:e.atk,maxHp:e.max,def:e.def},buffs:[],cd:{},rev:0,next:false};
+ bossCalc(e);e.hp=e.max=e.b.s.maxHp;e.b.barrier=e.max*q.shield/100*(p?.wall??1);e.b.mana=e.max*e.b.s.perk.mana.cap/100;return e}
 function bossCalc(e){const b=e.b,o=b.base;b.s=calc({attack:o.attack,maxHp:o.maxHp,regen:0,speed:1,crit:5,critDamage:150,level:1,trait:b.trait??undefined},[],b.buffs.map(x=>x.s));e.atk=b.s.attack;
  e.def=o.def*(b.trait?.mult[2]??1)*boost(b.s.defensePercent);b.dodge=Math.min(25,b.s.dodgeChance);b.cut=1-totalCut([b.q.cut/100,b.s.damageReduction/100])}
 /* 보스가 맞는다: 회피 > 피해 감소 > 보호막 > 마나 실드. 체력에서 깎일 피해를 돌려준다 */
@@ -101,7 +104,7 @@ function bossAttack(e,mult=1){const b=e.b,s=b.s,P=s.perk,crit=Math.random()*100<
 function bossTick(e,dt){const b=e.b;for(const k in b.cd)b.cd[k]-=dt;if(b.buffs.length){b.buffs.forEach(x=>x.t-=dt);if(b.buffs.some(x=>x.t<=0)){b.buffs=b.buffs.filter(x=>x.t>0);bossCalc(e)}}
  const m=b.s.perk.mana;if(m.cap)b.mana=Math.min(e.max*m.cap/100,b.mana+e.max*m.cap*m.regen/1e4*dt);bossFire(e,'tick');
  if(!b.q.every||e.walk)return;const t=b.spT;b.spT-=dt;if(t>1&&b.spT<=1)bossSay(e,b.sp+'!'); // 1초 전에 예고한다
- if(b.spT<=0){b.spT=b.q.every*(1-Math.min(.2,b.s.perk.quickCast[0]*b.s.perk.quickCast[1]/1e3));e.sw=.35;shake=.3;addVfx(['nova',DUN_DIFF[dg.d].c],[{x:HX,h:70,k:'orc'}],1.2);
+ if(b.spT<=0){b.spT=b.q.every*b.fast*(1-Math.min(.2,b.s.perk.quickCast[0]*b.s.perk.quickCast[1]/1e3));e.sw=.35;shake=.3;addVfx(['nova',DUN_DIFF[dg.d].c],[{x:HX,h:70,k:'orc'}],1.2);
   takeHit(e.atk*b.q.mult*boost(b.s.skillDamage),e);foeInflict(b.st,70);bossFire(e,'skill')}}
 
 /* ---------- 그림 ---------- */
@@ -123,7 +126,7 @@ function drawLook(e){const n=e.sw>0?'slash':e.walk?'run':'idle',[sx,sy]=sizeOf(H
 let dunK='gold',dunD=0,dunAt=0; // dunAt: 결과 창이 뜬 시각. 빠르게 두 번 눌러 다음 버튼까지 눌리지 않게 한다
 const dgBoss=()=>dg&&foes.find(e=>e.b);
 function dunHud(){const e=dgBoss(),t=`남은 시간 ${Math.max(0,Math.ceil(dg.time))}초`;return e?`${e.name} · ${t}`:dg.total?`몬스터 ${dg.killed} / ${dg.total} · ${t}`:t}
-function rewardText(k,G,n=1){return k==='gold'?`${fmt(dGold(G)*n)} 골드`:k==='equipment'?`장비 ${DUN.equipmentRewardCounts[dDiff(G)]*n}개 (Lv.${dLevel(G)})`:`영웅 조각 ${dShard(G)*n}개`}
+function rewardText(k,G,n=1){return k==='gold'?`${fmt(dGold(G)*n)} 골드`:k==='equipment'?`장비 ${DUN.equipmentRewardCounts[dDiff(G)]*n}개 (Lv.${dLevel(G)})`:k==='pet'?`펫 ${DUN.petDungeonRewardCounts[dDiff(G)]*n}마리`:`영웅 조각 ${dShard(G)*n}개`}
 function dunBtns(k){const o=S.dun[k],q=dunState(k),off=n=>canSweep(k,n)?'':'disabled';return`<div class="act"><button data-go="${k}" ${q.next&&o.left&&!dungeon?'':'disabled'}>${q.next?`${dName(q.next)} 도전`:'모든 스테이지 클리어'}</button></div><div class="act"><button class="alt" data-sw="1" data-k="${k}" ${off(1)}>1회 소탕</button><button class="alt" data-sw="5" data-k="${k}" ${off(5)}>5회 소탕</button><button class="alt" data-sw="all" data-k="${k}" ${off(o.left)}>전체 ${o.left}회 소탕</button></div>`}
 function dunUI(){
  $('dunl').innerHTML=DUN_KEYS.map(k=>{const q=DUNGEONS[k],o=S.dun[k],s=dunState(k),d=dDiff(s.next||o.best);return`<div class="dc" style="--c:${DUN_DIFF[d].c}"><button class="dp" data-k="${k}" data-see="1" style="background-image:url(${dunPic(k,d)})"><b>${q.n}</b><small>${q.en} · 자세히</small></button>
@@ -135,22 +138,22 @@ function dunDetail(){const k=dunK,d=dunD,q=DUNGEONS[k],o=S.dun[k],s=dunState(k),
  put($('dundn'),q.n);$('dundb').innerHTML=`<div class="act">${DUN_DIFF.map((t,i)=>`<button data-d="${i}" class="dt" aria-pressed="${i===d}" style="--c:${t.c}">${i>s.open?'🔒 ':''}${t.n}</button>`).join('')}</div>
  <div class="dp big" style="--c:${DUN_DIFF[d].c};background-image:url(${dunPic(k,d)})"><b>${DUN_DIFF[d].n}</b><small>${s.per[d].toLocaleString()} / ${N.toLocaleString()} 클리어</small></div><div class="ga"><i style="width:${s.per[d]/N*100}%;background:${DUN_DIFF[d].c}"></i></div>
  ${lock?`<p>🔒 ${DUN_DIFF[d-1].n} Stage ${N.toLocaleString()}을 클리어하면 열려요.</p>`:''}
- <h3>몬스터 (Stage ${dStage(G).toLocaleString()})</h3><p><small>${k==='gold'?`${q.mobs.map(m=>m[1]).join(', ')} ${q.waves[d][0]}마리(${Object.keys(q.waves[d][1]).map(m=>KIND[m].n).join('·')})와 보스 ${DUN_DIFF[d].ko}황금 골렘`:k==='equipment'?`보스 1명: ${q.boss.filter(b=>b.d.includes(d)).map(b=>b.n).join(', ')}`:`영웅 24명 중 한 명이 같은 확률로 나와요. 종족 기본 패시브${dTier(G)?`와 초월 패시브 ${Array.from({length:dTier(G)},(_,i)=>tierName(i+1)).join('·')}`:''}`}. 제한 시간 ${DUN[q.time]}초(게임 시간).<br>몬스터 배율: 체력 x${fmt(x.hp/q.base[0])}, 공격력 x${fmt(x.atk/q.base[1])}, 방어력 x${fmt(x.def/q.base[2])}${b.every?`<br>보스: ${b.every}초마다 특수 공격, 받는 피해 -${b.cut}%, 보호막 ${b.shield}%${b.again?'(체력 절반에서 한 번 더)':''}, 상태이상 저항 ${b.res}%`:''}</small></p>
- <h3>보상 (Stage ${dStage(G).toLocaleString()})</h3><p>${rewardText(k,G)}</p>${k==='equipment'?`<table class="cmp dr"><tr><th>Stage</th>${RARITIES.map(r=>`<td style="color:${RARITY[r].color}">${RARITY[r].n}</td>`).join('')}</tr>${DUN.equipmentRates[d].map((l,i)=>`<tr class="${i===Math.floor((dStage(G)-1)/250)?'here':''}"><th>${i*250+1}~</th>${l.map(v=>`<td>${v}%</td>`).join('')}</tr>`).join('')}</table>`:k==='hero'?'<p><small>직접 이기면 그 보스의 조각을, 소탕하면 무작위 영웅의 조각을 받아요.</small></p>':''}
+ <h3>몬스터 (Stage ${dStage(G).toLocaleString()})</h3><p><small>${k==='gold'?`${q.mobs.map(m=>m[1]).join(', ')} ${q.waves[d][0]}마리(${Object.keys(q.waves[d][1]).map(m=>KIND[m].n).join('·')})와 보스 ${DUN_DIFF[d].ko}황금 골렘`:k==='equipment'?`보스 1명: ${q.boss.filter(b=>b.d.includes(d)).map(b=>b.n).join(', ')}`:k==='pet'?`보스 1마리: 펫 30종 중 하나가 거대해져서 같은 확률로 나와요. 공격형은 특수 공격이 잦고, 방어형은 보호막이 두꺼워요`:`영웅 24명 중 한 명이 같은 확률로 나와요. 종족 기본 패시브${dTier(G)?`와 초월 패시브 ${Array.from({length:dTier(G)},(_,i)=>tierName(i+1)).join('·')}`:''}`}. 제한 시간 ${DUN[q.time]}초(게임 시간).<br>몬스터 배율: 체력 x${fmt(x.hp/q.base[0])}, 공격력 x${fmt(x.atk/q.base[1])}, 방어력 x${fmt(x.def/q.base[2])}${b.every?`<br>보스: ${b.every}초마다 특수 공격, 받는 피해 -${b.cut}%, 보호막 ${b.shield}%${b.again?'(체력 절반에서 한 번 더)':''}, 상태이상 저항 ${b.res}%`:''}</small></p>
+ <h3>보상 (Stage ${dStage(G).toLocaleString()})</h3><p>${rewardText(k,G)}</p>${k==='equipment'||k==='pet'?`<table class="cmp dr"><tr><th>Stage</th>${RARITIES.map(r=>`<td style="color:${RARITY[r].color}">${RARITY[r].n}</td>`).join('')}</tr>${DUN.equipmentRates[d].map((l,i)=>`<tr class="${i===Math.floor((dStage(G)-1)/250)?'here':''}"><th>${i*250+1}~</th>${l.map(v=>`<td>${v}%</td>`).join('')}</tr>`).join('')}</table>`:k==='hero'?'<p><small>직접 이기면 그 보스의 조각을, 소탕하면 무작위 영웅의 조각을 받아요.</small></p>':''}
  <h3>도전과 소탕</h3><p><small>오늘 남은 횟수 ${o.left}/${DUN.dailyAttemptsPerDungeon} (세 난이도가 함께 써요) · 소탕 대상: ${o.best?dName(o.best)+' (최고 클리어)':'없음'}</small></p>${dunBtns(k)}<p><small id="dundt"></small></p>`;dunTime()}
 /* 결과 창: 클리어, 실패, 소탕 */
 function dunResult(r){const o=S.dun[r.k],s=dunState(r.k),unlock=r.clear&&dStage(r.G)===DUN.stagesPerDifficulty,E=$('dunres'),sumH={};for(const [h,p] of r.heroes??[])sumH[h]=(sumH[h]??0)+p;E.className='sheet'+(r.fail?' bad':unlock?' unlock':'');E.style.setProperty('--c',DUN_DIFF[Math.min(2,dDiff(r.G)+(unlock?1:0))].c);
  $('dunrb').innerHTML=`<h2 id="dunrt">${r.fail?'DUNGEON FAILED':r.clear?'DUNGEON CLEAR':'소탕 완료'}</h2><p>${DUNGEONS[r.k].n} · ${dName(r.G)}${r.clear||r.fail?'':` · ${r.n}회`}</p>${unlock?`<div class="ub"><i></i><b>${r.G<DUN.maxStagePerDungeon?DUN_DIFF[dDiff(r.G)+1].n+' 해금!':'던전 완전 정복!'}</b></div>`:''}
- ${r.fail?`<p><b>${r.fail}</b></p><p>도전 횟수는 줄지 않았어요.</p>`:`${r.gold?`<p class="big">+${fmt(r.gold)} 골드</p>`:''}${r.items.length?`<div class="rg">${r.items.map(i=>byId(i.instanceId)||S.box.includes(i)?cell(i):`<div class="cell none">분해</div>`).join('')}</div>`:''}${Object.keys(sumH).length?`<div class="rg">${Object.entries(sumH).map(([h,p])=>heroCell({hero:h,r:2,how:'조각 +'+p})).join('')}</div>`:''}${r.boxed?`<p><small>가방이 가득 차 ${r.boxed}개는 임시 보관함에 넣었어요.</small></p>`:''}`}
+ ${r.fail?`<p><b>${r.fail}</b></p><p>도전 횟수는 줄지 않았어요.</p>`:`${r.gold?`<p class="big">+${fmt(r.gold)} 골드</p>`:''}${r.items.length?`<div class="rg">${r.items.map(i=>byId(i.instanceId)||S.box.includes(i)?cell(i):`<div class="cell none">분해</div>`).join('')}</div>`:''}${Object.keys(sumH).length?`<div class="rg">${Object.entries(sumH).map(([h,p])=>heroCell({hero:h,r:2,how:'조각 +'+p})).join('')}</div>`:''}${r.pets?.length?`<div class="rg">${petStacks(r.pets).sort((a,b)=>b.p.r-a.p.r).map(({p,n})=>petCell(p,'',n)).join('')}</div>`:''}${r.boxed?`<p><small>가방이 가득 차 ${r.boxed}개는 임시 보관함에 넣었어요.</small></p>`:''}`}
  <p><small>최고 클리어: ${o.best?dName(o.best):'없음'} · 오늘 남은 횟수 ${o.left}/${DUN.dailyAttemptsPerDungeon}</small></p><div class="act">${r.fail||r.clear?`<button data-go="${r.k}" ${s.next&&o.left?'':'disabled'}>${r.fail?'재도전':s.next?'다음 스테이지 도전':'최종 스테이지 완료'}</button>`:''}<button class="alt" data-list="1">던전 목록</button></div>`;
- dunAt=performance.now();$('dun').close();$('dund').close();if(!E.open)E.showModal();if(!r.fail)chime(unlock?5:r.items.some(i=>T(i).r>3)?4:2);ui()}
+ dunAt=performance.now();$('dun').close();$('dund').close();if(!E.open)E.showModal();if(!r.fail)chime(unlock?5:r.items.some(i=>T(i).r>3)||r.pets.some(p=>p.r>3)?4:2);ui()}
 function openDun(){dunDay();dunUI();if(!$('dun').open)$('dun').showModal()}
 function dunInit(){
  const act=e=>{const b=e.target.closest('button');if(!b||b.disabled||performance.now()-dunAt<400)return;const x=b.dataset;
   if(x.go){const r=enterDun(x.go);if(r.error)return toast(r.error);for(const i of['dun','dund','dunres'])$(i).close();ui()}
   else if(x.sw){const r=sweep(x.k,x.sw==='all'?S.dun[x.k].left:+x.sw);if(r.error)return toast(r.error);dunResult(r)}
   else if(x.see){dunK=x.k;dunD=dDiff(dunState(x.k).next||DUN.maxStagePerDungeon);dunDetail();$('dund').showModal();$('dund').scrollTop=0}
-  else if(x.d){dunD=+x.d;dunDetail()}else if(x.list){$('dunres').close();openDun()}else if(x.id)openItem(byId(x.id)??S.box.find(i=>i.instanceId===x.id));else if(x.h)openHeroInfo(x.h)};
+  else if(x.d){dunD=+x.d;dunDetail()}else if(x.list){$('dunres').close();openDun()}else if(x.id)openItem(byId(x.id)??S.box.find(i=>i.instanceId===x.id));else if(x.h)openHeroInfo(x.h);else if(x.pet)openPet(petById(x.pet))};
  for(const i of['dun','dund','dunres'])$(i).addEventListener('click',act);
  $('dunbtn').onclick=openDun;$('dunexit').onclick=()=>dg?failDun('도전을 그만뒀어요'):0;
  $('keydun').onclick=()=>{if(!enterDungeon())return toast(frontier()<DUNGEON.at?`강화석 던전은 ${stageName(DUNGEON.at)}부터 열려요`:S.keys<1?`열쇠가 없어요. ${DUNGEON.minutes}분마다 하나씩 생겨요`:'지금은 들어갈 수 없어요');$('dun').close();ui()};

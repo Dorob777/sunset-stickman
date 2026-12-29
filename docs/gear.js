@@ -49,6 +49,14 @@ function salvageStones(i){let n=0;for(let e=0;e<i.enhancement;e++)n+=enhanceCost
 /* 공격 속성의 피해 증가: 같은 속성 옵션은 전부, 다른 속성 옵션은 일부만 반영한다 */
 const ELEMS=['fire','cold','lightning','poison','holy','dark'];
 function elementMult(s,el){const all=ELEMS.reduce((a,k)=>a+s[k+'Damage'],0),own=s[el+'Damage']??0;return 1+(el==='chaos'?all*.75:own+(all-own)*GEAR.offElement)/100}
+/* 펫과 궁극기의 효과를 다 계산한 능력치에 마지막으로 한 번 얹는다. 공격력, 체력, 방어력, 공격속도는 곱하고 확률은 더한 뒤 상한을 지킨다 */
+function amplify(d,z){const c=GEAR.cap,p=k=>1+(z[k]??0)/100,cap=(x,m)=>Math.max(0,Math.min(m,x));
+ for(const [k,a] of[['attack','attackPercent'],['defense','defensePercent'],['maxHp','maxHpPercent'],['heal','healingPower'],['barrier','barrierPower']])d[k]*=p(a);
+ d.attackSpeed=Math.min(d.baseSpeed*d.speedCap,d.attackSpeed*p('attackSpeed'));d.damageReduction=cap(100-(100-d.damageReduction)*(1-(z.damageReduction??0)/100),c.reduction);d.regen=d.regen*p('maxHpPercent')*p('healingPower')+d.maxHp*(z.hpRegen??0)/100*d.heal;
+ for(const [k,m] of[['dodgeChance',c.dodgeChance],['blockChance',c.blockChance],['criticalChance',c.criticalChance],['cooldownReduction',c.cooldownReduction],['blockReduction',100],['armorPenetration',100]])if(z[k])d[k]=cap(d[k]+z[k],m);
+ for(const k of['physCut','petGold','taken','healRate','barrierRate'])d[k]+=z[k]??0;if(z.hits)d.hits=z.hits;
+ for(const k of['criticalDamage','skillDamage','lifeSteal','stunChance','statusResistance','elementResistance','damageReflect','bossDamageReduction','areaRange','killHeal','moveSpeed','dropRate','rarityLuck','expGain','bossDamage','fireDamage','darkDamage','lightningDamage'])if(z[k])d[k]+=z[k];
+ if(z.fireDamage||z.darkDamage||z.lightningDamage)d.elementMult=elementMult(d,d.weapon);return d}
 const NOTRAIT={mult:[1,1,1,1],dodge:0,stat:[],fx:[],perk:{extra:{},stunDamage:0,rage:0,nextHit:0,quickCast:[0,0],mana:{cap:0,take:0,regen:0},overheal:0,fireResist:0}};
 /* 최종 능력치. hero: {attack,maxHp,regen,speed,crit,critDamage,level,skill: 장착 스킬의 초당 위력, trait: 출전 영웅(hero.js의 heroTrait). 배율은 캐릭터와 장비의 고정 수치를 합친 값에 곱한다}, items: 착용 장비, extra: 일시 효과 [{능력치:값}] */
 function calc(hero,items,extra=[]){
@@ -66,12 +74,13 @@ function calc(hero,items,extra=[]){
  const maxHp=(hero.maxHp*lv+flat.maxHp+s.maxHpFlat)*mHp*pct(s.maxHpPercent)*(hero.hpMult??1); // 왕의 심장은 마지막에 한 번
  const heal=pct(s.healingPower);
  const baseSpeed=hero.speed*mSpd;
- return{...s,perk:H.perk,skillRate:hero.skill??0,superRate:hero.superRate??0,superMult:hero.superMult??1,double:hero.double??0,triple:hero.triple??0,attack:(hero.attack*lv+flat.attack+s.attackFlat)*mAtk*pct(s.attackPercent),defense:(GEAR.baseDefense*lv+flat.defense+s.defenseFlat)*mDef*pct(s.defensePercent),maxHp,
+ const d={...s,physCut:0,petGold:0,taken:0,healRate:0,barrierRate:0,hits:[],perk:H.perk,skillRate:hero.skill??0,superRate:hero.superRate??0,superMult:hero.superMult??1,double:hero.double??0,triple:hero.triple??0,attack:(hero.attack*lv+flat.attack+s.attackFlat)*mAtk*pct(s.attackPercent),defense:(GEAR.baseDefense*lv+flat.defense+s.defenseFlat)*mDef*pct(s.defensePercent),maxHp,
   regen:(hero.regen*lv*mHp+maxHp*s.hpRegen/100)*heal,heal,barrier:pct(s.barrierPower),
   baseSpeed,speedCap:hero.speed*c.attackSpeed/baseSpeed,attackSpeed:Math.min(hero.speed*c.attackSpeed,baseSpeed*pct(s.attackSpeed)),criticalChance:cap(hero.crit+s.criticalChance,c.criticalChance),criticalDamage:hero.critDamage+s.criticalDamage,
   dodgeChance:cap(H.dodge+s.dodgeChance,c.dodgeChance),blockChance:shield?cap(GEAR.shieldBlock+s.blockChance,c.blockChance):0,blockReduction:cap(GEAR.blockReduction+s.blockReduction,100),
   cooldownReduction:cap(s.cooldownReduction,c.cooldownReduction),lifeSteal:cap(s.lifeSteal,c.lifeSteal),armorPenetration:cap(s.armorPenetration,100),damageReduction:cap(s.damageReduction,c.reduction),
-  elementMult:elementMult(s,weapon),weapon,shield,fx,sets,bonuses:items.map(i=>T(i).r)}}
+  elementMult:elementMult(s,weapon),weapon,shield,fx,sets,bonuses:items.map(i=>T(i).r)};
+ for(const z of hero.amps??[])if(z)amplify(d,z);return d}
 const defenseCut=(d,stage)=>d/(d+GEAR.defenseK*GEAR.defenseLevel**(stage-1));
 /* 여러 감소가 곱으로 겹치고, 합쳐서 상한을 넘지 못한다 */
 const totalCut=list=>Math.min(GEAR.cap.reduction/100,1-list.reduce((a,x)=>a*(1-Math.max(0,x)),1));
@@ -85,13 +94,13 @@ const critAvg=d=>1+d.criticalChance/100*Math.max(0,d.criticalDamage/100*(1+d.sup
 function offense(d,b=.4,n=.4,e=.15){const cr=critAvg(d),g=x=>1+x/100;
  const hit=d.attack*d.elementMult*cr*g(d.bossDamage*b+d.normalDamage*n+d.eliteDamage*e+d.executeDamage*.3+d.armorPenetration*.2);
  const P=d.perk,X=heroFx(d),more=Object.values(P.extra).reduce((a,x)=>a+x,0);
- return hit*g(P.rage*.3+X.buff+P.stunDamage*Math.min(1,d.attackSpeed*d.stunChance/100)*.5)*(X.dmg*g(d.skillDamage)+d.attackSpeed*g(d.basicDamage)*(slashAvg(d)*(more+1)+(d.extraHitChance*.6+d.comboChance*slashAvg(d)+d.areaRange*.2)/100)+d.skillRate*g(d.skillDamage)/(1-d.cooldownReduction/100))}
+ return hit*g(P.rage*.3+X.buff+P.stunDamage*Math.min(1,d.attackSpeed*d.stunChance/100)*.5)*(X.dmg*g(d.skillDamage)+d.attackSpeed*g(d.basicDamage)*(slashAvg(d)*(more+1)+(d.extraHitChance*.6+d.comboChance*slashAvg(d)+d.areaRange*.2)/100)+d.skillRate*g(d.skillDamage)/(1-d.cooldownReduction/100)+d.hits.reduce((a,h)=>a+h.dmg*h.hits*Math.min(2,h.n)/h.cd+h.dot,0))}
 /* 버티는 힘 */
-function toughness(d,stage=1){const g=x=>1+x/100,cut=totalCut([defenseCut(d.defense,stage),d.damageReduction/100]);return d.maxHp/(1-cut)/(1-d.dodgeChance/100)/(1-d.blockChance*d.blockReduction/1e4)*g(d.perk.mana.take*.7+d.fx.reduce((a,f)=>a+(f.hero?(f.revive??0)*.5+(f.heal??0)+(f.barrier??0):0),0)+d.lifeSteal*3+d.hpRegen*5+d.killHeal*2+d.healingPower*.1+d.barrierPower*.1+d.blockHeal+d.bossDamageReduction*.4+(d.statusResistance+d.elementResistance)*.1+d.damageReflect*.1)}
+function toughness(d,stage=1){const g=x=>1+x/100,cut=totalCut([defenseCut(d.defense,stage),d.damageReduction/100]);return d.maxHp/(1-cut)/(1-d.dodgeChance/100)/(1-d.blockChance*d.blockReduction/1e4)*g(d.perk.mana.take*.7+d.fx.reduce((a,f)=>a+(f.hero?(f.revive??0)*.5+(f.heal??0)+(f.barrier??0):0),0)+d.lifeSteal*3+d.hpRegen*5+(d.healRate+d.barrierRate)*5+d.physCut*.5+d.killHeal*2+d.healingPower*.1+d.barrierPower*.1+d.blockHeal+d.bossDamageReduction*.4+(d.statusResistance+d.elementResistance)*.1+d.damageReflect*.1)}
 const fxBonus=d=>1+(d.fx.length&&d.bonuses.reduce((a,r)=>a+(GEAR.power[RARITIES[r]]||0),0));
 /* 전투력: 초당 피해와 버티는 힘의 기하평균 */
 function power(d,stage=1){const p=GEAR.power;
- return Math.sqrt(offense(d)*toughness(d,stage))*.3*fxBonus(d)*(1+p.growth*(d.goldGain+d.expGain+d.dropRate*2+d.materialGain+d.offlineReward+d.moveSpeed+d.bleedChance+d.burnChance+d.poisonChance+2*(d.freezeChance+d.stunChance))/100)}
+ return Math.sqrt(offense(d)*toughness(d,stage))*.3*fxBonus(d)*(1+p.growth*(d.goldGain+d.petGold+d.expGain+d.dropRate*2+d.materialGain+d.offlineReward+d.moveSpeed+d.bleedChance+d.burnChance+d.poisonChance+2*(d.freezeChance+d.stunChance))/100)}
 
 /* 저장 데이터 검증. 못 읽는 장비만 버리고 나머지는 그대로 둔다 */
 function okItem(i){

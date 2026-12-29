@@ -7,13 +7,13 @@ const bagSize=()=>GEAR.bag+S.bagUp*BAG_UP.size,bagCost=()=>Math.round(BAG_UP.gol
 function growBag(){const c=bagCost();if(S.bagUp>=BAG_UP.max||S.gold<c)return false;S.gold-=c;S.bagUp++;if(save())return true;S.gold+=c;S.bagUp--;return false}
 const canDump=i=>!isWorn(i)&&!i.isLocked&&!i.isFavorite;
 const freshStats=()=>({summons:0,goldSpent:0,fusions:0,byRarity:{},byMonster:{}});
-const heroBase=(trait=heroTrait(S.hero.on))=>({trait,attack:ups('atk')*adv('PowerStrikeLevel')*GEAR.heroScale,maxHp:ups('hp')*GEAR.heroScale,regen:ups('reg')*GEAR.heroScale,speed:ups('spd'),crit:ups('cri'),critDamage:ups('cd'),level:S.level,skill:skillRate(),...advStats()}); // 세게치기는 기본 공격력에만 곱한다
+const heroBase=(trait=heroTrait(S.hero.on))=>({trait,attack:ups('atk')*adv('PowerStrikeLevel')*GEAR.heroScale,maxHp:ups('hp')*GEAR.heroScale,regen:ups('reg')*GEAR.heroScale,speed:ups('spd'),crit:ups('cri'),critDamage:ups('cd'),level:S.level,skill:skillRate(),...advStats(),amps:[petBonus(deck())]}); // 세게치기는 기본 공격력에만 곱한다
 /* 골드가 들어오는 길은 여기 하나다. 경로별 누적: monster, clear(최초 클리어), dungeon(황금 광산), tap, offline, quest(퀘스트가 생기면 사용), sell */
 const freshIncome=()=>({monster:0,tap:0,offline:0,quest:0,sell:0,clear:0,dungeon:0});
 function earn(k,x){S.gold+=x;S.income[k]+=x}
 /* 장비, 강화, 옵션, 버프가 바뀔 때만 부른다 */
 let D=null,buffs=[];
-function recalc(){const r=D?hp/D.maxHp:1;D=calc(heroBase(),worn(),buffs.map(b=>b.s));hp=D.maxHp*r}
+function recalc(){const r=D?hp/D.maxHp:1;D=calc({...heroBase(),amps:[petBonus(deck(),false,petBuffs),ult?.amp]},worn(),buffs.map(b=>b.s));hp=D.maxHp*r}
 const statsWith=i=>calc(heroBase(),[...worn().filter(x=>T(x).slot!==T(i).slot),i]);
 const statsNow=()=>calc(heroBase(),worn());
 const itemPower=i=>power(statsWith(i),S.stage);
@@ -54,7 +54,7 @@ function summon(n){
 /* 착용 장비를 바꾸는 유일한 입구(스킬은 applySlots가 부른다). 체력은 비율을 지키고(recalc), 측정해 둔 사냥 속도(S.hunt)는 새 공격력에 맞춰 고친다.
    사냥 시간 = 이동 시간 + 때리는 시간으로 보고 때리는 시간만 바꾸므로, 벗었다 입어도 원래 값으로 돌아온다 */
 const regear=(change,dps)=>{rehunt(change,dps);dress()};
-function rehunt(change,dps=()=>offense(statsNow())){const hit=()=>22*GEAR.heroScale*HARD.hp[stageInfo(S.safe).ch-1]*GROW.hp**(S.safe-1)/dps(),a=hit();
+function rehunt(change,dps=()=>offense(statsNow())){const hit=()=>22*GEAR.heroScale*HARD.hp[stageInfo(S.safe).ch-1]*GROW.hp**(S.safe-1)*stageTune(S.safe)[0]/dps(),a=hit();
  change();recalc();const f=Math.min(1,a*S.hunt);S.hunt/=1-f+f*hit()/a}
 function equip(i){regear(()=>{S.gear[T(i).slot]=i.instanceId;i.isNew=false})}
 function unequip(i){if(room()<1)return false;regear(()=>delete S.gear[T(i).slot]);return true}
@@ -85,14 +85,14 @@ function loadGear(s,d,ok){
  for(const k in s.paid)if(ok(d.paid?.[k]))s.paid[k]=Math.floor(d.paid[k]);
  for(const k of['summons','goldSpent','fusions'])if(ok(d.stats?.[k]))s.stats[k]=d.stats[k];
  for(const k of['byRarity','byMonster'])for(const [a,n] of Object.entries(d.stats?.[k]??{}))if(ok(n)&&(k==='byRarity'?a in RARITY:a in MOB))s.stats[k][a]=n;
- loadSkill(s,d,ok);loadHero(s,d,ok);loadDun(s,d,ok);
+ loadSkill(s,d,ok);loadHero(s,d,ok);loadDun(s,d,ok);loadPet(s,d,ok);loadUlt(s,d,ok);
  const ids=new Set,clean=l=>(Array.isArray(l)?l:[]).map(okItem).filter(i=>i&&!ids.has(i.instanceId)&&ids.add(i.instanceId));
  s.items=clean(d.items);s.box=clean(d.box);
  for(const k in SLOTS){const i=s.items.find(i=>i.instanceId===d.gear?.[k]);if(i&&T(i).slot===k)s.gear[k]=i.instanceId}
  const p=s.items.find(i=>i.instanceId===d.pend?.id),o=p&&okItem({...p,randomOptions:Array.isArray(d.pend.options)?d.pend.options:[]});
  if(o&&o.randomOptions.length===p.randomOptions.length)s.pend={id:p.instanceId,options:o.randomOptions};
  if(d.v===s.v){const at=x=>Number.isInteger(x)&&x>=1;s.best=ok(d.best)?Math.min(STAGES,Math.floor(d.best)):0;s.stage=Math.min(s.stage,s.best+1,STAGES);s.safe=at(d.safe)?Math.min(d.safe,Math.max(1,s.best)):1;
-  if(at(d.wall?.at)&&d.wall.at===s.best+1&&ok(d.wall.n)&&d.wall.at<=STAGES)s.wall={at:d.wall.at,n:Math.floor(d.wall.n)};return}
+  if(at(d.wall?.at)&&d.wall.at===s.best+1&&ok(d.wall.n)&&d.wall.at<=STAGES)s.wall={at:d.wall.at,n:Math.floor(d.wall.n)};if(d.bal!==s.bal)s.hunt/=stageTune(s.safe)[0];return} // 난이도 보정 전에 잰 사냥 속도는 늘어난 체력만큼 늦춘다
  if(!(d.gear||d.bag||d.lv||d.items))return; // 아래는 2,000 스테이지 이전 저장 데이터만
  s.stage=Math.min(STAGES,s.stage);s.best=s.stage-1;s.safe=Math.max(1,s.best);while(s.safe>1&&stageInfo(s.safe).boss)s.safe--;
  oldRate=4*1.25**(s.stage-1)*(ok(d.hunt)?d.hunt:2);s.hunt/=ok(d.hunt)?4:1; // 자리를 비운 마지막 보상은 예전 기준으로 준다. 예전 측정값은 4배속 실제 시간 기준
