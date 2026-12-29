@@ -292,7 +292,7 @@ const boost=x=>1+x/100;
 function strike(e,mult,{skill,proc,el=D.weapon,pet,ult:byUlt,pen=0,more=0,flat,nocrit}={}){
  if(e.hp<=0)return;
  const all=el==='chaos';if(all)el=pick(ELEMS,()=>1);
- const crit=!nocrit&&!(pet&&!PETCFG.crit)&&Math.random()*100<D.criticalChance?D.superRate&&Math.random()<D.superRate?2:1:0,big=e.boss,def=e.def*Math.max(0,1-(D.armorPenetration+pen)/100),dr=def/(def+D.attack);
+ const crit=!nocrit&&!(pet&&!PETCFG.crit)&&Math.random()*100<D.criticalChance?D.superRate&&Math.random()<D.superRate?2:1:0,big=e.boss,def=e.def*(trait(e,'armor')||1)*Math.max(0,1-(D.armorPenetration+pen)/100),dr=def/(def+D.attack);
  let d=D.attack*mult*elementMult(D,all||D.weapon==='chaos'?'chaos':el)*(crit?D.criticalDamage/100:1)*(crit===2?D.superMult:1)*boost(pet||flat?0:skill?D.skillDamage:D.basicDamage);
  d*=boost(big?D.bossDamage:e.kind==='elite'?D.eliteDamage:D.normalDamage)*(e.hp<e.max*.3?boost(D.executeDamage):1)*(1-dr)*(e.st.curse?1+STATUS.curse.v:1);
  d*=boost(D.perk.rage*(1-Math.max(0,hp)/D.maxHp))*(e.st.stun?boost(D.perk.stunDamage):1);

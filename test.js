@@ -132,6 +132,8 @@ function engine(){
    for(const a of ids){const v=avg(a),r=MON[a][4]==='rage';A(Math.abs(v-(r ? .9:1))<.05,'평균 피해 '+a+' '+v)}
    let e=foe(20);e.hp=59;foeTick(e,.1);foeTick(e,.1);A(foes.length===3&&foes.slice(1).every(f=>f.a===16&&f.kind==='normal'),'소환은 한 번');
    e=foe(17);e.hp=50;foeTick(e,1);A(Math.abs(e.hp-50.4)<1e-9,'재생');e=foe(8);foes.push({...e,hp:50});foeTick(e,3.1);A(foes[1].hp===52&&e.hp===100,'동료 회복');e=foe(18);e.hp=50;foeHit(e);A(e.hp===54,'흡혈');
+   const dmg=(i,on)=>{e=foe(i);if(!on)e.a=0;e.hp=e.max=1e9;e.def=D.attack;return strike(e,1,{proc:true,flat:true,nocrit:true})};D.armorPenetration=0;
+   for(const i of[7,26,27])A(Math.abs(dmg(i,1)/dmg(i,0)-2/(1+MON[i][5]))<1e-9,'갑옷 '+i);
    Math.random=()=>0;for(const a of[2,19,35]){hst={};foeHit(foe(a));A(hst[MON[a][5]],'상태이상 '+a)}Math.random=rnd;
    // 인형: 모든 원본 영웅과 화면의 몬스터가 칸에 그려진다. 장비 모습을 켜면 예전 그림
    for(const id in HERO_RIG){base();S.hero.on=id;S.hero.own[id]={lv:1,g:5,p:0,open:true};dress();foe(50);render();if(pg){const c=cells.get('hero');A(c&&c.c.length===3&&cells.size===2,'칸 '+id);const [x,y,w,h]=c.c[2],t=document.createElement('canvas');t.width=w;t.height=h;const q=t.getContext('2d');q.drawImage(PB,x,y,w,h,0,0,w,h);const d=q.getImageData(0,0,w,h).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>128;A(n>w*h*.04,'빈 칸 '+id)}}

@@ -25,7 +25,7 @@ function castUlt(){if(!ultReady())return false;const id=S.hero.on,old=S.ult;
 function startUlt(id,left){
  const u=ultInfo(id),T=u.t??1.4,again=left!=null;ult={id,u,t:left??T,T,amp:u.amp,q:[]};
  if(!again){const F=u.fx,see=()=>foes.filter(e=>e.x<view()+10);
-  if(u.clean)hst={};if(u.heal)heal(u.heal);note=u.n;noteT=1.6;shake=.6;for(const f of F)addVfx(f,see(),1.6);addVfx(['ult',F[0][1]],[],1);ultSound(id);voice('skill');
+  if(u.clean)hst={};if(u.heal)heal(u.heal);noteT=0;shake=.6;for(const f of F)addVfx(f,see(),1.6);addVfx(['ult',F[0][1]],[],1);ultSound(id);voice('skill');
   /* 타격은 짧은 간격으로 나눠 넣는다. 적 하나를 노리는 궁극기는 보스를 먼저, 쓰러지면 다음 적을 친다 */
   if(u.dmg)for(let i=0;i<u.hits;i++)ult.q.push({at:T-.3-i*.07,f:()=>{const l=see();if(!l.length)return;const a=u.all||u.last&&i===u.hits-1?l:[l.find(e=>e.boss)??l.reduce((a,b)=>b.x<a.x?b:a)];if(i&&i%3===0||a.length>1)addVfx(F[i%F.length],a,1.3);
    for(const e of a){strike(e,u.dmg,{ult:true,proc:true,el:ULT_EL[id]??D.weapon,pen:u.pen,flat:true,nocrit:!u.crit});if(u.st)inflict(e,u.st[0],u.st[1]);for(const d of[u.dot,u.dot2])if(d)inflict(e,d[0],d[2],d[1]/STATUS[d[0]].dps,true)}shake=.3}});
@@ -52,7 +52,7 @@ function drawCutin(){if(!ult)return;const e=ult.T-ult.t,T=1.1;if(e>T||calm&&e>.8
  g.save();g.beginPath();g.moveTo(-9,y+16);g.lineTo(V+9,y);g.lineTo(V+9,y+h*k);g.lineTo(-9,y+16+h*k);g.closePath();
  if(PASS==='normal'){g.globalCompositeOperation='destination-out';g.fill();return g.restore()}
  const q=g.createLinearGradient(0,0,V,0);q.addColorStop(0,'#12060c');q.addColorStop(.55,c);q.addColorStop(1,'#12060c');g.fillStyle=q;g.fill();g.save();g.clip();g.globalAlpha=.35;g.fillStyle='#fff';for(let i=0;i<9;i++)g.fillRect((hash(i,1)*V*1.4+clock*600*(1+hash(i,2)))%(V*1.4)-60,y+hash(i,3)*(h+16),70,1.6);g.globalAlpha=1;
- if(o)g.drawImage(o.i,mix(-140,14,ease(Math.min(1,e/.2)))+e*10,y-24,140,140);g.restore();g.lineWidth=2.5;g.strokeStyle='#ffe9a8';g.stroke();g.restore();text(ult.u.n,V*.68,y+h*.62,25,'#fff1dc')}
+ if(o)g.drawImage(o.i,mix(-140,-6,ease(Math.min(1,e/.2)))+e*10,y-24,140,140);g.restore();g.lineWidth=2.5;g.strokeStyle='#ffe9a8';g.stroke();g.restore();text(ult.u.n,V*.68,y+h*.62,25,'#fff1dc')}
 /* 영웅마다 높이와 음색이 다르다: 낮은 충격음, 올라가는 울림, 마무리 화음 */
 function ultSound(id){if(!S.sound||!ac||ac.state!=='running')return;const t=ac.currentTime,n=HERO_IDS.indexOf(id),f=110*2**(n%12/12),w=['sawtooth','square','triangle'][n%3];
  tone_(t,f*1.5,.3,.5,.13,'sawtooth');tone_(t+.05,f*2,4,.45,.05,w);for(const k of n%2?[4,5,6]:[4,4.76,6])tone_(t+.35,f*k,1,.8,.035,'triangle')}
