@@ -43,7 +43,7 @@ const GEAR={
 const BAG_UP={size:20,max:15,gold:5000,raise:1.5};
 
 /* 장비 등급 합성: 필요한 재료 수, 골드 비용, 성공률(0~1) */
-const FUSION={need:5,gold:0,success:1};
+const FUSION={autoFusionTrigger:'manualOnly',fusionRequiredCount:5,fusionGoldCost:0,fusionSuccessRate:1};
 
 /* 등급 확률표(%). 노멀, 매직, 레어, 유니크, 전설, 유물 순서이고 합계는 100이어야 한다 */
 const GRADES={mob:[60,25,10,4,.9,.1],elite:[45,30,15,7,2.7,.3],mid:[30,30,23,12,4.5,.5],boss:[15,25,30,20,9,1],summon:[45,30,15,7,2.7,.3]};
@@ -56,8 +56,9 @@ const KIND={normal:{n:'일반',drop:2,grade:'mob',hp:1,atk:1,gold:1,size:1,level
  world:{n:'월드 최종 보스',drop:100,grade:'boss',hp:40,atk:5,gold:40,size:1.12,level:3,stones:40,color:'#e8433f'}};
 const CHEST={chance:10,grade:'summon',stones:5};   // 스테이지를 깬 뒤 보물상자가 나올 확률(%)
 const DUNGEON={keys:3,minutes:30,at:3,hp:1,atk:1,count:3,grade:'mid',stones:40}; // 열쇠 최대 수, 충전 시간(분), 해금 스테이지, 몬스터 배율, 보상
-/* 골드 터치. maxGoldPerSecond는 일반 터치와 자동 클릭을 합친 상한이다 */
-const GOLD_TAP={goldPerTap:1,autoTapPerSecond:10,autoTapIntervalMs:100,maxGoldPerSecond:10,holdToAutoTap:true,onlineOnly:true,includeInOfflineReward:false,applyGoldBonusMultiplier:false};
+/* 골드 터치. 한 번에 baseTapGold x (1 + tapGoldGrowthPerStage)^최고 클리어 스테이지. maxTapsPerSecond는 일반 터치와 자동 클릭을 합친 횟수 상한이다.
+   실제 시간으로만 세고(배속 무관), 장비 골드 옵션과 오프라인 보상에는 넣지 않는다 */
+const GOLD_TAP={baseTapGold:1,tapGoldGrowthPerStage:.01,tapGoldGrowthMode:'compound',tapGoldStageReference:'highestClearedStage',autoTapPerSecond:10,autoTapIntervalMs:100,maxTapsPerSecond:10,holdToAutoTap:true,onlineOnly:true,includeInOfflineReward:false,affectedByGameSpeed:false};
 /* 오프라인 골드 = 온라인에서 실제로 측정한 몬스터 사냥 골드 속도 x efficiency. startRate: 측정 전 기본값(게임 시간 1초에 일반 몬스터 몇 마리 몫). 배속은 받을 때 한 번만 곱한다 */
 const OFFLINE={efficiency:.9,startRate:.5,grade:'summon',minutes:30,max:16};  // 이 시간마다 장비 1개
 /* 장비와 스킬 소환이 함께 쓰는 가격. step번 소환할 때마다 1회 가격이 raise만큼 오르고(장비와 스킬은 따로 센다),

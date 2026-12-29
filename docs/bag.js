@@ -79,7 +79,7 @@ function loadGear(s,d,ok){
  for(const k of['stone','exp'])if(ok(d[k]))s[k]=d[k];
  if(ok(d.level))s.level=Math.max(1,Math.min(1e4,Math.floor(d.level)));
  if(ok(d.keys))s.keys=Math.min(DUNGEON.keys,Math.floor(d.keys));if(ok(d.keyT))s.keyT=d.keyT;
- s.sound=d.sound!==false;s.music=d.music!==false;s.go=d.go!==false;s.retry=d.retry!==false;if(SPEEDS.includes(d.speed))s.speed=d.speed;if(Object.hasOwn(GOALS,d.goal??''))s.goal=d.goal;s.fuseEnh=d.fuseEnh===true;if([0,1,2,3,4].includes(d.fuseMax))s.fuseMax=d.fuseMax;if(Number.isInteger(d.bagUp))s.bagUp=Math.max(0,Math.min(BAG_UP.max,d.bagUp));for(const r of RARITIES)if(d.trash?.[r]===true)s.trash[r]=true;
+ s.sound=d.sound!==false;s.music=d.music!==false;s.go=d.go!==false;s.retry=d.retry!==false;if(SPEEDS.includes(d.speed))s.speed=d.speed;if(Object.hasOwn(GOALS,d.goal??''))s.goal=d.goal;if([0,1,2,3,4].includes(d.fuseTop))s.fuseTop=d.fuseTop;if(Number.isInteger(d.bagUp))s.bagUp=Math.max(0,Math.min(BAG_UP.max,d.bagUp));for(const r of RARITIES)if(d.trash?.[r]===true)s.trash[r]=true;
  for(const k in s.income)if(ok(d.income?.[k]))s.income[k]=d.income[k];if(ok(d.hunt))s.hunt=d.hunt;
  for(const k in s.paid)if(ok(d.paid?.[k]))s.paid[k]=Math.floor(d.paid[k]);
  for(const k of['summons','goldSpent','fusions'])if(ok(d.stats?.[k]))s.stats[k]=d.stats[k];

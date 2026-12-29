@@ -240,8 +240,9 @@ function ratesHTML(){const row=(n,a)=>`<tr><th>${n}</th>${a.map(x=>`<td>${x}</td
 /* ---------- 골드 터치 ---------- */
 let tapId=null,tapT=0,tapNext=0,tapLog=[],floats=0;
 /* t 시각의 지급. 최근 1초에 이미 상한만큼 줬으면 주지 않는다 */
-function tapPay(t){const m=GOLD_TAP.maxGoldPerSecond/GOLD_TAP.goldPerTap;if(tapLog.length>=m&&t-tapLog[tapLog.length-m]<999.5)return false;
- tapLog.push(t);if(tapLog.length>m)tapLog.shift();earn('tap',GOLD_TAP.goldPerTap*(GOLD_TAP.applyGoldBonusMultiplier?1+D.goldGain/100:1));tapShow();return true}
+const tapGold=(best=S.best)=>Math.floor(GOLD_TAP.baseTapGold*(1+GOLD_TAP.tapGoldGrowthPerStage)**best);
+function tapPay(t){const m=GOLD_TAP.maxTapsPerSecond;if(tapLog.length>=m&&t-tapLog[tapLog.length-m]<999.5)return false;
+ tapLog.push(t);if(tapLog.length>m)tapLog.shift();const g=tapGold();earn('tap',g);tapShow(g);return true}
 function tapStop(){if(tapId===null)return;tapId=null;clearInterval(tapT);$('tap').classList.remove('on');save();ui()}
 const tapBlocked=()=>GOLD_TAP.onlineOnly&&document.hidden||!!document.querySelector('dialog[open]');
 function tapStart(e){
@@ -250,8 +251,10 @@ function tapStart(e){
  const now=performance.now();tapPay(now);tapNext=now+GOLD_TAP.autoTapIntervalMs;$('tap').classList.add('on');
  if(GOLD_TAP.holdToAutoTap)tapT=setInterval(()=>{if(tapBlocked())return tapStop();const n=performance.now();if(n-tapNext>1000)tapNext=n;while(n>=tapNext){tapPay(tapNext);tapNext+=GOLD_TAP.autoTapIntervalMs}},GOLD_TAP.autoTapIntervalMs/4);
 }
-function tapShow(){put($('tapsum'),'누적 '+Math.floor(S.income.tap).toLocaleString()+' G');put($('gold'),fmt(Math.floor(S.gold))+' 골드');
- if(calm||floats>7)return;for(const c of floats%2?['co']:['co','fl']){const f=document.createElement('i');f.className=c;if(c==='fl')f.textContent='+'+GOLD_TAP.goldPerTap;f.style.cssText=`left:${8+Math.random()*26}%;--x:${Math.random()*60-30}px`;floats++;f.onanimationend=()=>{f.remove();floats--};$('tap').append(f)}}
+function tapInfo(){const g=tapGold();put($('tapnow'),`터치 +${fmt(g)} · 홀드 +${fmt(g*GOLD_TAP.maxTapsPerSecond)}/초`);put($('tapsum'),`누적 ${fmt(Math.floor(S.income.tap))} G`);
+ put($('tapbest'),S.best?`최고 ${stageInfo(S.best).ch}장 ${stageNo(S.best)}`:'최고 클리어 없음');put($('tapnext'),S.best<STAGES?`다음 클리어 후 +${fmt(tapGold(S.best+1))}`:'최고 단계')}
+function tapShow(g){tapInfo();put($('gold'),fmt(Math.floor(S.gold))+' 골드');
+ if(calm||floats>7)return;for(const c of floats%2?['co']:['co','fl']){const f=document.createElement('i');f.className=c;if(c==='fl')f.textContent='+'+fmt(g);f.style.cssText=`left:${8+Math.random()*26}%;--x:${Math.random()*60-30}px`;floats++;f.onanimationend=()=>{f.remove();floats--};$('tap').append(f)}}
 function tapInit(){const b=$('tap');b.onpointerdown=tapStart;
  for(const k of['pointerup','pointercancel','pointerleave','lostpointercapture'])b.addEventListener(k,e=>{if(e.pointerId===tapId)tapStop()});
  b.onpointermove=e=>{if(e.pointerId!==tapId)return;const r=b.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)tapStop()};

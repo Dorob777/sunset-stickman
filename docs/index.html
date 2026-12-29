@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 #skills .none span{font-size:17px;color:#c9a9c4}#auto[aria-pressed=true]{background:var(--cream)!important;color:var(--ink)!important}
 .aw1{box-shadow:0 0 7px var(--c)}.aw2{box-shadow:0 0 12px var(--c)}.aw3{box-shadow:0 0 14px #fff,0 0 20px var(--c)}
 #tap{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:4px 12px;margin-bottom:10px;text-align:left;background:linear-gradient(#ffdf7a,#f0a21c);color:var(--ink);border:2.5px solid #7a4a08;touch-action:none;transition:transform .08s}
-#tap svg{width:38px;flex:none}#tap span{flex:1}#tap b{display:block;font-size:17px;line-height:1}#tap small{font-size:10px;font-weight:700}#tapsum{text-align:right}
+#tap svg{width:38px;flex:none}#tap span{flex:1}#tap b{display:block;font-size:17px;line-height:1}#tap small{font-size:10px;font-weight:700}#tap span small{display:block;line-height:1.35}#tap span:last-of-type{flex:none;text-align:right}
 #tap.on{transform:scale(.97);box-shadow:0 0 18px #ffd75a,0 0 5px #fff;filter:brightness(1.08)}#tap i{position:absolute;top:8px;pointer-events:none;font-style:normal}
 .co{width:14px;height:14px;border-radius:50%;background:#ffe27a;border:2.5px solid #a5660a;animation:co .5s ease-out forwards}.fl{font:400 17px 'Black Han Sans',sans-serif;color:#fff;-webkit-text-stroke:4px #2a1230;paint-order:stroke;animation:fl .6s ease-out forwards}
 @keyframes co{to{transform:translate(var(--x),-52px);opacity:0}}@keyframes fl{to{transform:translateY(-44px);opacity:0}}
@@ -114,7 +114,7 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <div id="top"><h1 id="stage"><small id="wn"></small><span id="sn"></span></h1><div id="res"><b id="gold">0</b><br><span id="sub"></span></div></div>
 <div id="ctl"></div>
 <div id="menu"><button id="dunbtn">던전</button><button id="sumbtnopen">소환</button><button id="skillbtn">스킬<b id="skn"></b></button><button id="bagbtn">아이템<b id="newn"></b></button></div></div>
-<div id="panel"><div id="skills"></div><button id="tap"><svg viewBox="0 0 48 40" aria-hidden="true"><g stroke="#2a1230" stroke-width="2.5" fill="#ffc21e"><ellipse cx="15" cy="32" rx="12" ry="5.5"/><ellipse cx="15" cy="26" rx="12" ry="5.5"/><circle cx="31" cy="19" r="15"/><circle cx="31" cy="19" r="10" fill="#ffe27a"/></g><path d="M35 14.5a6.5 6.5 0 1 0 1 6h-5" fill="none" stroke="#a5660a" stroke-width="3"/></svg><span><b>GOLD TAP</b><small>터치 +1 · 길게 누르면 초당 +10</small></span><small id="tapsum">누적 0 G</small></button><div id="ups"></div></div>
+<div id="panel"><div id="skills"></div><button id="tap"><svg viewBox="0 0 48 40" aria-hidden="true"><g stroke="#2a1230" stroke-width="2.5" fill="#ffc21e"><ellipse cx="15" cy="32" rx="12" ry="5.5"/><ellipse cx="15" cy="26" rx="12" ry="5.5"/><circle cx="31" cy="19" r="15"/><circle cx="31" cy="19" r="10" fill="#ffe27a"/></g><path d="M35 14.5a6.5 6.5 0 1 0 1 6h-5" fill="none" stroke="#a5660a" stroke-width="3"/></svg><span><b>GOLD TAP</b><small id="tapnow"></small><small id="tapbest"></small></span><span><small id="tapsum"></small><small id="tapnext"></small></span></button><div id="ups"></div></div>
 <dialog id="off"><p id="offt"></p><div class="big" id="offg"></div><p id="offi"></p><br><form method="dialog"><button id="offok">계속 싸우기</button></form></dialog>
 <dialog id="bag" class="sheet" aria-labelledby="bagt"><header><h2 id="bagt">아이템</h2><button data-close class="alt">닫기</button></header>
 <div id="worn"></div><div class="act"><select id="goal" aria-label="자동 장착 기준"></select><button id="best">자동 장착</button><button id="fusebtn" class="alt">장비 합성</button></div><div class="act"><button id="boxbtn" hidden></button><button id="growbtn" class="alt"></button></div>
@@ -130,8 +130,8 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <div id="fumats"></div><p id="fuinfo"></p><div class="act"><button id="fuauto" class="alt">재료 자동 선택</button><button id="fugo">합성</button></div>
 <h3 id="fucount"></h3><div id="fulist"></div>
 <h3>일괄 합성</h3><p><small id="fubatcht"></small></p><div class="act"><button id="fubatch"></button></div>
-<h3>전체 자동 합성</h3><p><small id="fuallt"></small></p><div class="act"><select id="fumax" aria-label="재료로 쓸 최고 등급"></select><button id="fuall"></button></div>
-<label><input type="checkbox" id="fuenh">자동 재료에 강화한 장비도 쓰기</label></div></dialog>
+<h3>자동 합성</h3><p><small id="fuallt"></small></p><div class="act"><select id="fumax" aria-label="재료로 쓸 최고 등급"></select><button id="fuall"></button></div>
+<p><small>버튼을 누를 때만 한 번 합성해요. 나중에 얻은 장비는 저절로 합성되지 않아요. 강화한 장비는 쓰지 않아요.</small></p></div></dialog>
 <dialog id="summon" class="sheet" aria-labelledby="sumt"><header><h2 id="sumt">장비 소환</h2><b id="sumg"></b><button data-close class="alt">닫기</button></header>
 <div class="act"><button id="tab-gear" class="alt">장비</button><button id="tab-skill" class="alt">스킬</button></div>
 <canvas id="sumcv" aria-hidden="true"></canvas><div id="sumr" hidden></div><button id="skip" class="alt" hidden>연출 건너뛰기</button><div class="act"><button id="sumagain" class="alt" hidden></button></div>
@@ -182,7 +182,7 @@ function fmt(n){
  const i=Math.floor(Math.log10(n)/3+1e-9),x=n/1e3**i,d=x<10?100:x<100?10:1;
  return i<UNITS.length?Math.floor(x*d+1e-6)/d+UNITS[i]:n.toExponential(2);
 }
-const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,goal:'power',fuseMax:2,fuseEnh:false,bagUp:0,auto:true,sound:true,music:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),paid:{gear:0,skill:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
+const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,goal:'power',fuseTop:4,bagUp:0,auto:true,sound:true,music:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),paid:{gear:0,skill:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
 function load(){
  const s=fresh();
  try{
@@ -550,7 +550,7 @@ for(const u of UPS){const b=$('u-'+u.k);
 for(const e of['pointerup','pointercancel','blur'])addEventListener(e,stop);
 function put(e,s){if(e.textContent!==s)e.textContent=s}
 function ui(){
- stageHud();put($('gold'),fmt(Math.floor(S.gold))+' 골드');
+ stageHud();tapInfo();put($('gold'),fmt(Math.floor(S.gold))+' 골드');
  put($('sub'),`Lv.${S.level} · 강화석 ${fmt(Math.floor(S.stone))}`);put($('dunbtn'),frontier()<DUNGEON.at?'던전':`던전 ${S.keys}/${DUNGEON.keys}`);chargeKeys();
  hotbar();
  put($('skn'),Object.keys(S.skill.own).some(id=>canMerge(id))?'▲':'');

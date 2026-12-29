@@ -16,7 +16,7 @@ function pickStage(g){if(!(g>=1&&g<=frontier())||dungeon||down>0)return false;
  if(g<=S.best)S.go=false;S.wall=null;moveTo(g);save();return true}
 function clearStage(){
  const g=S.stage,q=stageInfo(g),first=g>S.best;hp=D.maxHp;
- if(first){const t=q.boss??'normal',r=FIRST[t],n=r.gold*reward();S.best=g;earn('clear',n);S.stone+=r.stones;S.keys=Math.min(DUNGEON.keys,S.keys+(r.keys??0));
+ if(first){const t=q.boss??'normal',r=FIRST[t],n=r.gold*reward();S.best=g;tapInfo();earn('clear',n);S.stone+=r.stones;S.keys=Math.min(DUNGEON.keys,S.keys+(r.keys??0));
   for(let i=0;i<(r.items??0);i++)reward1('firstClear',r.grade,HX+70+i*34,60);
   if(t==='boss'||t==='world')toast(`${t==='world'?q.world.n+' 정복!':'보스 첫 클리어!'} 골드 +${fmt(n)}, 강화석 +${r.stones}, 장비 ${r.items}개`,t==='world'?5:null)}
  if(Math.random()*100<CHEST.chance){S.stone+=CHEST.stones;reward1('treasureChest',CHEST.grade,HX+90,20)}
