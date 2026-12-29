@@ -92,7 +92,7 @@ function loadGear(s,d,ok){
  const p=s.items.find(i=>i.instanceId===d.pend?.id),o=p&&okItem({...p,randomOptions:Array.isArray(d.pend.options)?d.pend.options:[]});
  if(o&&o.randomOptions.length===p.randomOptions.length)s.pend={id:p.instanceId,options:o.randomOptions};
  if(d.v===s.v){const at=x=>Number.isInteger(x)&&x>=1;s.best=ok(d.best)?Math.min(STAGES,Math.floor(d.best)):0;s.stage=Math.min(s.stage,s.best+1,STAGES);s.safe=at(d.safe)?Math.min(d.safe,Math.max(1,s.best)):1;
-  if(at(d.wall?.at)&&d.wall.at===s.best+1&&ok(d.wall.n)&&d.wall.at<=STAGES)s.wall={at:d.wall.at,n:Math.floor(d.wall.n)};if(d.bal!==s.bal)s.hunt/=stageTune(s.safe)[0];return} // 난이도 보정 전에 잰 사냥 속도는 늘어난 체력만큼 늦춘다
+  if(at(d.wall?.at)&&d.wall.at===s.best+1&&ok(d.wall.n)&&d.wall.at<=STAGES)s.wall={at:d.wall.at,n:Math.floor(d.wall.n)};if(d.bal!==s.bal)s.hunt/=Math.sqrt(stageTune(s.safe)[0]);return} // 난이도가 바뀌기 전에 잰 사냥 속도는 어림으로 늦춘다. 접속하면 30초마다 다시 잰다
  if(!(d.gear||d.bag||d.lv||d.items))return; // 아래는 2,000 스테이지 이전 저장 데이터만
  s.stage=Math.min(STAGES,s.stage);s.best=s.stage-1;s.safe=Math.max(1,s.best);while(s.safe>1&&stageInfo(s.safe).boss)s.safe--;
  oldRate=4*1.25**(s.stage-1)*(ok(d.hunt)?d.hunt:2);s.hunt/=ok(d.hunt)?4:1; // 자리를 비운 마지막 보상은 예전 기준으로 준다. 예전 측정값은 4배속 실제 시간 기준
