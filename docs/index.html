@@ -413,7 +413,7 @@ function sprite(name,k,flash){
  put(flash?s.w:MOB[name]?monsterSheet():s.c);
 }
 const HEROK=.292, SMALL=HEROK*1.87; // 작은 동작 그림은 머리 크기가 같아지게 키운다
-const heroTop=()=>{const L=lookOf(HERO[S.hero.on]);return 90*L.size[1]+16+(L.halo||L.horn||['top','mohawk','helm','crown','flame'].includes(L.front)?20:0)};
+const heroTop=()=>{const L=lookOf(HERO[S.hero.on]);return 90*sizeOf(HERO[S.hero.on])[1]+16+(L.halo||L.horn||['top','mohawk','helm','crown','flame'].includes(L.front)?20:0)};
 function hero(){
  const {race,sex}=HERO[S.hero.on],[tempo,lift]=GAIT[race],fem=sex==='F',spin=fx?.k==='spin',b=Math.sin(clock*3*tempo),q=1.8-down;
  // 쓰러짐: 남성은 뒤로 넘어가고 여성은 앞으로 무너진다. 언데드는 흩어진다
@@ -448,7 +448,7 @@ function actors(){
   if(PASS==='albedo'||PASS==='bake')drawFoeMarks(e);
  }
  drawAllies(true);shadow(HX,26);
- g.save();g.translate(HX,0);const [sx,sy]=LOOK[HERO[S.hero.on].race].size;g.scale(sx,sy);hero();g.restore();
+ g.save();g.translate(HX,0);const [sx,sy]=sizeOf(HERO[S.hero.on]);g.scale(sx,sy);hero();g.restore();
  drawAllies(false);
  if(PASS!=='ao')for(const o of shots){if(PASS==='normal'){g.clearRect(o.x-9,-51,18,18);continue}
   g.fillStyle='#8b3df0';g.beginPath();g.arc(o.x,-42,8,0,7);g.fill();g.fillStyle='#f3e2ff';g.beginPath();g.arc(o.x,-42,4,0,7);g.fill()}

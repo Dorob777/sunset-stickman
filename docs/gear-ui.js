@@ -103,7 +103,7 @@ function makePose(H,name,worn_,maps=['c','n','o']){
    x.restore()};
   /* 영웅마다 다른 부분. 재질 맵에는 같은 모양을 단색으로 넣는다 */
   const art=(x,flat,[px,py,z,a],unit,f)=>{const t=mk();t.save();t.translate(px,py);t.rotate(a);t.scale(z/unit,z/unit);f(t);t.restore();x.drawImage(flat?silhouette(t.canvas,flat):t.canvas,-PAD,-PAD)};
-  const at=q.helmet,face=[at[0]+2*at[2]/172,at[1]+8*at[2]/172,at[2],at[3]];
+  const at=q.helmet,fem=H.sex==='F',face=[at[0]+2*at[2]/172,at[1]+(fem?14:8)*at[2]/172,at[2]*(fem?.88:1),at[3]]; // 여성은 머리를 줄여 성인 비율로
   const out={};
   for(const m of maps){const x=mk(),base=mk(),flat=m==='n'?FLAT:m==='o'?'#fff':0;
    if(L&&m==='c')base.drawImage(bodyOf(H,name),0,0);else base.drawImage(SHEET[m],ax,ay,w,h,0,0,w,h);base.globalCompositeOperation='destination-out';for(const k of L?[...on,'helmet']:on)if(q.cut[k])poly(base,q.cut[k]);

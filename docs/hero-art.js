@@ -28,6 +28,7 @@ const HAIR={
  top:'M-16,-46 C-30,-60 -26,-76 -34,-92 C-10,-98 22,-92 20,-70 C20,-60 16,-52 16,-46Z',
  flame:'M-52,8 C-74,-20 -66,-46 -80,-66 C-60,-66 -52,-56 -48,-48 C-50,-70 -36,-88 -28,-104 C-22,-88 -10,-78 -6,-64 C0,-78 14,-88 20,-98 C22,-80 34,-70 34,-54 C42,-58 48,-64 52,-70 C54,-48 60,-32 56,-10 C40,-30 20,-34 -4,-30 C-26,-26 -38,-8 -42,14Z'};
 const mixc=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+const sizeOf=h=>{const [x,y]=LOOK[h.race].size;return h.sex==='F'?[x*.96,y*1.07]:[x,y]}; // 여성은 조금 더 날씬하고 크다
 const INK='#0d0a0e';
 /* 외곽선, 밝은 색, 아래쪽 그늘을 한 번에 칠한다 */
 function blob(x,d,c,{lw=6,sh=.22,dx=-7,dy=-8}={}){const p=new Path2D(d);x.lineJoin='round';x.lineCap='round';x.fillStyle=mixc(c,'#1a0c1c',sh);x.fill(p);x.save();x.clip(p);x.translate(dx,dy);x.fillStyle=c;x.fill(p);x.restore();x.strokeStyle=INK;x.lineWidth=lw;x.stroke(p)}
@@ -42,7 +43,7 @@ function bodyBack(x,L){
  if(L.tail==='demon'){line2(x,'M-10,30 C-60,70 -110,50 -120,0',INK,17);line2(x,'M-10,30 C-60,70 -110,50 -120,0',L.skin,7);blob(x,'M-120,8 L-142,-6 L-118,-38 L-98,-4Z',L.skin,{lw:5})}}
 /* 몸 앞: 여성 영웅의 전투 치마, 높은 깃 */
 function bodyFront(x,L,h){
- if(h.sex==='F'&&h.race!=='human'||h.sex==='F'){blob(x,'M-30,26 L-46,66 L-26,60 L-14,74 L0,62 L16,72 L26,58 L42,60 L24,26Z',L.cape,{lw:5});line2(x,'M-31,27 L25,27',INK,11);line2(x,'M-30,27 L24,27','#f0b83a',5)}
+ if(h.sex==='F'){blob(x,'M-31,-20 C-34,-4 -23,8 -21,25 L16,25 C20,8 32,-4 29,-22 C16,-13 -16,-13 -31,-20Z',mixc(L.armor,'#8c8c98',.45),{lw:5});line2(x,'M-24,-8 C-14,0 12,0 23,-10 M-1,-2 L-2,22','#f0b83a',3.5);blob(x,'M-30,26 L-46,66 L-26,60 L-14,74 L0,62 L16,72 L26,58 L42,60 L24,26Z',L.cape,{lw:5});line2(x,'M-31,27 L25,27',INK,11);line2(x,'M-30,27 L24,27','#f0b83a',5)}
  if(L.collar)blob(x,'M-46,-52 C-70,-76 -70,-96 -64,-108 C-40,-96 -20,-66 -6,-46 C10,-60 30,-70 48,-92 C52,-70 44,-50 24,-38Z',L.cape,{lw:5})}
 function headBack(x,L){
  if(L.halo){line2(x,'M-46,-86 C-46,-104 50,-104 50,-86 C50,-70 -46,-70 -46,-86Z',INK,13);line2(x,'M-46,-86 C-46,-104 50,-104 50,-86 C50,-70 -46,-70 -46,-86Z','#ffe05a',7)}
@@ -85,11 +86,11 @@ function head(x,L,h){
  if(L.leaf)for(const [a,b] of[[-44,-34],[-34,-48]])blob(x,`M${a},${b} c-22,-2 -30,-14 -34,-26 c18,0 30,8 34,26Z`,'#5ac04a',{lw:4})}
 /* 원래 그림의 픽셀 색만 바꾼다: 빨강 -> 망토, 회색 -> 갑옷, 어두운 회색 -> 옷이나 피부 */
 const BODY={};
-function bodyOf(h,name){const L=lookOf(h),key=h.race+name;return BODY[key]??=(()=>{const [ax,ay,w,ht]=ATLAS[name],c=document.createElement('canvas');c.width=w;c.height=ht;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(SHEET.c,ax,ay,w,ht,0,0,w,ht);
- const d=x.getImageData(0,0,w,ht),p=d.data,rgb=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)/255),A=rgb(L.armor),C=rgb(L.cape),B=rgb(L.limb?L.skin:L.suit);
- for(let i=0;i<p.length;i+=4){if(!p[i+3])continue;const r=p[i],g=p[i+1],b=p[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);let q=null;
+function bodyOf(h,name){const L=lookOf(h),key=h.id+name,[px,py,z,a]=WEAR[name].armor,cos=Math.cos(a),sin=Math.sin(a);return BODY[key]??=(()=>{const [ax,ay,w,ht]=ATLAS[name],c=document.createElement('canvas');c.width=w;c.height=ht;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(SHEET.c,ax,ay,w,ht,0,0,w,ht);
+ const d=x.getImageData(0,0,w,ht),p=d.data,rgb=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)/255),A=rgb(L.armor),C=rgb(L.cape),B=rgb(L.limb?L.skin:L.suit),K=rgb(L.skin);
+ for(let i=0;i<p.length;i+=4){if(!p[i+3])continue;const X=i/4%w-px,Y=Math.floor(i/4/w)-py,arm=h.sex==='F'&&Y*cos-X*sin<z*.24&&!(name==='idle'&&(X<-30||X>85)||name==='block'&&X>12),E=arm?K:B,r=p[i],g=p[i+1],b=p[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);let q=null;
   if(r>60&&r>g*1.9&&r>b*1.7){const k=r*1.12;q=[C[0]*k+(g+b)*.12,C[1]*k+(g+b)*.12,C[2]*k+(g+b)*.12]}
-  else if(mx-mn<40){const l=(r+g+b)/3,t=Math.max(0,Math.min(1,(l-78)/26)),k=Math.max(0,Math.min(1,(l-20)/24)),s=(L.limb?.35+l/95:.55+l/80)*255;q=[0,1,2].map(j=>(l*A[j])*t+(1-t)*(l*(1-k)+k*Math.min(255,B[j]*s)))}
+  else if(mx-mn<40){const l=(r+g+b)/3,t=Math.max(0,Math.min(1,(l-78)/26)),k=Math.max(0,Math.min(1,(l-20)/24)),s=(L.limb||arm?.35+l/95:.55+l/80)*255;q=[0,1,2].map(j=>(l*A[j])*t+(1-t)*(l*(1-k)+k*Math.min(255,E[j]*s)))}
   if(q)for(let j=0;j<3;j++)p[i+j]=Math.min(255,q[j])}
  x.putImageData(d,0,0);return c})()}
 /* 방패가 얼굴이나 치마보다 앞에 있는 자세 */

@@ -75,7 +75,7 @@ const EFF={extra:v=>Object.entries(v).map(([k,x])=>`기본 공격에 공격력 $
 const manaUp=v=>`마나 실드 용량 +${pc(v.cap)}p${v.take?`, 흡수 +${pc(v.take)}p`:''}, 초당 회복 +${pc(v.regen)}p`;
 function passText(e,up){return[...Object.entries(e.stat??{}).map(([k,v])=>v<0?`받는 회복량 ${v}%`:statText(k,v)),...Object.entries(e.perk??{}).map(([k,v])=>up&&k==='mana'?manaUp(v):up&&k==='rage'?`광폭화 최대치 +${v}%p`:EFF[k](v)),...(e.fx?[fxText(e.fx)]:[]),
  ...(e.mod?[[e.mod.revive&&`부활 체력 +${e.mod.revive}%p`,e.mod.cd&&`부활 재사용 ${e.mod.cd}초`,e.mod.buff&&`부활 뒤 ${e.mod.t}초 동안 ${Object.entries(e.mod.buff).map(([k,v])=>statText(k,v)).join(', ')}`].filter(Boolean).join(', ')]:[])].join(' · ')}
-function heroBody(){const c=$('hbody'),x=c.getContext('2d'),h=HERO[curHero],by=curHero===S.hero.on?Object.fromEntries(worn().map(i=>[T(i).slot,i])):{},P=makePose(h,'idle',by,['c'])?.c,[ax,ay,w,ht]=ATLAS.idle,[sx,sy]=LOOK[h.race].size;
+function heroBody(){const c=$('hbody'),x=c.getContext('2d'),h=HERO[curHero],by=curHero===S.hero.on?Object.fromEntries(worn().map(i=>[T(i).slot,i])):{},P=makePose(h,'idle',by,['c'])?.c,[ax,ay,w,ht]=ATLAS.idle,[sx,sy]=sizeOf(h);
  c.width=560;c.height=430;x.translate(230,414);x.scale(sx*.95,sy*.95);P?x.drawImage(P,-w*.45-PAD,-ht-PAD):x.drawImage(SHEET.c,ax,ay,w,ht,-w*.45,-ht,w,ht)}
 function heroDetail(){
  const id=curHero,h=HERO[id],q=HERO_RACE[h.race],o=heroOf(id),on=S.hero.on===id,st=heroStats(id),nx=o.lv<HERO_CFG.max,next=nx&&heroStats(id,{...o,lv:o.lv+1}),need=heroNeed(o.lv),tn=HERO_CFG.trans[o.g];
