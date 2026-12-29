@@ -8,8 +8,8 @@ const shots=process.argv[2],near=(a,b,t,m)=>assert(Math.abs(a-b)<=t,`${m}: ${a} 
 
 /* 브라우저 없이 확인하는 계산 엔진 */
 function engine(){
- const src=['items.js','gear-data.js','gear.js','skill-data.js'].map(f=>fs.readFileSync(D+f,'utf8')).join('\n');
- const G=new Function('fmt','MOB',src+';return{SLOTS,RARITIES,RARITY,TEMPLATE,BY,GRADES,KIND,SUMMON,SUMMON_COST,ITEMS,OPTION,POOL,GEAR,GOLD_TAP,SKILL,SKILLCFG,T,range,rollRarity,makeItem,refine,quality,enhanceMult,baseValue,calc,totalCut,okItem,fromOld}')(String,{});
+ const src=['stage-data.js','stage.js','items.js','gear-data.js','gear.js','skill-data.js'].map(f=>fs.readFileSync(D+f,'utf8')).join('\n');
+ const G=new Function('fmt','MOB',src+';return{WORLDS,PLAN,GROW,BASE,HARD,SPEEDS,stageId,stageInfo,stageName,SLOTS,RARITIES,RARITY,TEMPLATE,BY,GRADES,KIND,SUMMON,SUMMON_COST,ITEMS,OPTION,POOL,GEAR,GOLD_TAP,SKILL,SKILLCFG,T,range,rollRarity,makeItem,refine,quality,enhanceMult,baseValue,calc,totalCut,okItem,fromOld}')(String,{});
  assert.equal(Object.keys(G.TEMPLATE).length,210);
  for(const s in G.SLOTS)for(let r=0;r<6;r++)assert.equal(G.BY[s][r].length,5);
  assert.equal(new Set(Object.values(G.TEMPLATE).map(t=>t.n)).size,210);for(const k of['id','name'])assert.equal(new Set(Object.values(G.TEMPLATE).flatMap(t=>t.fx?[t.fx[k]]:[])).size,105);assert(Object.values(G.TEMPLATE).every(t=>!t.fx||isNaN(t.fx.name)));
@@ -37,8 +37,14 @@ function engine(){
  assert.deepEqual([d.criticalChance,d.dodgeChance,d.blockChance,d.cooldownReduction,d.lifeSteal,d.attackSpeed],[100,60,75,60,20,6]);assert.equal(G.totalCut([.9,.9]),.8);
  const w=G.makeItem({slot:'weapon',rarity:0,level:1});near(G.calc(hero,[{...w}],[{attackPercent:50}]).attack,(100+100)*1.5,1e-9,'최종 공격력 공식');
  // 가격: 10회가 정확히 20% 싸다
- assert.deepEqual([0,9,10,20,100].map(c=>G.SUMMON_COST(1,c)),[100,100,105,110,163]);for(let c=0;c<5000;c+=7){near(G.SUMMON_COST(10,c)/(G.SUMMON_COST(1,c)*8),1,1e-9,'10회 할인');assert(G.SUMMON_COST(1,c+10)>G.SUMMON_COST(1,c))}
- assert.deepEqual(Object.values(G.KIND).map(k=>k.drop),[2,5,15,50,100]);
+ assert.deepEqual([0,9,10,20,100].map(c=>G.SUMMON_COST(1,c)),[100,100,103,106,134]);for(let c=0;c<5000;c+=7){near(G.SUMMON_COST(10,c)/(G.SUMMON_COST(1,c)*8),1,1e-9,'10회 할인');assert(G.SUMMON_COST(1,c+10)>G.SUMMON_COST(1,c))}
+ assert.deepEqual(Object.values(G.KIND).map(k=>k.drop),[2,5,15,50,100,100]);
+ // 스테이지 2,000개: 번호, 이름, 보스 수, 데이터
+ const c={},name=new Set;let id=0;for(let a=1;a<21;a++)for(let m=1;m<11;m++)for(let q=1;q<11;q++){const x=G.stageInfo(++id);assert.equal(G.stageId(a,m,q),id);assert.deepEqual([x.ch,x.mid,x.sub],[a,m,q]);name.add(G.stageName(id));const k=x.boss??'normal';c[k]=(c[k]||0)+1}
+ assert.deepEqual([id,name.size,c.mid,c.boss,c.world],[2000,2000,200,180,20]);assert.deepEqual([1,10,11,100,101,2000].map(G.stageName),['Chapter 01 / Stage 1-1','Chapter 01 / Stage 1-10','Chapter 01 / Stage 2-1','Chapter 01 / Stage 10-10','Chapter 02 / Stage 1-1','Chapter 20 / Stage 10-10']);
+ assert.deepEqual(G.PLAN.map(x=>x.count),[20,25,30,35,undefined,40,45,50,60,undefined]);for(const x of G.PLAN)if(x.mix)near(Object.values(x.mix).reduce((a,b)=>a+b),1,1e-9,'비율');
+ assert.deepEqual([G.GROW,G.SPEEDS],[{hp:1.012,atk:1.009,def:1.006,gold:1.008,exp:1.007},[1,2,4]]);assert.deepEqual(Object.values(G.KIND).map(k=>[k.hp,k.atk]),[[1,1],[2,1.3],[4,1.8],[10,2.5],[20,3.5],[40,5]]);
+ for(const k of['n','final'])assert.equal(new Set(G.WORLDS.map(w=>k==='n'?w.n:w.final[1])).size,20);assert.equal(new Set(G.WORLDS.map(w=>w.sky.join())).size,20);assert.equal(new Set(G.WORLDS.map(w=>w.tune.slice(0,1)+w.tune.slice(2))).size,20);for(const k of['hp','atk'])assert.equal(G.HARD[k].length,20);
  // 스킬 30종
  const S=Object.values(G.SKILL);assert.equal(S.length,30);for(let r=0;r<6;r++)assert.equal(S.filter(q=>q.r===r).length,5);assert.equal(new Set(S.map(q=>q.n)).size,30);
 }
@@ -58,13 +64,13 @@ function engine(){
   const p=await open(PHONE);await p.waitForTimeout(500);
   const r=await p.evaluate(()=>{
    window.requestAnimationFrame=()=>0;const o={},A=(c,m)=>{if(!c)throw new Error('실패: '+m)};
-   const reset=()=>{S=fresh();buffs=[];allies=[];cds={};fxcd={};hst={};D=null;recalc();giveGifts();recalc();hp=D.maxHp;wave=1;foes=[];down=0;run=1;inv=nul=barrier=0;summonBusy=false};
+   const reset=()=>{S=fresh();buffs=[];allies=[];cds={};fxcd={};hst={};D=null;recalc();giveGifts();recalc();hp=D.maxHp;moveTo(1);dungeon=false;down=0;inv=nul=barrier=0;summonBusy=false};
    reset();S.gold=9;A(!buy(UPS[0]),'골드 부족 강화');S.gold=10;A(buy(UPS[0])&&S.gold===0,'강화');S.gold=1e9;A(!buy(UPS[3]),'잠긴 강화');
    A(offlineGold(1e9)===offlineGold(8*3600)&&offlineGold(-5)===0,'오프라인 상한');
    // 장비 소환: 골드 부족, 공간 부족, 중복 클릭, 저장 실패, 복구
    reset();S.gold=99;A(summon(1).error&&S.gold===99&&!S.items.length,'소환 골드 부족');
    S.gold=1000;A(summon(10).items.length===10&&S.gold===200&&S.items.length===10,'10회 소환 차감');A(summon(1).error&&S.gold===200,'중복 클릭 차단');summonBusy=false;
-   A(summon(1).items.length===1&&S.gold===95&&S.paid.gear===11&&S.paid.skill===0,'1회 소환 차감, 오른 가격');summonBusy=false;A(S.stats.summons===11&&S.stats.goldSpent===905,'소환 통계');
+   A(summon(1).items.length===1&&S.gold===97&&S.paid.gear===11&&S.paid.skill===0,'1회 소환 차감, 오른 가격');summonBusy=false;A(S.stats.summons===11&&S.stats.goldSpent===903,'소환 통계');
    A(new Set(S.items.map(i=>i.instanceId)).size===11&&S.items.every(i=>i.acquisitionSource==='goldSummon'&&i.summonBatchId&&i.acquiredAt),'획득 기록');
    S.gold=1e6;while(room()>5)S.items.push(makeItem({grade:'mob',level:1}));A(summon(10).error&&S.gold===1e6,'가방 부족이면 차감 없음');
    while(room()>0)S.items.push(makeItem({grade:'mob',level:1}));A(grant(makeItem({grade:'boss',level:1}))==='box'&&S.box.length===1,'임시 보관함');
@@ -84,17 +90,37 @@ function engine(){
    for(const id of SKILL_IDS)for(let l=2;l<=100;l++){const a=skillInfo(id,l-1),b=skillInfo(id,l);for(const k of['dmg','heal','barrier','n','range','t'])A(b[k]>=a[k],`${id} ${l} ${k}`);A(b.cd<=a.cd,'쿨타임')}
    S.gold=800;A(summonSkill(10).items.length===10&&S.gold===0&&S.skill.pulls===10,'스킬 10회');summonBusy=false;
    // 모든 스킬과 고유 효과를 실제로 써 본다. 보스 행동불능은 25%
-   S.stage=9;recalc();PASS='bake';for(const id of SKILL_IDS){foes=[mob('goblin','normal',0),mob('golem','boss',1)];foes.forEach(e=>{e.x=150;e.hp=e.max=1e15});hp=D.maxHp*.5;S.skill.own[id]={lv:100,mat:0};castSkill(id);stepAllies(1);render();fxStep(.1);render();
+   S.stage=9;S.best=8;recalc();PASS='bake';for(const id of SKILL_IDS){foes=[mob('goblin','normal',0),mob('golem','boss',1)];foes.forEach(e=>{e.x=150;e.hp=e.max=1e15});hp=D.maxHp*.5;S.skill.own[id]={lv:100,mat:0};castSkill(id);stepAllies(1);render();fxStep(.1);render();
     const q=skillInfo(id,100);if(q.dmg)A(foes[0].hp<1e15,'피해 '+id);if(q.st&&STATUS[q.st[0]].boss)A(Math.abs(foes[1].st[q.st[0]]?.t/foes[0].st[q.st[0]].t-.25)<1e-9,'보스 25% '+id)}
    for(const t of Object.values(TEMPLATE))if(t.fx){foes=[mob('goblin','normal',0),mob('bat','elite',1)];foes.forEach(e=>e.x=150);lastSkill='S02';runFx(t.fx,foes[0]);A(Number.isFinite(hp)&&Number.isFinite(D.attack),t.fx.id)}
    for(let i=0;i<50;i++){buffs.push({id:'S20',s:{attackPercent:0},t:1});castSkill('S20');allies.length<30||A(0,'소환수 중첩')}A(buffs.filter(x=>x.id==='S20').length===1,'강화 중첩 금지');
    // 저장과 복구
-   reset();for(let i=0;i<40;i++)S.items.push(makeItem({grade:'boss',level:i+1}));equipBest();S.skill.own.S30={lv:7,mat:3};setSlot('S30',5);S.income.tap=55;S.paid={gear:37,skill:5};A(save(),'저장');const l=load();for(const k of['items','gear','skill','paid','income','stats','stone','level'])A(JSON.stringify(l[k])===JSON.stringify(S[k]),'복구 '+k);
-   localStorage.setItem(KEY,JSON.stringify({...S,items:[null,{templateId:'x'},...S.items,S.items[0],{...S.items[1],instanceId:'z',itemLevel:-1}],gear:{weapon:'없음',helmet:5},skill:{own:{S99:{lv:3},S01:{lv:'x'},S02:{lv:500,mat:-1}},slots:['S02','S02','S30',7]},box:'?',gold:'x',stage:-3}));
-   const m=load();A(m.items.length===40&&m.gold===0&&m.stage===1&&!m.gear.weapon&&m.skill.own.S02.lv===100&&m.skill.slots.filter(Boolean).length===1&&!m.box.length,'손상된 저장');
-   o.fmt=[fmt(9999),fmt(1e4),fmt(1.5e8),fmt(1e30)].join();A(o.fmt==='9,999,1.00만,1.50억,1.00e+30',o.fmt);
+   reset();for(let i=0;i<40;i++)S.items.push(makeItem({grade:'boss',level:i+1}));equipBest();S.skill.own.S30={lv:7,mat:3};setSlot('S30',5);S.income.tap=55;S.paid={gear:37,skill:5};Object.assign(S,{stage:47,best:49,safe:48,wall:{at:50,n:2},speed:2,go:false,retry:false});A(save(),'저장');const l=load();for(const k of['items','gear','skill','paid','income','stats','stone','level','stage','best','safe','wall','speed','go','retry'])A(JSON.stringify(l[k])===JSON.stringify(S[k]),'복구 '+k);
+   localStorage.setItem(KEY,JSON.stringify({...S,items:[null,{templateId:'x'},...S.items,S.items[0],{...S.items[1],instanceId:'z',itemLevel:-1}],gear:{weapon:'없음',helmet:5},skill:{own:{S99:{lv:3},S01:{lv:'x'},S02:{lv:500,mat:-1}},slots:['S02','S02','S30',7]},box:'?',gold:'x',stage:-3,best:9e9,safe:'a',wall:{at:3},speed:3}));
+   const m=load();A(m.items.length===40&&m.gold===0&&m.stage===1&&m.best===2000&&m.safe===1&&!m.wall&&m.speed===4&&!m.gear.weapon&&m.skill.own.S02.lv===100&&m.skill.slots.filter(Boolean).length===1&&!m.box.length,'손상된 저장');
+   o.fmt=[fmt(9999),fmt(1e4),fmt(1.5e8),fmt(1234567),fmt(2e12),fmt(3.4e15),fmt(56e18),fmt(1e40)].join();A(o.fmt==='9,999,10K,150M,1.23M,2T,3.4Qa,56Qi,1.00e+40',o.fmt);
+   // 스테이지 진행. god: 항상 이기고, 약하게: 한 대에 쓰러진다
+   const rc=recalc,god=()=>{const d0=D;recalc=()=>{};D={...D,attack:1e300,maxHp:1e300};hp=1e300;return()=>{D=d0;hp=d0.maxHp;recalc=rc}},sec=(n,f)=>{for(let i=0;i<n*20;i++){step(1/20);loot=[];if(f&&f())return i/20}return null};
+   reset();S.trash=Object.fromEntries(RARITIES.map(r=>[r,true]));let back=god();const seen=[];let kills=0;const h0=hurt;hurt=(e,...a)=>{const p=e.hp>0;h0(e,...a);if(p&&e.hp<=0)kills++};
+   for(let g=1;g<=10;g++){kills=0;const want=stageInfo(g).plan.count??1;A(S.stage===g,'순서 '+g);sec(400,()=>S.stage!==g);A(kills===want&&S.best===g,`${g} 처치 ${kills}/${want}`);seen.push(kills)}A(S.stage===11&&S.safe===9,'2-1로 이동');
+   const clear1=S.income.clear;A(clear1>0,'최초 보상');A(pickStage(3)&&!S.go&&S.stage===3,'클리어한 스테이지 선택');A(!pickStage(12)&&!pickStage(0)&&!pickStage(NaN)&&S.stage===3,'잠긴 스테이지');let laps=0;sec(120,()=>{A(S.stage===3,'반복');if(killed===0&&!foes.length)laps++;return laps>60});A(S.income.clear===clear1&&S.best===10&&S.safe===3,'반복 보상 중복 없음');
+   S.go=true;sec(120,()=>S.stage===11);A(S.stage===11,'자동 진행을 켜면 최전선으로');
+   // 월드 보스와 마지막 스테이지
+   S.best=99;moveTo(100);sec(1);sec(30,()=>foes.length);A(foes.length===1&&foes[0].kind==='world'&&foes[0].name===WORLDS[0].final[1]&&Math.abs(foes[0].hp/(26-2)/10/40/1.012**99/HARD.hp[0]-1)<1e-9,'월드 최종 보스');const st0=S.stone;sec(60,()=>S.stage===101);A(S.stage===101&&S.best===100&&S.stone>=st0+FIRST.world.stones,'다음 월드');
+   S.best=1999;moveTo(2000);sec(60,()=>S.best===2000);const c2=S.income.clear;A(S.stage===2000&&note==='모든 스테이지 클리어!','끝');sec(60);A(S.stage===2000&&S.income.clear===c2&&Number.isFinite(S.gold),'끝 뒤 반복');back();
+   // 처치 보상은 배속과 무관하고 공식과 같다
+   reset();S.stage=501;S.best=500;let e=mob('goblin','elite',0);foes=[e];const g0=S.gold;hurt(e,1e99);A(Math.abs((S.gold-g0)/(BASE.gold*GROW.gold**500*4)-1)<1e-9,'골드 공식');A(Math.abs(mob('goblin','normal',0).atk/(4*10*HARD.atk[5]*1.009**500)-1)<1e-9&&Math.abs(mob('goblin','normal',0).def/(25*1.006**500)-1)<1e-9,'몬스터 공식');
+   // 보스 제한시간 60초(게임 시간), 물러남, 재도전 켬과 끔
+   for(const retry of[true,false]){reset();S.trash=Object.fromEntries(RARITIES.map(r=>[r,true]));S.best=4;S.safe=4;S.retry=retry;S.auto=false;back=god();D.attack=1e-9;moveTo(5);sec(9,()=>foes.length);const t=sec(80,()=>S.stage!==5);A(Math.abs(t-60)<.2&&S.stage===4&&S.wall.at===5&&S.best===4,'60초 '+t+' '+S.stage);D.attack=1e300;let n=0,p=0;const at=sec(600,()=>{if(killed<p)n++;p=killed;return S.stage!==4});if(retry)A(S.stage===5&&n===BOSS_RULE.retryAfter-0,'재도전 '+n);else{A(at===null&&S.stage===4&&n>5,'재도전 끔');S.retry=true;sec(100,()=>S.stage===5);A(S.stage===5,'다시 켜면 도전')}back()}
+   // 쓰러지면 안정 스테이지로, 거기서도 지면 더 아래로. 보스 칸은 건너뛴다
+   reset();S.best=6;S.safe=6;moveTo(7);const die=()=>{hp=-1;hst={};down=0;foes=[mob('goblin','normal',0)];step(.01);A(down>0,'쓰러짐');sec(3,()=>down<=0)};die();A(S.stage===6&&S.wall.at===7&&hp===D.maxHp,'후퇴');die();A(S.stage===4&&S.safe===4,'보스 칸 건너뜀 '+S.stage);for(let i=0;i<6;i++)die();A(S.stage===1&&S.safe===1,'1 아래로는 안 감');
+   // 던전은 스테이지 진행을 건드리지 않고, 실패하면 열쇠를 돌려준다
+   reset();S.best=5;moveTo(6);A(enterDungeon()&&S.stage===6,'던전');die();A(!dungeon&&S.stage===6&&S.keys===DUNGEON.keys&&!S.wall,'던전 실패');
+   // 배속: 같은 게임 시간이면 결과가 같다. 프레임 수는 그대로이고 한 프레임에 나눠 돌린다
+   const real=Math.random,run1=sp=>{let q=7;Math.random=()=>(q=q*16807%2147483647)/2147483647;reset();S.speed=sp;S.lv.atk=S.lv.hp=S.lv.reg=20;recalc();hp=D.maxHp;S.trash=Object.fromEntries(RARITIES.map(r=>[r,true]));kills=0;const dt=1/60;for(let f=0;f<60*240/sp;f++){for(let i=0;i<S.speed;i++)step(dt);loot=[]}Math.random=real;return[S.best,S.income.monster,S.exp,S.level,D.attack].join()};const sp1=run1(1);const sp2=run1(2),sp4=run1(4);A(sp1===sp2&&sp1===sp4&&S.best>=4,'배속 결과 '+[sp1,sp2,sp4].join(' / '));o.speed=sp1;
+   S.safe=3;S.hunt=1;const of=S.speed=1,o1=offlineGold(3600);S.speed=4;A(Math.abs(offlineGold(3600)/o1-4)<.001&&Math.abs(o1-BASE.gold*GROW.gold**2*3600*.9*(1+goldBase()/100)*(1+D.offlineReward/100))<=1,'오프라인: 배속 한 번, 90%');const b4=S.best;S.stage=9;A(offlineGold(3600)===Math.floor(offlineGold(3600))&&S.best===b4,'오프라인은 돌파하지 않음');hurt=h0;
    // 드롭률과 부위
-   reset();S.stage=5;const c={};for(const k in KIND){let n=0;for(let i=0;i<40000;i++){if(dropFrom({k:'orc',kind:k,x:100,h:50}))n++;S.items=[];S.box=[]}c[k]=n/400;A(Math.abs(c[k]-KIND[k].drop)<1,'드롭률 '+k+c[k])}loot=[];o.drop=c;
+   reset();S.stage=5;S.best=4;const c={};for(const k in KIND){let n=0;for(let i=0;i<40000;i++){if(dropFrom({k:'orc',kind:k,x:100,h:50}))n++;S.items=[];S.box=[]}c[k]=n/400;A(Math.abs(c[k]-KIND[k].drop)<1,'드롭률 '+k+c[k])}loot=[];o.drop=c;
    return o});
   console.log('드롭률 4만 회씩(%)',r.drop);
   await p.close();
@@ -102,18 +128,22 @@ function engine(){
  async function migrate(){ // 예전 버전 저장 데이터
   const p=await open(PHONE,{gold:5000,stage:40,t:Date.now()-7200e3,lv:{atk:60,hp:60,reg:55,spd:40,cri:60,cd:40},gear:{sword:{s:'sword',r:4,p:38},cape:{s:'cape',r:1,p:30},helm:{s:'shield',r:1,p:1}},bag:[{s:'helm',r:2,p:9},null,{s:'x',r:0,p:1}]});
   assert(await p.locator('#off').isVisible());
-  const r=await p.evaluate(()=>({stage:S.stage,lv:S.lv.atk,level:S.level,gear:worn().map(i=>[T(i).slot,T(i).r,i.itemLevel]),n:S.items.filter(i=>i.acquisitionSource==='legacy').length,off:S.items.length+S.box.length,gold:S.gold,exp:5000+Math.floor(4*1.25**39*(1+D.goldGain/100)*OFFLINE.startRate*.9*7200),slots:slotIds(),old:!!localStorage.getItem(KEY+'-old')}));
-  assert.deepEqual([r.stage,r.lv,r.level,r.n,r.old],[40,60,40,3,true]);assert.deepEqual(r.gear,[['weapon',4,38],['ring2',1,30]]);assert.deepEqual(r.slots,['S02','S08','S04']);assert.equal(r.off,3+4);near(r.gold/r.exp,1,.01,'오프라인 90%');
+  const r=await p.evaluate(()=>({stage:S.stage,lv:S.lv.atk,level:S.level,gear:worn().map(i=>[T(i).slot,T(i).r,i.itemLevel]),n:S.items.filter(i=>i.acquisitionSource==='legacy').length,off:S.items.length+S.box.length,gold:S.gold,exp:5000+Math.floor(4*1.25**39*(1+D.goldGain/100)*2*.9*7200),st:[S.best,S.safe,S.go,S.speed,oldRate],want:[38,30].map(newLevel),slots:slotIds(),old:!!localStorage.getItem(KEY+'-old')}));
+  assert.deepEqual([r.stage,r.lv,r.level,r.n,r.old],[40,60,40,3,true]);assert.deepEqual(r.gear,[['weapon',4,r.want[0]],['ring2',1,r.want[1]]]);assert.deepEqual(r.st,[39,39,true,4,null]);assert.deepEqual(r.slots,['S02','S08','S04']);assert.equal(r.off,3+4);near(r.gold/r.exp,1,.01,'오프라인 90%');
   const ids=await p.evaluate(()=>S.items.map(i=>i.instanceId+JSON.stringify(i.randomOptions)).slice(0,3));await p.click('#offok');await p.reload();await p.evaluate(()=>ready);assert.deepEqual(await p.evaluate(()=>S.items.map(i=>i.instanceId+JSON.stringify(i.randomOptions)).slice(0,3)),ids);
   await p.close();
+  // 바로 이전 버전 저장 데이터: 능력치는 그대로, 한 번만 옮긴다
+  const it=(id,t,l,o)=>({instanceId:id,templateId:t,itemLevel:l,enhancement:7,randomOptions:o,isLocked:true,isFavorite:false,acquiredAt:1}),q=await open(PHONE,{gold:1e6,stone:9,stage:28,base:1,hunt:3,level:47,exp:26000,t:Date.now()-3600e3,items:[it('a','WPN_LEG_001',30,[{stat:'attackFlat',value:12345}])],box:[it('b','WPN_LEG_002',12,[])],gear:{weapon:'a'},paid:{gear:30,skill:0},skill:{own:{S02:{lv:12,mat:3}},slots:['S02']},lv:{atk:70,hp:70,reg:60,spd:30,cri:20,cd:10}});
+  const see=()=>q.evaluate(()=>({s:[S.stage,S.best,S.safe,S.level,S.paid.gear,lvOf('S02'),S.v],lv:[byId('a').itemLevel,S.box[0]?.itemLevel],base:baseValue(byId('a')),old:SLOTS.weapon.base[4]*1.17**29*enhanceMult(7),opt:byId('a').randomOptions,gold:S.gold,want:1e6+4*1.25**27*3*.9*3600,ex:S.exp/expNeed(S.level),bak:JSON.parse(localStorage.getItem(KEY+'-v1')).items[0].itemLevel}));
+  const v=await see();assert.deepEqual(v.s,[28,27,27,47,30,12,2]);near(v.base/v.old,1,.009,'장비 능력치 유지');assert.deepEqual(v.opt,[{stat:'attackFlat',value:12345}]);near(v.gold/v.want,1,.01,'옮기기 전 오프라인 골드');assert(v.ex<=1);assert.equal(v.bak,30);await q.click('#offok');await q.reload();await q.evaluate(()=>ready);const v2=await see();assert.deepEqual(v2.lv,v.lv);assert.deepEqual(v2.s,v.s);await q.close();
  }
  async function bot(){ // 자동 진행: 실제 15분, 그리고 오프라인 골드 = 같은 스테이지 사냥 골드의 90%
   const p=await open(PHONE);const r=await p.evaluate(()=>{window.requestAnimationFrame=()=>0;const o={};let deaths=0,d=0;
    for(let i=0;i<20*60*60;i++){step(1/20);if(down>0&&!d)deaths++;d=down>0;if(i%100===0){loot=[];parts=[];let u;while(u=UPS.filter(canBuy).sort((a,b)=>cost(a)-cost(b))[0])buy(u)}
-    if(i%800===0){equipBest();dump(bagItems(),'salvage');if(S.gold>800){summonSkill(10);summonBusy=false;mergeAll()}}if(i%12000===11999)o[(i+1)/4800+'분']='스테이지 '+S.stage+', 레벨 '+S.level+', 쓰러짐 '+deaths}
-   const st=S.stage=Math.max(1,S.stage-8);S.trash=Object.fromEntries(RARITIES.map(r=>[r,true]));for(let i=0;i<12000;i++){step(1/20);S.stage=st}const g=S.income.monster,T=20*60*10;let sum=0,n=0;for(let i=0;i<T;i++){step(1/20);S.stage=st;if(i%600===0){sum+=S.hunt;n++}loot=[]}buffs=[];recalc();S.hunt=sum/n;
-   o.ratio=offlineGold(T/20/SPEED)/(1+D.offlineReward/100)/(S.income.monster-g);o.finite=[S.gold,hp,D.attack].every(Number.isFinite);return o});
-  console.log('자동 진행(실제 시간)',r);assert(r.finite);near(r.ratio,.9,.12,'오프라인 / 온라인 사냥 골드');await p.close();
+    if(i%800===0){equipBest();dump(bagItems(),'salvage');if(S.gold>800){summonSkill(10);summonBusy=false;mergeAll()}}if(i%12000===11999)o[(i+1)/4800+'분']=stageName(S.stage)+', 레벨 '+S.level+', 쓰러짐 '+deaths}
+   const st=Math.max(1,Math.floor(S.best/10)*10-4);pickStage(st);S.trash=Object.fromEntries(RARITIES.map(r=>[r,true]));for(let i=0;i<12000;i++)step(1/20);const g=S.income.monster,T=20*60*10;let sum=0,n=0;for(let i=0;i<T;i++){step(1/20);if(i%600===0){sum+=S.hunt;n++}loot=[]}buffs=[];recalc();S.hunt=sum/n;
+   o.ratio=offlineGold(T/20/S.speed)/(1+D.offlineReward/100)/(S.income.monster-g);o.at=[S.stage,S.safe].join()===[st,st].join();o.finite=[S.gold,hp,D.attack].every(Number.isFinite);return o});
+  console.log('자동 진행(실제 시간)',r);assert(r.finite&&r.at);near(r.ratio,.9,.12,'오프라인 / 온라인 사냥 골드');await p.close();
  }
  async function tap(){ // 골드 터치
   const p=await open(PHONE);await p.evaluate(()=>{hurt=()=>{}});const n=()=>p.evaluate(()=>S.income.tap),box=await p.locator('#tap').boundingBox(),x=box.x+150,y=box.y+25;
@@ -133,24 +163,27 @@ function engine(){
   await p.close();
  }
  async function screens(){ // 창, 버튼, 배치, 그래픽 복구
-  const p=await open({width:360,height:640},{gold:1e6,stage:6,items:[],stone:500,level:8,t:Date.now(),lv:{atk:25,hp:25,reg:20,spd:5,cri:2}}),pic=async n=>shots&&p.screenshot({path:`${shots}/${n}.png`});
+  const p=await open({width:360,height:640},{v:2,gold:1e6,stage:6,best:5,safe:4,items:[],stone:500,level:8,t:Date.now(),lv:{atk:25,hp:25,reg:20,spd:5,cri:2}}),pic=async n=>shots&&p.screenshot({path:`${shots}/${n}.png`});
   await p.waitForTimeout(1500);await pic('1-battle');const lv=()=>p.evaluate(()=>S.lv.atk);let a=await lv();await p.click('#u-atk');assert.equal(await lv(),a+1);await p.hover('#u-atk');await p.mouse.down();await p.waitForTimeout(800);await p.mouse.up();assert(await lv()>a+3);
+  for(const x of[1,2,4]){await p.click('#x'+x);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).speed),x);const c=()=>p.evaluate(()=>[clock,performance.now()]),a=await c();await p.waitForTimeout(700);const b=await c();if(shots)console.log(x+'배속: 실제 1초에 게임 시간',((b[0]-a[0])*2/(b[1]-a[1])*1000).toFixed(2),'초')}
+  for(const k of['go','retry']){await p.click('#'+k);assert.deepEqual(await p.evaluate(k=>[S[k],JSON.parse(localStorage.getItem(KEY))[k],$(k).textContent.endsWith('OFF')],k),[false,false,true]);await p.click('#'+k)}
+  await p.click('#stagebtn');await p.waitForTimeout(150);assert.deepEqual(await p.evaluate(()=>[$('worlds').children.length,$('worlds').querySelectorAll(':disabled').length,$('mids').children.length,$('subs').children.length,$('subs').querySelectorAll(':disabled').length]),[20,19,10,10,4]);await pic('1-stages');await p.click('[data-g="3"]');assert.deepEqual(await p.evaluate(()=>[S.stage,S.go,$('stages').open]),[3,false,false]);await p.click('#stagebtn');await p.click('#gotop');assert.equal(await p.evaluate(()=>S.stage),6);await p.click('#go');
   await p.click('#sumbtnopen');await p.waitForTimeout(200);assert((await p.textContent('#one')).includes('100 G')&&(await p.textContent('#ten')).includes('800 G')&&(await p.textContent('#ten')).includes('20% 할인'));
   await p.evaluate(()=>{$('ten').click();$('ten').click();$('ten').click()});assert.equal(await p.evaluate(()=>S.stats.summons),10);await p.click('#skip');await p.waitForTimeout(1000);assert.equal(await p.locator('#sumr .cell').count(),10);await pic('2-summon');
-  await p.locator('#sumr .cell').first().click();assert(await p.locator('#item').isVisible());await p.click('#item [data-close]');await p.click('#sumagain');await p.click('#skip');assert.equal(await p.evaluate(()=>S.stats.summons),20);assert((await p.textContent('#one')).includes('110 G')&&(await p.textContent('#ten')).includes('880 G'));
+  await p.locator('#sumr .cell').first().click();assert(await p.locator('#item').isVisible());await p.click('#item [data-close]');await p.click('#sumagain');await p.click('#skip');assert.equal(await p.evaluate(()=>S.stats.summons),20);assert((await p.textContent('#one')).includes('106 G')&&(await p.textContent('#ten')).includes('848 G'));
   await p.click('#tab-skill');await p.click('#one');await p.waitForSelector('#sumagain:visible',{timeout:9000});assert.equal(await p.evaluate(()=>S.skill.pulls),1);await p.click('#ratesbox summary');await pic('3-rates');await p.click('#summon [data-close]');
   await p.click('#bagbtn');await p.click('#best');assert(await p.evaluate(()=>worn().length>0));await pic('4-bag');await p.selectOption('#frar','0');await p.selectOption('#frar','');await p.selectOption('#fmax','4');await p.click('#sellall');assert(await p.evaluate(()=>{window.old=listed.filter(i=>T(i).r<5).map(i=>i.instanceId);const i=makeItem({slot:'armor',rarity:1,level:1});window.fresh1=i.instanceId;showLoot(i,200,30,grant(i));return old.length>0&&old.every(byId)}));await p.click('#sellall');assert(await p.evaluate(()=>!old.some(byId)&&!!byId(fresh1)));
   await p.evaluate(()=>{const i=makeItem({slot:'necklace',rarity:4,level:5});S.items.push(i);bagUI();openItem(i)});await p.evaluate(()=>{S.gold=S.stone=1e8;itemUI()});await p.click('[data-a=enh]');await p.locator('[data-l]').first().check();await p.click('[data-r=all]');await p.waitForTimeout(200);await pic('5-refine');await p.click('[data-a=new]');await p.click('[data-a=on]');assert(await p.evaluate(()=>worn().some(i=>T(i).slot==='necklace'&&i.enhancement===1)));await p.click('#item [data-close]');await p.click('#bag [data-close]');
   await p.evaluate(()=>{S.skill.own.S21={lv:49,mat:20}});await p.click('#skillbtn');await p.waitForTimeout(200);await pic('6-skills');await p.click('[data-sk=S21]');await p.click('[data-m="1"]');assert.equal(await p.evaluate(()=>lvOf('S21')),50);await p.locator('#sk [data-i="4"]').click();assert.equal(await p.evaluate(()=>S.skill.slots[4]),'S21');await p.waitForTimeout(200);await pic('7-skill');await p.click('#sk [data-close]');await p.click('#skill [data-close]');
   await p.evaluate(()=>{for(const id of SKILL_IDS)delete cds[id]});await p.click('#dunbtn');assert(await p.evaluate(()=>dungeon));await p.waitForTimeout(700);await pic('8-dungeon');
   assert.deepEqual(await p.evaluate(()=>{dungeon=true;S.keys=3;const n=S.items.length+S.box.length;stageCheck();return[S.keys,S.items.length+S.box.length-n,S.items.at(-1).acquisitionSource]}),[2,3,'dungeon']);
-  await p.evaluate(()=>{$('toast').className=''});for(const [w,h] of[[360,560],[320,568],[720,760]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(150);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&$('panel').getBoundingClientRect().bottom<=innerHeight+1&&$('menu').getBoundingClientRect().left>=0),'배치 '+w)}await pic('9-wide');
+  await p.evaluate(()=>{$('toast').className=''});for(const [w,h] of[[360,560],[320,568],[720,760]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(150);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&$('panel').getBoundingClientRect().bottom<=innerHeight+1&&$('menu').getBoundingClientRect().left>=0&&$('ctl').scrollWidth<=$('ctl').clientWidth&&$('ctl').getBoundingClientRect().right<=innerWidth&&$('ctl').getBoundingClientRect().bottom<$('menu').getBoundingClientRect().top),'배치 '+w)}await pic('9-wide');
   await p.evaluate(()=>{slow=3});await p.waitForTimeout(400);assert(await p.evaluate(()=>sharp===1&&cv.width===Math.round(W)));
   assert(await p.evaluate(()=>!!gl&&!U2&&gl.getError()===0));
   await p.evaluate(async()=>{const x=gl.getExtension('WEBGL_lose_context');x.loseContext();await new Promise(r=>setTimeout(r,200));x.restoreContext();await new Promise(r=>setTimeout(r,400))});
   assert(await p.evaluate(()=>{render();const b=new Uint8Array(4);gl.readPixels(cv.width>>1,cv.height>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b);return b[0]+b[1]+b[2]>60&&gl.getError()===0}));
   // 글꼴에 없는 글자가 없는지
-  const miss=await p.evaluate(async src=>{const f=[...new Set([...src].filter(c=>c>='가'&&c<='힣'))],c=document.createElement('canvas').getContext('2d'),w=(c2,font)=>{c.font=font;return c.measureText(c2).width};return f.filter(ch=>w(ch,"40px 'Black Han Sans',monospace")===w(ch,'40px monospace')&&w(ch,"40px 'Black Han Sans',serif")===w(ch,'40px serif')&&w(ch,"40px 'Black Han Sans',monospace")===40).join('')},fs.readFileSync(D+'gear-data.js','utf8'));if(miss)console.log('글꼴 확인 필요:',miss.slice(0,40));
+  const miss=await p.evaluate(async src=>{const f=[...new Set([...src].filter(c=>c>='가'&&c<='힣'))],c=document.createElement('canvas').getContext('2d'),w=(c2,font)=>{c.font=font;return c.measureText(c2).width};return f.filter(ch=>w(ch,"40px 'Black Han Sans',monospace")===w(ch,'40px monospace')&&w(ch,"40px 'Black Han Sans',serif")===w(ch,'40px serif')&&w(ch,"40px 'Black Han Sans',monospace")===40).join('')},fs.readFileSync(D+'gear-data.js','utf8')+fs.readFileSync(D+'stage-data.js','utf8'));if(miss)console.log('글꼴 확인 필요:',miss.slice(0,40));
   await p.close();
  }
  async function offline(){ // 한 번 연 뒤에는 인터넷 없이 완전히 열려야 한다

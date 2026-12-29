@@ -20,42 +20,43 @@ const SLOTS={
 const BASE_NAME={attack:'공격력',defense:'방어력',maxHp:'최대 체력',skillDamage:'스킬 피해 증가'};
 
 const GEAR={
- levelGrowth:1.17,            // 아이템 레벨 1당 기본 능력치 배율
+ levelGrowth:1.008,           // 아이템 레벨 1당 기본 능력치 배율
+ oldGrowth:1.17,              // 2,000 스테이지 이전 저장 데이터의 배율. 능력치가 그대로이도록 레벨을 환산할 때만 쓴다
  enhance:[[0,1],[5,1.25],[10,1.6],[15,2.1],[20,2.8],[25,3.8],[30,5]], // 사이 단계는 직선 보간
- enhanceGold:{base:30,level:1.25,step:1.2,rarity:.5}, enhanceStone:{base:1,step:1.13},
+ enhanceGold:{base:30,level:1.008,step:1.2,rarity:.5}, enhanceStone:{base:1,step:1.13},
  refineStone:4, refineGold:60, refineLock:2, refineMode:{all:1,one:.6,value:.5}, // 잠금 하나마다 비용 x2
- sell:12, sellLevel:1.25,
+ sell:12, sellLevel:1.008,
  bag:150, box:200,           // 가방과 임시 보관함 칸 수
  refund:.7,                   // 분해할 때 강화에 쓴 강화석을 돌려주는 비율
  perfect:.01,                 // 옵션이 정확히 최대 수치로 나올 확률
  quality:[[.3,'하급','#8b8b8b'],[.6,'중급','#3f9a4c'],[.85,'상급','#2f7fd6'],[1,'최상급','#a24de0'],[1/0,'완벽','#e07a00']],
  cap:{criticalChance:100,dodgeChance:60,blockChance:75,reduction:80,cooldownReduction:60,lifeSteal:20,attackSpeed:5},
- heroScale:10, baseDefense:20, waveBarrier:5, // waveBarrier: 방패를 들면 웨이브마다 생기는 보호막(최대 체력 %)
+ heroScale:10, baseDefense:20, waveBarrier:5, // waveBarrier: 방패를 들면 몬스터 무리가 나올 때마다 생기는 보호막(최대 체력 %)
                 // 장비 표의 단위(무기 100)에 맞춘 캐릭터와 몬스터 능력치 배율
- defenseK:260, defenseLevel:1.17, // 방어 피해 감소 = 방어력 / (방어력 + K x 배율^(스테이지-1))
+ defenseK:260, defenseLevel:1.008, // 방어 피해 감소 = 방어력 / (방어력 + K x 배율^(스테이지-1))
  shieldBlock:8, blockReduction:50, // 방패를 들면 생기는 기본 방어 확률과 방어 시 피해 감소(%)
  offElement:.5,               // 무기 속성과 다른 속성 피해 옵션의 반영 비율
- levelBonus:.02, exp:{base:110,power:1.6,kill:4}, // 캐릭터 레벨 1당 공격력과 체력 +2%
+ levelBonus:.02, exp:{base:270,growth:1.007}, // 캐릭터 레벨 1당 공격력과 체력 +2%
  power:{unique:.05,legendary:.1,relic:.18,growth:.15}}; // 전투력 표시에서 고유 효과와 성장 옵션의 비중
 
 /* 등급 확률표(%). 노멀, 매직, 레어, 유니크, 전설, 유물 순서이고 합계는 100이어야 한다 */
 const GRADES={mob:[60,25,10,4,.9,.1],elite:[45,30,15,7,2.7,.3],mid:[30,30,23,12,4.5,.5],boss:[15,25,30,20,9,1],summon:[45,30,15,7,2.7,.3]};
-/* 몬스터 종류. drop: 장비가 나올 확률(%), grade: 등급 확률표, rate: 일반 몬스터가 이 종류로 바뀔 확률(%), hp/atk/gold/size: 일반 몬스터 대비 배율, level: 장비 레벨 가산 */
+/* 몬스터 종류. drop: 장비가 나올 확률(%), grade: 등급 확률표, hp/atk/gold/size: 일반 몬스터 대비 배율, level: 장비 레벨 가산 */
 const KIND={normal:{n:'일반',drop:2,grade:'mob',hp:1,atk:1,gold:1,size:1,level:0,stones:0},
- strong:{n:'강화',drop:5,grade:'mob',rate:10,hp:2,atk:1.2,gold:2,size:1.1,level:0,stones:1,color:'#7fd8ff'},
- elite:{n:'정예',drop:15,grade:'elite',rate:5,hp:4,atk:1.5,gold:4,size:1.22,level:1,stones:2,color:'#d58bff'},
- mid:{n:'중간 보스',drop:50,grade:'mid',hp:6,atk:1.8,gold:6,size:1.45,level:1,stones:3,color:'#ffc861'},
- boss:{n:'스테이지 보스',drop:100,grade:'boss',hp:1,atk:1,gold:10,size:1,level:2,stones:5,color:'#e8433f'}};
-const MIDBOSS={from:2,every:2,wave:3};             // 2스테이지마다 3번째 웨이브에 나온다
-const CHEST={chance:6,grade:'summon',stones:5};    // 웨이브를 깬 뒤 보물상자가 나올 확률(%)
-const DUNGEON={keys:3,minutes:30,at:3,hp:1.6,atk:1.15,count:3,grade:'mid',stones:40}; // 열쇠 최대 수, 충전 시간(분), 해금 스테이지, 몬스터 배율, 보상
+ strong:{n:'강화',drop:5,grade:'mob',hp:2,atk:1.3,gold:2,size:1.1,level:0,stones:.1,color:'#7fd8ff'},
+ elite:{n:'정예',drop:15,grade:'elite',hp:4,atk:1.8,gold:4,size:1.22,level:1,stones:.3,color:'#d58bff'},
+ mid:{n:'중간 보스',drop:50,grade:'mid',hp:10,atk:2.5,gold:10,size:.85,level:1,stones:3,color:'#ffc861'},
+ boss:{n:'스테이지 보스',drop:100,grade:'boss',hp:20,atk:3.5,gold:20,size:1,level:2,stones:8,color:'#e8433f'},
+ world:{n:'월드 최종 보스',drop:100,grade:'boss',hp:40,atk:5,gold:40,size:1.12,level:3,stones:40,color:'#e8433f'}};
+const CHEST={chance:10,grade:'summon',stones:5};   // 스테이지를 깬 뒤 보물상자가 나올 확률(%)
+const DUNGEON={keys:3,minutes:30,at:3,hp:1,atk:1,count:3,grade:'mid',stones:40}; // 열쇠 최대 수, 충전 시간(분), 해금 스테이지, 몬스터 배율, 보상
 /* 골드 터치. maxGoldPerSecond는 일반 터치와 자동 클릭을 합친 상한이다 */
 const GOLD_TAP={goldPerTap:1,autoTapPerSecond:10,autoTapIntervalMs:100,maxGoldPerSecond:10,holdToAutoTap:true,onlineOnly:true,includeInOfflineReward:false,applyGoldBonusMultiplier:false};
-/* 오프라인 골드 = 온라인에서 실제로 측정한 몬스터 사냥 골드 속도 x efficiency. startRate: 측정 전 기본값(일반 몬스터 몇 마리 몫/초) */
-const OFFLINE={efficiency:.9,startRate:2,grade:'summon',minutes:30,max:16};  // 이 시간마다 장비 1개
+/* 오프라인 골드 = 온라인에서 실제로 측정한 몬스터 사냥 골드 속도 x efficiency. startRate: 측정 전 기본값(게임 시간 1초에 일반 몬스터 몇 마리 몫). 배속은 받을 때 한 번만 곱한다 */
+const OFFLINE={efficiency:.9,startRate:.5,grade:'summon',minutes:30,max:16};  // 이 시간마다 장비 1개
 /* 장비와 스킬 소환이 함께 쓰는 가격. step번 소환할 때마다 1회 가격이 raise만큼 오르고(장비와 스킬은 따로 센다),
    여러 번 뽑기 가격 = 지금 1회 가격 x many x (1-discount) */
-const SUMMON={cost:100,many:10,discount:.2,step:10,raise:.05,grade:'summon'};
+const SUMMON={cost:100,many:10,discount:.2,step:10,raise:.03,grade:'summon'};
 const SUMMON_COST=(n,count)=>{const one=Math.round(SUMMON.cost*(1+SUMMON.raise)**Math.floor(count/SUMMON.step));return n===1?one:Math.round(one*n*(1-SUMMON.discount))};
 
 /* 속성. innate: 장비에 붙는 고정 수치 / weapon: 무기일 때 전투 효과 */
@@ -75,11 +76,9 @@ const SETS=[[3,{attackPercent:10,maxHpPercent:10}],[5,{skillDamage:25,basicDamag
 /* 상태이상. dps: 초당 피해(공격력 배율), t: 지속시간, boss: 보스와 중간 보스에게 걸리는 시간 배율(행동불능은 25%) */
 const STATUS={burn:{n:'화상',dps:.5,t:3,color:'#ff7a2a',el:'fire'},poison:{n:'중독',dps:.2,t:5,stack:5,color:'#8be04a',el:'poison'},bleed:{n:'출혈',dps:.6,t:3,color:'#e8433f',el:'physical'},
  freeze:{n:'빙결',t:1.2,boss:.25,color:'#7fd8ff'},stun:{n:'기절',t:1,boss:.25,color:'#ffe95a'},slow:{n:'둔화',t:3,color:'#7fd8ff',v:.5},curse:{n:'저주',t:4,color:'#b070ff',v:.2}};
-const FOE={hpGrowth:1.38,atkGrowth:1.32, // 스테이지마다 커지는 배율
- oldHp:1.25,oldAtk:1.2, // 예전 저장 데이터는 옮겨 온 스테이지(S.base)까지 이 배율을 쓴다
- dr:20,bossDr:30, // 방어력 관통이 깎는 몬스터의 피해 감소(%)
- undead:['skeleton'], el:{mage:'dark',spider:'poison',demon:'fire',golem:'cold',slime:'poison'}, inflict:{mage:'curse',spider:'poison',demon:'burn',golem:'slow',slime:'poison'},
- inflictChance:20, inflictDps:.15, inflictTime:3, eliteGoldExp:4};
+const FOE={bossDef:1.5, // 보스의 방어력 배율. 몬스터의 피해 감소 = 방어력 / (방어력 + 주인공 공격력)
+ undead:['skeleton'], el:{mage:'dark',spider:'poison',demon:'fire',golem:'cold',slime:'poison'}, inflict:{dark:'curse',poison:'poison',fire:'burn',cold:'slow',chaos:'curse',lightning:'slow'},
+ inflictChance:20, inflictDps:.15, inflictTime:3};
 
 /* 옵션 정의: [이름, 계열, 가중치, 매직~유물 범위(null = 미등장), 고정 수치면 기준 능력치]
    표에 없던 옵션은 R(최소,최대)가 같은 성장 원칙으로 등급별 범위를 만든다. from: 처음 등장하는 등급(1=매직) */

@@ -53,7 +53,7 @@ function autoCast(){for(let i=0;i<SKILLCFG.slots;i++){const id=S.skill.slots[i];
 
 /* ---------- 획득, 합성 ---------- */
 function addSkill(o,id){const s=o.own[id];if(!s){o.own[id]={lv:1,mat:0};return'new'}if(s.lv>=SKILLCFG.max){o.essence++;return'essence'}s.mat++;return'mat'}
-function giveGifts(){for(const st in SKILLCFG.gift){const id=SKILLCFG.gift[st];if(S.stage>=st&&!S.skill.own[id]){addSkill(S.skill,id);const f=S.skill.slots.indexOf(null);if(f>=0)S.skill.slots[f]=id}}}
+function giveGifts(){for(const st in SKILLCFG.gift){const id=SKILLCFG.gift[st];if(frontier()>=st&&!S.skill.own[id]){addSkill(S.skill,id);const f=S.skill.slots.indexOf(null);if(f>=0)S.skill.slots[f]=id}}}
 const canMerge=(id,o=S.skill.own[id])=>!!o&&o.mat>=needMat(o.lv);
 function merge(id,all){const o=S.skill.own[id];let n=0;while(canMerge(id,o)&&(all||!n)){o.mat-=needMat(o.lv);o.lv++;n++}
  if(o&&o.lv>=SKILLCFG.max){S.skill.essence+=o.mat;o.mat=0}if(n&&S.skill.slots.includes(id))recalc();return n}

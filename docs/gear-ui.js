@@ -24,13 +24,14 @@ function showLoot(i,x,y,to){const t=T(i);
  if(t.r>3)toast(`${rar(i).n} 장비 획득! ${t.n}`,t.r);
 }
 let lastScroll=0;
-function fxStep(dt){ // 실제 시간으로 움직인다. 전투 계산과는 무관하다
- for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt}parts=parts.filter(p=>p.t<p.l);
- arcs=arcs.filter(a=>(a.t-=dt)>0);
+function fxStep(dt){ // 타격 효과는 배속을 따르고, 떨어진 장비는 읽을 수 있게 실제 시간으로 움직인다. 전투 계산과는 무관하다
+ const d=dt*S.speed/3;
+ for(const p of parts){p.t+=d;p.x+=p.vx*d;p.y+=p.vy*d;p.vy+=p.g*d}parts=parts.filter(p=>p.t<p.l);
+ arcs=arcs.filter(a=>(a.t-=d)>0);
  const w=scroll-lastScroll;lastScroll=scroll;
  for(const l of loot){l.t+=dt;if(!l.land){l.vy-=520*dt;l.y+=l.vy*dt;if(l.y<=0){l.y=0;if(l.vy<-90)l.vy*=-.35;else l.land=true}}if(l.t<lootStay(l))l.x=Math.max(HX+34,l.x-w)}
  loot=loot.filter(l=>l.t<lootStay(l)+.4);
- vfx.forEach(v=>v.t+=dt);vfx=vfx.filter(v=>v.t<v.T);
+ vfx.forEach(v=>v.t+=d);vfx=vfx.filter(v=>v.t<v.T);
  const s=worn().find(i=>T(i).slot==='weapon');
  if(s&&s.enhancement>=10&&down<=0&&Math.random()<dt*(s.enhancement-6))parts.length<110&&parts.push({x:HX+20+Math.random()*34,y:-28-Math.random()*48,vx:0,vy:-14,g:-10,t:0,l:.7,c:ELEMENT[T(s).el].color,s:'orb',z:1.5+s.enhancement/12,a:0});
 }
@@ -59,7 +60,7 @@ function drawLoot(){
 }
 /* 몬스터 발밑: 종류 표시와 걸려 있는 상태이상 */
 function drawFoeMarks(e){
- const q=KIND[e.kind];if(q.color&&e.kind!=='boss'){g.save();g.globalAlpha=.85;g.strokeStyle=q.color;g.lineWidth=2.5;g.beginPath();g.ellipse(e.x,1,e.w*.46,5,0,0,7);g.stroke();g.restore()}
+ const q=KIND[e.kind];if(q.color&&!e.boss){g.save();g.globalAlpha=.85;g.strokeStyle=q.color;g.lineWidth=2.5;g.beginPath();g.ellipse(e.x,1,e.w*.46,5,0,0,7);g.stroke();g.restore()}
  let i=0;for(const k in e.st){g.fillStyle=STATUS[k].color;g.beginPath();g.arc(e.x-12+i++*8,-e.h-(MOB[e.k].air||0)-20,3,0,7);g.fill()}
 }
 function drawHeroMarks(){
@@ -135,7 +136,7 @@ function bagUI(){
  $('boxbtn').hidden=!S.box.length;put($('boxbtn'),`임시 보관함 ${S.box.length}개 가져오기`);
  const n=shown().filter(i=>canDump(i)&&T(i).r<=view_.max).length;
  for(const [id,w] of[['sellall','판매'],['breakall','분해']]){put($(id),`${n}개 ${w}`);$(id).disabled=!n;$(id).dataset.ask=''}
- $('sound').checked=S.sound;$('trash').querySelectorAll('input').forEach(c=>c.checked=!!S.trash[c.value]);
+ $('sound').checked=S.sound;$('music').checked=S.music;$('trash').querySelectorAll('input').forEach(c=>c.checked=!!S.trash[c.value]);
  unseen=0;
 }
 /* 되돌릴 수 없는 버튼: 한 번 누르면 묻고, 3초 안에 다시 누르면 실행한다 */
@@ -147,7 +148,7 @@ const ROWS=[['attack','공격력'],['defense','방어력'],['maxHp','최대 체�
 const delta=(d,f)=>Math.abs(d)<.005?'<span>변화 없음</span>':`<span class="${d>0?'up':'dn'}">${d>0?'▲ +':'▼ -'}${f(Math.abs(d))}</span>`;
 function optRow(o,i,ctl=''){const q=quality(o,i);return`<li>${ctl}<div><span>${statText(o.stat,o.value)}</span><small style="color:${q.c}">${q.n}</small><div class="ga"><i style="width:${Math.max(4,q.p*100)}%;background:${q.c}"></i></div>${q.lo!=null?`<small>범위 ${fmt(q.lo)}~${fmt(q.hi)}</small>`:''}</div></li>`}
 const costText=c=>`<small>${fmt(c.gold)} 골드 · 강화석 ${fmt(c.stone)}</small>`;
-const SOURCE={monsterDrop:'몬스터 드롭',goldSummon:'골드 소환',dungeon:'던전',treasureChest:'보물상자',offline:'오프라인 보상',legacy:'이전 버전 장비'};
+const SOURCE={monsterDrop:'몬스터 드롭',goldSummon:'골드 소환',dungeon:'던전',treasureChest:'보물상자',firstClear:'최초 클리어 보상',offline:'오프라인 보상',legacy:'이전 버전 장비'};
 function openItem(i){if(!i)return;cur=i.instanceId;locks=new Set;picked=null;itemUI();if(!$('item').open)$('item').showModal();$('item').scrollTop=0}
 function itemUI(){
  const i=byId(cur)??S.box.find(x=>x.instanceId===cur);if(!i)return $('item').close();
@@ -164,7 +165,7 @@ function itemUI(){
  <h3>강화</h3><p>${mx?'최고 단계예요':`+${i.enhancement} → +${i.enhancement+1}: ${BASE_NAME[k]} ${bf(v)} → <span class="up">${bf(baseValue(i,i.enhancement+1))}</span>`}</p><div class="act"><button data-a="enh" ${mx||!okPay(ec)?'disabled':''}>강화${mx?'':costText(ec)}</button></div>
  ${i.randomOptions.length&&!pend?`<h3>재련</h3><p>${S.pend?'다른 장비의 재련 결과를 먼저 골라 주세요.':`잠근 옵션 ${locks.size}개는 그대로 두고, 잠글수록 비용이 두 배가 돼요.`}</p>${S.pend?'':`<div class="act wrap">${rf('all','옵션 모두 다시 뽑기',locks.size>=i.randomOptions.length)}${rf('value','수치만 다시 뽑기',locks.size>=i.randomOptions.length)}${rf('one','선택한 하나만 바꾸기',!picked)}</div>`}`:''}
  <div class="act"><button class="alt" data-a="sell" ${canDump(i)?'':'disabled'}>판매<small>${fmt(sellPrice(i))} 골드</small></button><button class="alt" data-a="break" ${canDump(i)?'':'disabled'}>분해<small>강화석 ${fmt(salvageStones(i))}</small></button></div>`:'<p>임시 보관함에 있어요. 가방을 비우고 가져오세요.</p>'}
- <p class="src">${SOURCE[i.acquisitionSource]??''}${i.sourceMonsterId?' · '+MOB_NAME[i.sourceMonsterId]:''}${i.sourceStage?` · 스테이지 ${i.sourceStage}`:''} · ${new Date(i.acquiredAt||0).toLocaleDateString('ko')}</p>`;
+ <p class="src">${SOURCE[i.acquisitionSource]??''}${i.sourceMonsterId?' · '+MOB_NAME[i.sourceMonsterId]:''}${i.sourceStage?` · ${i.sourceStage<=STAGES?stageName(i.sourceStage):i.sourceStage}`:''} · ${new Date(i.acquiredAt||0).toLocaleDateString('ko')}</p>`;
 }
 const after=()=>{save();itemUI();if($('bag').open)bagUI();ui()};
 function itemClick(e){
@@ -220,7 +221,7 @@ function drawSummon(dt){
 }
 function ratesHTML(){const row=(n,a)=>`<tr><th>${n}</th>${a.map(x=>`<td>${x}</td>`).join('')}</tr>`,q=S.stats;
  return`<table><tr><th></th>${RARITIES.map(r=>`<th style="color:${RARITY[r].color}">${RARITY[r].n}</th>`).join('')}</tr>${row('소환',GRADES.summon.map(x=>x+'%'))}${row('일반·강화',GRADES.mob.map(x=>x+'%'))}${row('정예',GRADES.elite.map(x=>x+'%'))}${row('중간 보스',GRADES.mid.map(x=>x+'%'))}${row('보스',GRADES.boss.map(x=>x+'%'))}${row('획득 수',RARITIES.map(r=>fmt(q.byRarity[r]||0)))}</table>
- <p>장비가 나올 확률: ${Object.values(KIND).map(k=>`${k.n} ${k.drop}%`).join(', ')}</p><p>소환 장비 레벨은 캐릭터 레벨(지금 ${S.level})과 같아요. 10회 소환도 하나하나 따로 뽑아요. 스킬은 등급 안의 5종이 같은 확률로 나와요. 지금까지 소환에 쓴 골드: ${fmt(q.goldSpent)}</p><p>골드 획득 경로: 사냥 ${fmt(Math.floor(S.income.monster))} · 터치 ${fmt(S.income.tap)} · 오프라인 ${fmt(Math.floor(S.income.offline))} · 판매 ${fmt(S.income.sell)}</p><p>몬스터별 드롭: ${Object.entries(q.byMonster).map(([k,n])=>`${MOB_NAME[k]} ${fmt(n)}개`).join(', ')||'아직 없음'}</p>`}
+ <p>장비가 나올 확률: ${Object.values(KIND).map(k=>`${k.n} ${k.drop}%`).join(', ')}</p><p>소환 장비 레벨은 캐릭터 레벨(지금 ${S.level})과 같아요. 10회 소환도 하나하나 따로 뽑아요. 스킬은 등급 안의 5종이 같은 확률로 나와요. 지금까지 소환에 쓴 골드: ${fmt(q.goldSpent)}</p><p>골드 획득 경로: 사냥 ${fmt(Math.floor(S.income.monster))} · 최초 클리어 ${fmt(Math.floor(S.income.clear))} · 터치 ${fmt(S.income.tap)} · 오프라인 ${fmt(Math.floor(S.income.offline))} · 판매 ${fmt(S.income.sell)}</p><p>몬스터별 드롭: ${Object.entries(q.byMonster).map(([k,n])=>`${MOB_NAME[k]} ${fmt(n)}개`).join(', ')||'아직 없음'}</p>`}
 
 /* ---------- 버튼 연결(index.html이 준비된 뒤 한 번) ---------- */
 /* ---------- 골드 터치 ---------- */
@@ -245,13 +246,13 @@ function tapInit(){const b=$('tap');b.onpointerdown=tapStart;
  b.oncontextmenu=e=>e.preventDefault();for(const k of['blur','pagehide'])addEventListener(k,tapStop);document.addEventListener('visibilitychange',()=>{if(document.hidden)tapStop()})}
 
 function gearUI(){
- skillInit();tapInit();
+ skillInit();tapInit();stageInit();
  const opts=(l,first)=>`<option value="">${first}</option>`+l.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
  $('fslot').innerHTML=opts(Object.entries(SLOTS).map(([k,s])=>[k,s.n]),'모든 부위');$('frar').innerHTML=opts(RARITIES.map((r,i)=>[i,RARITY[r].n]),'모든 등급');
  $('fmax').innerHTML=RARITIES.slice(0,5).map((r,i)=>`<option value="${i}" ${i===view_.max?'selected':''}>${RARITY[r].n}${i?' 이하':''}</option>`).join('');
  $('trash').innerHTML=RARITIES.slice(0,5).map(r=>`<label><input type="checkbox" value="${r}">${RARITY[r].n}</label>`).join('');
  for(const [id,k] of[['fslot','slot'],['frar','rarity'],['fsort','sort'],['fmax','max']])$(id).onchange=e=>{view_[k]=k==='max'?+e.target.value:e.target.value;bagUI()};
- $('trash').onchange=e=>{S.trash[e.target.value]=e.target.checked;save()};$('sound').onchange=e=>{S.sound=e.target.checked;save()};
+ $('trash').onchange=e=>{S.trash[e.target.value]=e.target.checked;save()};for(const k of['sound','music'])$(k).onchange=e=>{S[k]=e.target.checked;save()};
  const act=f=>()=>{f();save();bagUI();ui()};
  $('bagbtn').onclick=()=>{bagUI();ui();$('bag').showModal()};
  $('best').onclick=act(()=>{const n=equipBest();toast(n?`${n}개 부위를 더 좋은 장비로 바꿨어요`:'이미 가장 좋은 장비예요')});
@@ -266,5 +267,5 @@ function gearUI(){
  $('ratesbox').ontoggle=()=>$('rates').innerHTML=ratesHTML();
  $('one').onclick=()=>startSummon(1);$('ten').onclick=()=>startSummon(SUMMON.many);$('sumagain').onclick=()=>startSummon(sum.n);$('skip').onclick=endSummon;
  $('summon').addEventListener('close',()=>{endSummon();sum.state='idle'});
- $('dunbtn').onclick=()=>{if(!enterDungeon())toast(S.stage<DUNGEON.at?`던전은 스테이지 ${DUNGEON.at}부터 열려요`:dungeon?'이미 던전에 있어요':S.keys<1?`열쇠가 없어요. ${DUNGEON.minutes}분마다 하나씩 생겨요`:'지금은 들어갈 수 없어요');ui()};
+ $('dunbtn').onclick=()=>{if(!enterDungeon())toast(frontier()<DUNGEON.at?`던전은 ${stageName(DUNGEON.at)}부터 열려요`:dungeon?'이미 던전에 있어요':S.keys<1?`열쇠가 없어요. ${DUNGEON.minutes}분마다 하나씩 생겨요`:'지금은 들어갈 수 없어요');ui()};
 }

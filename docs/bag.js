@@ -7,8 +7,8 @@ const room=()=>GEAR.bag-bagItems().length;
 const canDump=i=>!isWorn(i)&&!i.isLocked&&!i.isFavorite;
 const freshStats=()=>({summons:0,goldSpent:0,byRarity:{},byMonster:{}});
 const heroBase=()=>({attack:ups('atk')*GEAR.heroScale,maxHp:ups('hp')*GEAR.heroScale,regen:ups('reg')*GEAR.heroScale,speed:ups('spd'),crit:ups('cri'),critDamage:ups('cd'),level:S.level,skill:skillRate()});
-/* 골드가 들어오는 길은 여기 하나다. 경로별 누적: monster, tap, offline, quest(퀘스트가 생기면 사용), sell */
-const freshIncome=()=>({monster:0,tap:0,offline:0,quest:0,sell:0});
+/* 골드가 들어오는 길은 여기 하나다. 경로별 누적: monster, clear(최초 클리어), tap, offline, quest(퀘스트가 생기면 사용), sell */
+const freshIncome=()=>({monster:0,tap:0,offline:0,quest:0,sell:0,clear:0});
 function earn(k,x){S.gold+=x;S.income[k]+=x}
 /* 장비, 강화, 옵션, 버프가 바뀔 때만 부른다 */
 let D=null,buffs=[];
@@ -65,17 +65,18 @@ function refineRoll(i,mode,o={}){
  S.pend={id:i.instanceId,options:refine(i,mode,o)};return true}
 function refinePick(take){const i=S.pend&&byId(S.pend.id);if(i&&take)i.randomOptions=S.pend.options;S.pend=null;if(i&&isWorn(i))recalc()}
 
-const expNeed=l=>Math.ceil(GEAR.exp.base*l**GEAR.exp.power);
+const expNeed=l=>Math.ceil(GEAR.exp.base*GEAR.exp.growth**(l-1));
 function gainExp(x){S.exp+=x;const l=S.level;while(S.exp>=expNeed(S.level)){S.exp-=expNeed(S.level);S.level++}if(S.level>l){recalc();return true}}
 function chargeKeys(now=Date.now()){const m=DUNGEON.minutes*6e4;if(S.keyT>now)S.keyT=now;const n=Math.floor((now-S.keyT)/m);S.keys=Math.min(DUNGEON.keys,S.keys+n);S.keyT=S.keys>=DUNGEON.keys?now:S.keyT+n*m}
 
 /* ---------- 저장 데이터의 장비 부분 ---------- */
+let oldRate=null;
 function loadGear(s,d,ok){
  for(const k of['stone','exp'])if(ok(d[k]))s[k]=d[k];
  if(ok(d.level))s.level=Math.max(1,Math.min(1e4,Math.floor(d.level)));
  if(ok(d.keys))s.keys=Math.min(DUNGEON.keys,Math.floor(d.keys));if(ok(d.keyT))s.keyT=d.keyT;
- s.sound=d.sound!==false;for(const r of RARITIES)if(d.trash?.[r]===true)s.trash[r]=true;
- for(const k in s.income)if(ok(d.income?.[k]))s.income[k]=d.income[k];if(ok(d.hunt))s.hunt=d.hunt;if(ok(d.base))s.base=Math.max(1,Math.min(s.stage,Math.floor(d.base)));
+ s.sound=d.sound!==false;s.music=d.music!==false;s.go=d.go!==false;s.retry=d.retry!==false;if(SPEEDS.includes(d.speed))s.speed=d.speed;for(const r of RARITIES)if(d.trash?.[r]===true)s.trash[r]=true;
+ for(const k in s.income)if(ok(d.income?.[k]))s.income[k]=d.income[k];if(ok(d.hunt))s.hunt=d.hunt;
  for(const k in s.paid)if(ok(d.paid?.[k]))s.paid[k]=Math.floor(d.paid[k]);
  for(const k of['summons','goldSpent'])if(ok(d.stats?.[k]))s.stats[k]=d.stats[k];
  for(const k of['byRarity','byMonster'])for(const [a,n] of Object.entries(d.stats?.[k]??{}))if(ok(n)&&(k==='byRarity'?a in RARITY:a in MOB))s.stats[k][a]=n;
@@ -85,9 +86,15 @@ function loadGear(s,d,ok){
  for(const k in SLOTS){const i=s.items.find(i=>i.instanceId===d.gear?.[k]);if(i&&T(i).slot===k)s.gear[k]=i.instanceId}
  const p=s.items.find(i=>i.instanceId===d.pend?.id),o=p&&okItem({...p,randomOptions:Array.isArray(d.pend.options)?d.pend.options:[]});
  if(o&&o.randomOptions.length===p.randomOptions.length)s.pend={id:p.instanceId,options:o.randomOptions};
- if(Array.isArray(d.items)||!(d.gear||d.bag||d.lv))return; // 아래는 예전 저장 데이터만
+ if(d.v===s.v){const at=x=>Number.isInteger(x)&&x>=1;s.best=ok(d.best)?Math.min(STAGES,Math.floor(d.best)):0;s.stage=Math.min(s.stage,s.best+1,STAGES);s.safe=at(d.safe)?Math.min(d.safe,Math.max(1,s.best)):1;
+  if(at(d.wall?.at)&&d.wall.at===s.best+1&&ok(d.wall.n)&&d.wall.at<=STAGES)s.wall={at:d.wall.at,n:Math.floor(d.wall.n)};return}
+ if(!(d.gear||d.bag||d.lv||d.items))return; // 아래는 2,000 스테이지 이전 저장 데이터만
+ s.stage=Math.min(STAGES,s.stage);s.best=s.stage-1;s.safe=Math.max(1,s.best);while(s.safe>1&&stageInfo(s.safe).boss)s.safe--;
+ oldRate=4*1.25**(s.stage-1)*(ok(d.hunt)?d.hunt:2);s.hunt/=ok(d.hunt)?4:1; // 자리를 비운 마지막 보상은 예전 기준으로 준다. 예전 측정값은 4배속 실제 시간 기준
+ if(Array.isArray(d.items)){try{localStorage.setItem(KEY+'-v1',JSON.stringify(d))}catch{}
+  for(const i of[...s.items,...s.box])i.itemLevel=newLevel(i.itemLevel);s.exp=Math.min(1,s.exp/(110*s.level**1.6))*expNeed(s.level);return}
  try{localStorage.setItem(KEY+'-old',JSON.stringify(d))}catch{}
- s.level=s.base=s.stage;
+ s.level=s.stage;
  for(const k in OLD_SLOT){const i=d.gear?.[k]?.s===k&&fromOld(d.gear[k]);if(i){s.items.push(i);s.gear[T(i).slot]=i.instanceId}}
  for(const x of Array.isArray(d.bag)?d.bag:[]){const i=fromOld(x);if(i)s.items.push(i)}
 }

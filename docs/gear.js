@@ -89,7 +89,8 @@ function okItem(i){
   randomOptions:i.randomOptions.filter(o=>o&&POOL[t.slot].includes(o.stat)&&Number.isFinite(o.value)&&o.value>=0&&!seen.has(o.stat)&&seen.add(o.stat)).slice(0,rar(i).opts).map(o=>({stat:o.stat,value:o.value}))}}
 /* 예전 장비 {s:부위, r:0~4, p:스테이지}를 같은 등급 순서와 레벨의 새 장비로 바꾼다 */
 const OLD_SLOT={sword:'weapon',helm:'helmet',shield:'shield',cape:'ring2'};
-const fromOld=i=>i&&Object.hasOwn(OLD_SLOT,i.s)&&Number.isInteger(i.r)&&i.r>=0&&i.r<5&&Number.isInteger(i.p)&&i.p>0?makeItem({slot:OLD_SLOT[i.s],rarity:i.r,level:i.p,src:{acquisitionSource:'legacy',sourceStage:i.p}}):null;
+const newLevel=l=>1+Math.floor((l-1)*Math.log(GEAR.oldGrowth)/Math.log(GEAR.levelGrowth));
+const fromOld=i=>i&&Object.hasOwn(OLD_SLOT,i.s)&&Number.isInteger(i.r)&&i.r>=0&&i.r<5&&Number.isInteger(i.p)&&i.p>0?makeItem({slot:OLD_SLOT[i.s],rarity:i.r,level:newLevel(i.p),src:{acquisitionSource:'legacy',sourceStage:i.p}}):null;
 
 /* ---------- 설명 글 ---------- */
 const pc=x=>+x.toFixed(2)+'%';
