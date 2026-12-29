@@ -39,13 +39,26 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 #ups b{font-size:17px}#ups small{font-size:13px}#ups small:nth-child(even){text-align:right}
 dialog{border:0;border-radius:20px;background:var(--cream);color:var(--ink);text-align:center;padding:28px;max-width:320px}
 dialog::backdrop{background:#2a1230b0}
+#bagbtn{position:absolute;right:16px;bottom:8px;background:var(--cream);color:var(--ink);font-weight:700;padding:0 16px}
+#bagbtn b{background:var(--red);color:#fff;border-radius:99px;padding:2px 8px;margin-left:6px;font-size:14px}#bagbtn b:empty{display:none}
+#bag{width:min(94vw,480px);max-width:none;max-height:88%;padding:16px;text-align:left}
+#bag h2{font:400 26px/1 'Black Han Sans',sans-serif;margin:0}#bag header,#bag .act{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#bag button{width:auto;padding:0 12px;font-size:14px}#bag .act button{flex:1}#bag .alt{background:var(--plum)}
+#worn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+#worn div{background:#f3dcc0;border-radius:12px;padding:8px 2px;text-align:center;font-size:13px}
+#list{list-style:none;margin:10px 0 0;padding:0}
+#list li{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #2a123026;font-size:14px}
+#list strong,#list span{display:block}#list .up{color:#1c7a35}#list .dn{color:#b3261e}
+.it{width:34px;height:34px;padding:5px;border-radius:9px;fill:#fff;display:inline-block;vertical-align:middle}
 dialog .big{font-size:36px;margin:8px 0 18px}dialog p{margin:0}
 dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 </style></head><body>
 <div id="scene"><canvas id="cv" role="img" aria-label="스틱맨 검사가 적과 자동으로 싸우는 장면"></canvas>
-<div id="top"><h1 id="stage">스테이지 1</h1><b id="gold">0</b></div></div>
+<div id="top"><h1 id="stage">스테이지 1</h1><b id="gold">0</b></div><button id="bagbtn">아이템<b id="newn"></b></button></div>
 <div id="panel"><div id="skills"></div><div id="ups"></div></div>
 <dialog id="off"><p id="offt"></p><div class="big" id="offg"></div><form method="dialog"><button id="offok">계속 싸우기</button></form></dialog>
+<dialog id="bag" aria-labelledby="bagt"><header><h2 id="bagt">아이템</h2><button id="bagx" class="alt">닫기</button></header>
+<div id="worn"></div><div class="act"><button id="best">가장 좋은 장비 장착</button><button id="junk" class="alt">약한 장비 모두 판매</button></div><ul id="list"></ul></dialog>
 <script src="sprites.js"></script>
 <script>
 const $=i=>document.getElementById(i), KEY='sunset-stickman-1';
@@ -66,6 +79,11 @@ const MOB={goblin:{hp:20,atk:4,v:45,h:62,at:1},slime:{hp:30,atk:3,v:34,h:50,at:1
  golem:{hp:230,atk:12,v:28,h:138,at:1/0},orc:{hp:190,atk:14,v:32,h:138,at:1/0},spider:{hp:170,atk:12,v:44,h:112,at:1/0},demon:{hp:210,atk:15,v:32,h:142,at:1/0}};
 const BOSS=['golem','orc','spider','demon'];
 const reach=e=>HX+24+e.w*.36; // 맞붙는 거리
+const SPEED=4; // 게임 진행 배속
+const SLOT={sword:{n:'검',k:'atk',f:'공격력',d:'M20 2l2 2L10 17l3 3-2 2-4-4-4 4-2-2 4-4-3-3 2-2 3 3z'},helm:{n:'투구',k:'hp',f:'체력',d:'M12 2a9 9 0 0 0-9 9v9h5v-6h11v-3a9 9 0 0 0-7-9zM10 9h2v3h-2zm5 0h2v3h-2z'},
+ shield:{n:'방패',k:'reg',f:'초당 회복',d:'M12 1l9 3v8c0 6-5 9-9 11-4-2-9-5-9-11V4z'},cape:{n:'망토',k:'gold',f:'골드',d:'M8 2h8l1 4 5 15-5-2-5 3-5-3-5 2L7 6z'}};
+const RARE=[['일반','#8d7f8b',1,60],['고급','#3f9a4c',1.6,25],['희귀','#2f7fd6',2.5,10],['영웅','#8d45d8',4,4],['전설','#e08a00',6.5,1]]; // 이름, 색, 효과 배율, 확률(%)
+const BAG=30;
 const HX=80, WAVES=5, OFFMAX=8*3600;
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -74,7 +92,8 @@ function fmt(n){
  const i=Math.floor(Math.log10(n)/4+1e-9);
  return i>5?n.toExponential(2):(n/1e4**i).toFixed(2)+'만억조경해'[i-1];
 }
-const fresh=()=>({gold:0,stage:1,auto:true,t:Date.now(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
+const okItem=i=>!!i&&Object.hasOwn(SLOT,i.s)&&!!RARE[i.r]&&Number.isInteger(i.p)&&i.p>0;
+const fresh=()=>({gold:0,stage:1,auto:true,t:Date.now(),gear:{},bag:[],lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
 function load(){
  const s=fresh();
  try{
@@ -83,21 +102,45 @@ function load(){
   if(ok(d.stage))s.stage=Math.max(1,Math.floor(d.stage));
   if(ok(d.t))s.t=d.t;
   s.auto=d.auto!==false;
+  if(Array.isArray(d.bag))s.bag=d.bag.filter(okItem).slice(0,BAG);
+  for(const k in SLOT)if(okItem(d.gear?.[k])&&d.gear[k].s===k)s.gear[k]=d.gear[k];
   for(const u of UPS)if(ok(d.lv?.[u.k]))s.lv[u.k]=Math.min(u.max??1e4,Math.floor(d.lv[u.k]));
  }catch{}
  return s;
 }
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
-const stat=k=>UPS.find(u=>u.k===k).v(S.lv[k]);
+const power=i=>i?Math.round((8+i.p*.5)*RARE[i.r][2]):0; // 장비 효과(%)
+const bonus=k=>1+Object.values(S.gear).reduce((a,i)=>a+(SLOT[i.s].k===k?power(i):0),0)/100;
+const stat=k=>UPS.find(u=>u.k===k).v(S.lv[k])*bonus(k);
 const cost=u=>Math.ceil(u.base*1.15**S.lv[u.k]);
 const canBuy=u=>S.stage>=u.at&&S.lv[u.k]<(u.max??1e4)&&S.gold>=cost(u);
-const reward=()=>4*1.25**(S.stage-1);
+const reward=()=>4*1.25**(S.stage-1)*bonus('gold');
 function buy(u){
  if(!canBuy(u))return false;
  const old=stat('hp');S.gold-=cost(u);S.lv[u.k]++;hp+=stat('hp')-old;return true;
 }
-function offlineGold(sec){return Math.floor(Math.min(OFFMAX,Math.max(0,sec))*reward()*.15)}
+// 한 스테이지를 깨며 버는 골드: 웨이브마다 2+번호 마리, 보스는 10마리 몫
+const stageGold=()=>{let n=10;for(let w=1;w<WAVES;w++)n+=2+w;return n*reward()};
+// 자리를 비운 동안: 1분마다 현재 스테이지 보상의 0.1배
+const offlineGold=sec=>Math.floor(stageGold()*Math.floor(Math.min(OFFMAX,Math.max(0,sec))/60)/10);
+const price=i=>12*1.25**(i.p-1)*(i.r+1);
+function drop(e){
+ if(!e.boss&&Math.random()>.03)return;
+ let q=Math.random()*100,r=0;while(r<RARE.length-1&&(q-=RARE[r][3])>=0)r++;
+ const ks=Object.keys(SLOT),i={s:ks[Math.floor(Math.random()*ks.length)],r,p:S.stage},full=S.bag.length>=BAG;
+ if(full)S.gold+=price(i);else{S.bag.push(i);unseen++}
+ nums.push({x:e.x,y:e.h+30,t:1.6,s:RARE[r][0]+' '+SLOT[i.s].n+(full?' 판매':''),c:true});
+ if($('bag').open)bagUI();
+}
+function equip(n){
+ const i=S.bag[n];if(!i)return;const old=S.gear[i.s],h=hp/stat('hp');
+ S.gear[i.s]=i;if(old)S.bag[n]=old;else S.bag.splice(n,1);hp=h*stat('hp');
+}
+function sell(n){const [i]=S.bag.splice(n,1);if(i)S.gold+=price(i)}
+function equipBest(){for(const k in SLOT){let b=-1;S.bag.forEach((i,n)=>{if(i.s===k&&power(i)>power(S.bag[b]??S.gear[k]))b=n});if(b>=0)equip(b)}}
+function sellWeak(){for(let n=S.bag.length;n--;)if(power(S.bag[n])<=power(S.gear[S.bag[n].s]))sell(n)}
 
+let unseen=0; // 아직 보지 않은 새 장비 수
 let S=load(), hp=stat('hp'), wave=1, foes=[], dead=[], shots=[], nums=[], fx=null, cds=[0,0,0];
 let atkT=0, swing=0, run=1.2, down=0, scroll=0, clock=0, shake=0, note='', noteT=0;
 
@@ -112,7 +155,7 @@ function hurt(e,dmg,crit){
  if(e.hp<=0)return;
  e.hp-=dmg;e.hit=.12;
  nums.push({x:e.x+Math.random()*16-8,y:e.h+(MOB[e.k].air||0)+4,t:.8,s:fmt(dmg),c:crit});
- if(e.hp<=0){S.gold+=reward()*(e.boss?10:1);dead.push({...e,t:.7});foes=foes.filter(f=>f!==e);if(e.boss)shake=.4}
+ if(e.hp<=0){S.gold+=reward()*(e.boss?10:1);drop(e);dead.push({...e,t:.7});foes=foes.filter(f=>f!==e);if(e.boss)shake=.4}
 }
 function cast(i){
  if(S.stage<SKILLS[i].at||cds[i]>0||down>0||!foes.length)return false;
@@ -123,10 +166,10 @@ function autoCast(){
  if(hp<stat('hp')*.5)cast(2);
 }
 function step(dt){
- clock+=dt;noteT-=dt;shake-=dt;swing-=dt;
+ clock+=dt/2;noteT-=dt/SPEED;shake-=dt;swing-=dt;
  cds=cds.map(c=>Math.max(0,c-dt));
  if(fx&&(fx.t-=dt)<=0)fx=null;
- nums=nums.filter(n=>(n.t-=dt)>0);dead=dead.filter(e=>(e.t-=dt)>0);
+ nums=nums.filter(n=>(n.t-=dt/2)>0);dead=dead.filter(e=>(e.t-=dt)>0);
  if(down>0){if((down-=dt)<=0){hp=stat('hp');wave=1;foes=[];run=1}return}
  hp=Math.min(stat('hp'),hp+stat('reg')*dt);
  if(!foes.length){
@@ -359,6 +402,18 @@ $('skills').innerHTML=SKILLS.map((s,i)=>`<button id="s${i}"><i></i><span></span>
 $('ups').innerHTML=UPS.map(u=>`<button id="u-${u.k}"><b>${u.n}</b><small></small><small></small><small></small></button>`).join('');
 SKILLS.forEach((s,i)=>$('s'+i).onclick=()=>cast(i));
 $('auto').onclick=()=>{S.auto=!S.auto;save();ui()};
+const icon=i=>`<svg class="it" viewBox="0 0 24 24" style="background:${i.r==null?'#cbb39a':RARE[i.r][1]}" aria-hidden="true"><path fill-rule="evenodd" d="${SLOT[i.s].d}"/></svg>`;
+function bagUI(){
+ $('worn').innerHTML=Object.keys(SLOT).map(k=>{const i=S.gear[k];return`<div>${icon(i??{s:k})}<br>${i?RARE[i.r][0]+' '+SLOT[k].n:'빈 '+SLOT[k].n}<br><strong>${i?SLOT[k].f+' +'+power(i)+'%':'-'}</strong></div>`}).join('');
+ $('list').innerHTML=S.bag.map((i,n)=>{const d=power(i)-power(S.gear[i.s]);
+  return`<li>${icon(i)}<div><strong>${RARE[i.r][0]} ${SLOT[i.s].n}</strong><span>${SLOT[i.s].f} +${power(i)}% <em class="${d>0?'up':'dn'}">${d>0?'▲'+d:d<0?'▼'+-d:'같음'}</em></span></div><button data-e="${n}">장착</button><button class="alt" data-s="${n}">${fmt(Math.floor(price(i)))}에 판매</button></li>`}).join('')||'<li style="display:block">아직 장비가 없어요. 보스를 잡으면 반드시 하나 나옵니다.</li>';
+ put($('bagt'),`아이템 ${S.bag.length}/${BAG}`);unseen=0;
+}
+const act=f=>()=>{f();save();bagUI();ui()};
+$('bagbtn').onclick=()=>{S.bag.sort((a,b)=>power(b)-power(a));bagUI();ui();$('bag').showModal()};
+$('bagx').onclick=()=>$('bag').close();
+$('best').onclick=act(equipBest);$('junk').onclick=act(sellWeak);
+$('list').onclick=e=>{const d=e.target.closest('button')?.dataset;if(d?.e)act(()=>equip(+d.e))();else if(d?.s)act(()=>sell(+d.s))()};
 let hold=0,held=false;
 const stop=()=>{clearInterval(hold);hold=0};
 for(const u of UPS){const b=$('u-'+u.k);
@@ -371,10 +426,11 @@ function put(e,s){if(e.textContent!==s)e.textContent=s}
 function ui(){
  put($('stage'),'스테이지 '+S.stage);put($('gold'),fmt(Math.floor(S.gold))+' 골드');
  SKILLS.forEach((s,i)=>{const b=$('s'+i),lock=S.stage<s.at;b.disabled=lock;put(b.lastChild,lock?s.at+'스테이지 해금':s.n);b.firstChild.style.transform=`scaleY(${cds[i]/s.cd})`});
+ put($('newn'),unseen?String(unseen):'');
  $('auto').setAttribute('aria-pressed',S.auto);
  for(const u of UPS){const b=$('u-'+u.k),[,lv,val,c]=b.children,l=S.lv[u.k],lock=S.stage<u.at,max=l>=(u.max??1e4);
   b.setAttribute('aria-disabled',!canBuy(u));
-  put(lv,lock?'':'Lv.'+l);put(val,lock?u.at+'스테이지 해금':u.f(u.v(l)));put(c,lock?'':max?'최대':fmt(cost(u))+' 골드')}
+  put(lv,lock?'':'Lv.'+l);put(val,lock?u.at+'스테이지 해금':u.f(+stat(u.k).toFixed(4)));put(c,lock?'':max?'최대':fmt(cost(u))+' 골드')}
 }
 function welcome(){
  const sec=(Date.now()-S.t)/1000;
@@ -390,7 +446,8 @@ welcome();ui();
 let last=performance.now(),uiT=0,slow=0;
 function loop(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
  slow=Math.max(0,slow+(dt>.024?dt:-dt));if(slow>2&&sharp>1){sharp=1;size()} // 느린 프레임이 이어지면 해상도를 낮춘다
- step(dt);render();if((uiT-=dt)<=0){uiT=.1;ui()}requestAnimationFrame(loop)}
+ for(let i=0;i<SPEED;i++)step(dt);
+ render();if((uiT-=dt)<=0){uiT=.1;ui()}requestAnimationFrame(loop)}
 ready.then(()=>{last=performance.now();requestAnimationFrame(loop)}).catch(()=>{put($('stage'),'그림을 불러오지 못했어요. 앱을 다시 열어 주세요')});
 // 첫 실행: 게임 전체를 폰에 저장하고, 끝나면 알려 준다
 const sw=navigator.serviceWorker;
