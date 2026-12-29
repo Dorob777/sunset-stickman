@@ -26,7 +26,7 @@ const GEAR={
  enhanceGold:{base:30,level:1.008,step:1.2,rarity:.5}, enhanceStone:{base:1,step:1.13},
  refineStone:4, refineGold:60, refineLock:2, refineMode:{all:1,one:.6,value:.5}, // 잠금 하나마다 비용 x2
  sell:12, sellLevel:1.008,
- bag:150, box:200,           // 가방과 임시 보관함 칸 수
+ bag:200, box:200,           // 가방(착용 장비는 세지 않는다)과 임시 보관함 칸 수
  refund:.7,                   // 분해할 때 강화에 쓴 강화석을 돌려주는 비율
  perfect:.01,                 // 옵션이 정확히 최대 수치로 나올 확률
  quality:[[.3,'하급','#8b8b8b'],[.6,'중급','#3f9a4c'],[.85,'상급','#2f7fd6'],[1,'최상급','#a24de0'],[1/0,'완벽','#e07a00']],
@@ -38,6 +38,9 @@ const GEAR={
  offElement:.5,               // 무기 속성과 다른 속성 피해 옵션의 반영 비율
  levelBonus:.02, exp:{base:270,growth:1.007}, // 캐릭터 레벨 1당 공격력과 체력 +2%
  power:{unique:.05,legendary:.1,relic:.18,growth:.15}}; // 전투력 표시에서 고유 효과와 성장 옵션의 비중
+
+/* 장비 등급 합성: 필요한 재료 수, 골드 비용, 성공률(0~1) */
+const FUSION={need:5,gold:0,success:1};
 
 /* 등급 확률표(%). 노멀, 매직, 레어, 유니크, 전설, 유물 순서이고 합계는 100이어야 한다 */
 const GRADES={mob:[60,25,10,4,.9,.1],elite:[45,30,15,7,2.7,.3],mid:[30,30,23,12,4.5,.5],boss:[15,25,30,20,9,1],summon:[45,30,15,7,2.7,.3]};

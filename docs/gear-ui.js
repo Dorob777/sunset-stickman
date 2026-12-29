@@ -123,14 +123,14 @@ function toast(msg,r){const e=$('toast');([...document.querySelectorAll('dialog[
 
 /* ---------- 아이템 창 ---------- */
 const icon=t=>`<i class="ic" style="background-position:${t.art%ICONS.cols/(ICONS.cols-1)*100}% ${Math.floor(t.art/ICONS.cols)/(ICONS.rows-1)*100}%${t.hue?`;filter:hue-rotate(${t.hue}deg)`:''}"></i>`;
-function cell(i,mark=''){const t=T(i);return`<button class="cell r${t.r}" style="--c:${rcol(t.r)}" data-id="${i.instanceId}" aria-label="${rar(i).n} ${t.n} 레벨 ${i.itemLevel}${i.enhancement?' +'+i.enhancement:''}">${icon(t)}<small>Lv.${i.itemLevel}</small>${i.enhancement?`<b>+${i.enhancement}</b>`:''}<em>${i.isLocked?'잠금':i.isFavorite?'★':''}</em>${mark}</button>`}
+function cell(i,mark=''){const t=T(i);return`<button class="cell r${t.r}" style="--c:${rcol(t.r)}" data-id="${i.instanceId}" aria-label="${rar(i).n} ${t.n} 레벨 ${i.itemLevel}${i.enhancement?' +'+i.enhancement:''}">${icon(t)}${isWorn(i)?'<span class="tag">EQUIPPED</span>':i.isNew?'<span class="tag nw">NEW</span>':''}<small>Lv.${i.itemLevel}</small>${i.enhancement?`<b>+${i.enhancement}</b>`:''}<em>${i.isLocked?'잠금':i.isFavorite?'★':''}</em>${mark}</button>`}
 const view_={slot:'',rarity:'',sort:'power',max:1};
 function shown(){return bagItems().filter(i=>(!view_.slot||T(i).slot===view_.slot)&&(view_.rarity===''||T(i).r===+view_.rarity))}
 let listed=[]; // 화면에 보이는 장비. 창을 연 사이 주운 장비가 함께 정리되지 않게 한다
 function bagUI(){
  const now=power(statsNow(),S.stage);
  $('worn').innerHTML=Object.keys(SLOTS).map(k=>{const i=byId(S.gear[k]);return i?cell(i):`<div class="cell none">${SLOTS[k].n}</div>`}).join('')+`<div class="cp">전투력<b>${fmt(Math.floor(now))}</b></div>`;
- const pw=new Map(shown().map(i=>[i,itemPower(i)])),l=[...pw.keys()].sort((a,b)=>b.isFavorite-a.isFavorite||(view_.sort==='power'?pw.get(b)-pw.get(a):b.acquiredAt-a.acquiredAt));
+ const pw=new Map(shown().map(i=>[i,itemPower(i)])),l=[...pw.keys()].sort((a,b)=>b.isFavorite-a.isFavorite||(view_.sort==='power'?pw.get(b)-pw.get(a):view_.sort==='level'?b.itemLevel-a.itemLevel:b.acquiredAt-a.acquiredAt));
  listed=l;$('list').innerHTML=l.map(i=>cell(i,pw.get(i)>now?'<u>▲</u>':'')).join('')||'<p>여기에 해당하는 장비가 없어요. 보스는 반드시 장비를 떨어뜨려요.</p>';
  put($('bagt'),`아이템 ${bagItems().length}/${GEAR.bag}`);
  $('boxbtn').hidden=!S.box.length;put($('boxbtn'),`임시 보관함 ${S.box.length}개 가져오기`);
@@ -144,34 +144,42 @@ function twice(b,msg,f){if(b.dataset.ask){b.dataset.ask='';return f()}b.dataset.
 
 /* ---------- 장비 상세, 강화, 재련 ---------- */
 let cur=null,locks=new Set,picked=null;
-const ROWS=[['attack','공격력'],['defense','방어력'],['maxHp','최대 체력'],['attackSpeed','공격속도',2],['criticalChance','치명타 확률','%'],['criticalDamage','치명타 피해','%'],['skillDamage','스킬 피해','%'],['basicDamage','기본 공격 피해','%'],['bossDamage','보스 추가 피해','%'],['cooldownReduction','대기시간 감소','%'],['lifeSteal','생명력 흡수','%'],['dodgeChance','회피','%'],['blockChance','방패 방어','%'],['damageReduction','피해 감소','%'],['goldGain','골드','%'],['expGain','경험치','%'],['dropRate','드롭률','%']];
+/* 최종 능력치 표. [능력치, 이름, 단위, 항상 표시] 그 밖의 옵션은 어느 한쪽에라도 있을 때만 나온다 */
+const ROWS=[['attack','공격력','',1],['defense','방어력','',1],['maxHp','최대 체력','',1],['attackSpeed','공격속도',2,1],['criticalChance','치명타 확률','%',1],['criticalDamage','치명타 피해','%',1],['armorPenetration','방어력 관통','%',1],['damageReduction','피해 감소','%',1],['lifeSteal','생명력 흡수','%',1],['skillDamage','스킬 피해','%',1],['regen','초당 회복','']];
+for(const k in OPTION)if(!/(Flat|Percent)$|^hpRegen$/.test(k)&&!ROWS.some(r=>r[0]===k))ROWS.push([k,OPT(k).n,'%']);
+function statTable(a,b,diff){const row=(n,x,y,u)=>{const f=v=>u===2?v.toFixed(2):u?pc(v):fmt(Math.round(v)),d=y-x,z=Math.abs(d)<.005||f(x)===f(y);return z&&diff?'':`<tr><th>${n}</th><td>${f(x)}</td><td>${f(y)}</td><td class="${z?'same':d>0?'up':'dn'}">${z?'변화 없음':(d>0?'▲ +':'▼ -')+f(Math.abs(d))}</td></tr>`};
+ return`<table class="cmp"><tr><th></th><td>지금</td><td>교체 후</td><td>변화</td></tr>${row('전투력',power(a,S.stage),power(b,S.stage),'')}${ROWS.map(([k,n,u,must])=>must||a[k]>.005||b[k]>.005?row(n,a[k],b[k],u):'').join('')}</table>`}
 const delta=(d,f)=>Math.abs(d)<.005?'<span>변화 없음</span>':`<span class="${d>0?'up':'dn'}">${d>0?'▲ +':'▼ -'}${f(Math.abs(d))}</span>`;
 function optRow(o,i,ctl=''){const q=quality(o,i);return`<li>${ctl}<div><span>${statText(o.stat,o.value)}</span><small style="color:${q.c}">${q.n}</small><div class="ga"><i style="width:${Math.max(4,q.p*100)}%;background:${q.c}"></i></div>${q.lo!=null?`<small>범위 ${fmt(q.lo)}~${fmt(q.hi)}</small>`:''}</div></li>`}
 const costText=c=>`<small>${fmt(c.gold)} 골드 · 강화석 ${fmt(c.stone)}</small>`;
-const SOURCE={monsterDrop:'몬스터 드롭',goldSummon:'골드 소환',dungeon:'던전',treasureChest:'보물상자',firstClear:'최초 클리어 보상',offline:'오프라인 보상',legacy:'이전 버전 장비'};
-function openItem(i){if(!i)return;cur=i.instanceId;locks=new Set;picked=null;itemUI();if(!$('item').open)$('item').showModal();$('item').scrollTop=0}
+const SOURCE={monsterDrop:'몬스터 드롭',goldSummon:'골드 소환',dungeon:'던전',treasureChest:'보물상자',firstClear:'최초 클리어 보상',equipmentFusion:'장비 합성',offline:'오프라인 보상',legacy:'이전 버전 장비'};
+function itemCard(i,label,id=''){if(!i)return`<div class="card none" style="--c:#cbb39a">${label}<br>비어 있음</div>`;const t=T(i),k=SLOTS[t.slot].stat,v=baseValue(i);
+ return`<div class="card" style="--c:${rcol(t.r)}"><p>${label}</p>${icon(t)}<b ${id&&`id="${id}"`}>${t.n}${i.enhancement?' +'+i.enhancement:''}</b><p><strong style="color:${rcol(t.r)}">${rar(i).n}</strong> · Lv.${i.itemLevel} · 강화 +${i.enhancement}</p><ul><li>${BASE_NAME[k]} +${k==='skillDamage'?pc(v):fmt(Math.round(v))}</li><li>${statText(ELEMENT[t.el].innate[0],ELEMENT[t.el].innate[1]*rar(i).innate)}</li></ul>${i.randomOptions.length?`<ul>${i.randomOptions.map(o=>`<li>${statText(o.stat,o.value)}</li>`).join('')}</ul>`:''}${t.fx?`<ul><li>${t.fx.name}: ${fxText(t.fx)}</li></ul>`:''}</div>`}
+function openItem(i){if(!i)return;i.isNew=false;cur=i.instanceId;locks=new Set;picked=null;itemUI();if(!$('item').open)$('item').showModal();$('item').scrollTop=0}
 function itemUI(){
  const i=byId(cur)??S.box.find(x=>x.instanceId===cur);if(!i)return $('item').close();
  const t=T(i),on=isWorn(i),k=SLOTS[t.slot].stat,v=baseValue(i),bf=x=>k==='skillDamage'?pc(x):fmt(Math.round(x)),pend=S.pend?.id===cur&&S.pend,mx=i.enhancement>=MAXENH,ec=enhanceCost(i);
- const now=statsNow(),nx=statsWith(i),dp=power(nx,S.stage)-power(now,S.stage);
+ const now=statsNow(),nx=statsWith(i);
  const okPay=c=>S.gold>=c.gold&&S.stone>=c.stone,rf=(m,txt,dis)=>{const c=refineCost(i,m,m==='one'?0:locks.size);return`<button data-r="${m}" ${dis||!okPay(c)?'disabled':''}>${txt}${costText(c)}</button>`};
- $('itemb').innerHTML=`<div class="hd r${t.r}" style="--c:${rcol(t.r)}"><div class="pic">${icon(t)}</div><div><strong style="color:${rcol(t.r)}">${rar(i).n} ${SLOTS[t.slot].n}</strong><h2 id="itemt">${t.n}${i.enhancement?' +'+i.enhancement:''}</h2><small>${t.en} · Lv.${i.itemLevel} · ${ELEMENT[t.el].n} 속성</small></div></div>
- <h3>기본 능력치</h3><p class="base">${BASE_NAME[k]} <b>+${bf(v)}</b></p><p>${statText(ELEMENT[t.el].innate[0],ELEMENT[t.el].innate[1]*rar(i).innate)} <small>(${ELEMENT[t.el].n} 속성)</small></p>
+ $('itemb').innerHTML=`${on?`<div class="hd r${t.r}" style="--c:${rcol(t.r)}"><div class="pic">${icon(t)}</div><div><strong style="color:${rcol(t.r)}">${rar(i).n} ${SLOTS[t.slot].n} · 착용 중</strong><h2 id="itemt">${t.n}${i.enhancement?' +'+i.enhancement:''}</h2><small>${t.en} · Lv.${i.itemLevel} · ${ELEMENT[t.el].n} 속성</small></div></div>
+ <h3>기본 능력치</h3><p class="base">${BASE_NAME[k]} <b>+${bf(v)}</b></p><p>${statText(ELEMENT[t.el].innate[0],ELEMENT[t.el].innate[1]*rar(i).innate)} <small>(${ELEMENT[t.el].n} 속성)</small></p>`
+ :`<div class="duo">${itemCard(byId(S.gear[t.slot]),'착용 중')}${itemCard(i,'선택한 장비','itemt')}</div><h3>교체하면 바뀌는 최종 능력치</h3>${statTable(now,nx)}`}
  ${i.randomOptions.length?`<h3>랜덤 옵션</h3><ul class="op">${i.randomOptions.map(o=>optRow(o,i,pend?'':`<label><input type="checkbox" data-l="${o.stat}" ${locks.has(o.stat)?'checked':''}>잠금</label><label><input type="radio" name="pk" data-p="${o.stat}" ${picked===o.stat?'checked':''}>선택</label>`)).join('')}</ul>`:''}
- ${t.fx?`<h3>${['','','','유니크','전설','유물'][t.r]} 효과: ${t.fx.name}</h3><p class="fxp" style="--c:${rcol(t.r)}">${fxText(t.fx)}</p>`:''}
+ ${on&&t.fx?`<h3>${['','','','유니크','전설','유물'][t.r]} 효과: ${t.fx.name}</h3><p class="fxp" style="--c:${rcol(t.r)}">${fxText(t.fx)}</p>`:''}
  ${pend?`<h3>재련 결과</h3><ul class="op new">${pend.options.map(o=>optRow(o,i)).join('')}</ul><p>전투력 ${delta(power(statsWith({...i,randomOptions:pend.options}),S.stage)-power(nx,S.stage),x=>fmt(Math.round(x)))}</p><div class="act"><button data-a="old" class="alt">이전 옵션 유지</button><button data-a="new">새 옵션 적용</button></div>`:''}
- <h3>${on?'착용 중':'착용하면'}</h3>${on?'<p>지금 착용하고 있는 장비예요.</p>':`<ul class="df"><li>전투력 ${delta(dp,x=>fmt(Math.round(x)))}</li>${ROWS.map(([k,n,u])=>[n,nx[k]-now[k],u]).filter(x=>Math.abs(x[1])>.005).map(([n,d,u])=>`<li>${n} ${delta(d,x=>u===2?x.toFixed(2):u?pc(x):fmt(Math.round(x)))}</li>`).join('')}</ul>`}
- ${byId(cur)?`<div class="act"><button data-a="${on?'off':'on'}">${on?'장착 해제':'장착'}</button><button class="alt" data-a="lock">${i.isLocked?'잠금 풀기':'잠금'}</button><button class="alt" data-a="fav">${i.isFavorite?'★ 해제':'☆ 즐겨찾기'}</button></div>
- <h3>강화</h3><p>${mx?'최고 단계예요':`+${i.enhancement} → +${i.enhancement+1}: ${BASE_NAME[k]} ${bf(v)} → <span class="up">${bf(baseValue(i,i.enhancement+1))}</span>`}</p><div class="act"><button data-a="enh" ${mx||!okPay(ec)?'disabled':''}>강화${mx?'':costText(ec)}</button></div>
+ ${byId(cur)?`<h3>강화</h3><p>${mx?'최고 단계예요':`+${i.enhancement} → +${i.enhancement+1}: ${BASE_NAME[k]} ${bf(v)} → <span class="up">${bf(baseValue(i,i.enhancement+1))}</span>`}</p>${mx?'':`<p>비용 ${costText(ec)}</p>`}
  ${i.randomOptions.length&&!pend?`<h3>재련</h3><p>${S.pend?'다른 장비의 재련 결과를 먼저 골라 주세요.':`잠근 옵션 ${locks.size}개는 그대로 두고, 잠글수록 비용이 두 배가 돼요.`}</p>${S.pend?'':`<div class="act wrap">${rf('all','옵션 모두 다시 뽑기',locks.size>=i.randomOptions.length)}${rf('value','수치만 다시 뽑기',locks.size>=i.randomOptions.length)}${rf('one','선택한 하나만 바꾸기',!picked)}</div>`}`:''}
- <div class="act"><button class="alt" data-a="sell" ${canDump(i)?'':'disabled'}>판매<small>${fmt(sellPrice(i))} 골드</small></button><button class="alt" data-a="break" ${canDump(i)?'':'disabled'}>분해<small>강화석 ${fmt(salvageStones(i))}</small></button></div>`:'<p>임시 보관함에 있어요. 가방을 비우고 가져오세요.</p>'}
- <p class="src">${SOURCE[i.acquisitionSource]??''}${i.sourceMonsterId?' · '+MOB_NAME[i.sourceMonsterId]:''}${i.sourceStage?` · ${i.sourceStage<=STAGES?stageName(i.sourceStage):i.sourceStage}`:''} · ${new Date(i.acquiredAt||0).toLocaleDateString('ko')}</p>`;
+`:'<p>임시 보관함에 있어요. 가방을 비우고 가져오세요.</p>'}
+ <p class="src">${SOURCE[i.acquisitionSource]??''}${i.sourceMonsterId?' · '+MOB_NAME[i.sourceMonsterId]:''}${i.sourceStage?` · ${i.sourceStage<=STAGES?stageName(i.sourceStage):i.sourceStage}`:''} · ${new Date(i.acquiredAt||0).toLocaleString('ko',{dateStyle:'short',timeStyle:'short'})}</p>
+ <div class="act bar four">${byId(cur)?`<button data-a="${on?'off':'on'}">${on?'장비 해제':'장비 장착'}</button><button class="alt" data-a="lock">${i.isLocked?'잠금 풀기':'장비 잠금'}</button><button class="alt" data-a="fav">${i.isFavorite?'★ 해제':'즐겨찾기'}</button><button data-a="enh" ${mx||!okPay(ec)?'disabled':''}>강화<small>${mx?'최고':'+'+(i.enhancement+1)}</small></button>
+ <button class="alt" data-a="fuse" ${canFuse(i)?'':'disabled'}>합성</button><button class="alt" data-a="sell" ${canDump(i)?'':'disabled'}>판매<small>${fmt(sellPrice(i))} 골드</small></button><button class="alt" data-a="break" ${canDump(i)?'':'disabled'}>분해<small>강화석 ${fmt(salvageStones(i))}</small></button>`:''}<button class="alt" data-a="close">닫기</button></div>`;
 }
 const after=()=>{save();itemUI();if($('bag').open)bagUI();ui()};
 function itemClick(e){
- const b=e.target.closest('button');if(!b||b.disabled)return;const i=byId(cur),a=b.dataset.a;if(!i)return;
+ const b=e.target.closest('button');if(!b||b.disabled)return;const i=byId(cur),a=b.dataset.a;if(a==='close')return $('item').close();if(!i)return;
+ if(a==='fuse'){$('item').close();return openFuse(i)}
  if(b.dataset.r){if(refineRoll(i,b.dataset.r,{locks:[...locks],stat:picked})){after();$('itemb').querySelector('.new')?.scrollIntoView({block:'center'})}return}
- if(a==='sell'||a==='break')return twice(b,'한 번 더 누르면 '+(a==='sell'?'판매':'분해'),()=>{dump([i],a==='sell'?'sell':'salvage');$('item').close();after();if(sum.state==='done')sumUI()});
+ if(a==='sell'||a==='break')return twice(b,'한 번 더 누르면 '+(a==='sell'?'판매':'분해'),()=>{dump([i],a==='sell'?'sell':'salvage');$('item').close();after();if(sum.state==='done')sumUI();if($('fuse').open)fuseUI()});
  if(a==='on')equip(i);else if(a==='off'){if(!unequip(i))toast('가방이 가득 차서 벗을 수 없어요')}
  else if(a==='lock')i.isLocked=!i.isLocked;else if(a==='fav')i.isFavorite=!i.isFavorite;
  else if(a==='enh'){if(enhance(i)&&i.enhancement%5===0){chime(3);toast(`+${i.enhancement} 강화 성공!`)}}
@@ -201,8 +209,9 @@ function startSummon(n){
 function endSummon(){if(sum.state!=='play')return;sum.state='done';summonBusy=false;$('summon').classList.remove('quake');chime(sum.best);
  $('sumr').style.setProperty('--c',rcol(sum.best));$('sumr').dataset.best=sum.best;sumUI();if(sum.best>3)toast(`${RARITY[RARITIES[sum.best]].n} ${sum.kind==='gear'?'장비':'스킬'} 등장!`,sum.best)}
 /* 마법진: 대기 중에는 천천히 돌고, 소환하면 가장 높은 등급의 색과 연출로 바뀐다 */
-function drawSummon(dt){
- const c=$('sumcv'),x=c.getContext('2d'),d=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(!w)return;
+/* 합성도 같은 마법진을 쓴다. sum.icons가 있으면 재료가 가운데로 모이고, 전설과 유물은 빛기둥이 선다 */
+function drawCircle(c,sum,dt,end){
+ const x=c.getContext('2d'),d=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(!w)return;
  if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
  sum.t+=dt;const play=sum.state==='play',T1=SUM_TIME[sum.best],p=play?Math.min(1,sum.t/T1):0,rv=Math.max(0,(p-.45)/.55),r=sum.best,col=play&&rv>0?rcol(r):'#ffc861',R=Math.min(w,h)*.36*(1+rv*.12);
  x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);x.save();x.translate(w/2,h/2);
@@ -215,9 +224,12 @@ function drawSummon(dt){
  if(play&&r>0&&sum.parts.length<30+r*22&&rv>0)for(let i=0;i<1+r;i++){const a=Math.random()*6.3,v=60+Math.random()*(60+r*45);sum.parts.push({x:0,y:0,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,l:.7+Math.random()*.5})}
  for(const s of sum.parts){s.t+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;x.globalAlpha=Math.max(0,1-s.t/s.l);x.fillStyle=Math.random()<.3?'#fff':col;x.beginPath();x.arc(s.x,s.y,2.6,0,7);x.fill()}x.globalAlpha=1;sum.parts=sum.parts.filter(s=>s.t<s.l);
  if(r===5&&rv>0){x.strokeStyle='#ffd0d6';x.lineWidth=3;for(let k=0;k<3;k++){const a=Math.floor(sum.t*9+k*7)*2.4;x.beginPath();x.moveTo(Math.cos(a)*R*2,Math.sin(a)*R*2);for(let j=1;j<=6;j++){const m=1-j/6;x.lineTo(Math.cos(a)*R*2*m+(hash(j+Math.floor(sum.t*18),k)-.5)*26*m,Math.sin(a)*R*2*m+(hash(k,j+Math.floor(sum.t*18))-.5)*26*m)}x.stroke()}}
+ if(sum.icons&&play){if(rv>0&&r>3){const w2=R*.55*Math.min(1,rv*2),q=x.createLinearGradient(-w2,0,w2,0);q.addColorStop(0,col+'00');q.addColorStop(.5,'#fff');q.addColorStop(1,col+'00');x.fillStyle=q;x.fillRect(-w2,-h/2,w2*2,h)}
+  const m=ease(Math.min(1,p/.5)),D2=R*1.15*(1-m),z=44*(1-m*.6);if(p<.55)sum.icons.forEach((ic,k)=>{const a=-1.571+k*6.283/sum.icons.length+m*4;x.drawImage(ic,Math.cos(a)*D2-z/2,Math.sin(a)*D2-z/2,z,z)});
+  if(rv>.25){const k=Math.min(1,(rv-.25)*2.5),z2=92*k,ic=iconCanvas(T(sum.out[0]));x.drawImage(ic,-z2/2,-z2/2,z2,z2)}}
  if(play&&p>.93&&!calm){x.fillStyle=`rgba(255,255,255,${(p-.93)/.07*.85})`;x.fillRect(-w/2,-h/2,w,h)}
  x.restore();
- if(play){$('summon').classList.toggle('quake',r===5&&rv>.1&&!calm);if(sum.t>=T1)endSummon()}
+ if(play){c.closest('dialog').classList.toggle('quake',r===5&&rv>.1&&!calm);if(sum.t>=T1)end()}
 }
 function ratesHTML(){const row=(n,a)=>`<tr><th>${n}</th>${a.map(x=>`<td>${x}</td>`).join('')}</tr>`,q=S.stats;
  return`<table><tr><th></th>${RARITIES.map(r=>`<th style="color:${RARITY[r].color}">${RARITY[r].n}</th>`).join('')}</tr>${row('소환',GRADES.summon.map(x=>x+'%'))}${row('일반·강화',GRADES.mob.map(x=>x+'%'))}${row('정예',GRADES.elite.map(x=>x+'%'))}${row('중간 보스',GRADES.mid.map(x=>x+'%'))}${row('보스',GRADES.boss.map(x=>x+'%'))}${row('획득 수',RARITIES.map(r=>fmt(q.byRarity[r]||0)))}</table>
@@ -246,7 +258,7 @@ function tapInit(){const b=$('tap');b.onpointerdown=tapStart;
  b.oncontextmenu=e=>e.preventDefault();for(const k of['blur','pagehide'])addEventListener(k,tapStop);document.addEventListener('visibilitychange',()=>{if(document.hidden)tapStop()})}
 
 function gearUI(){
- skillInit();tapInit();stageInit();
+ skillInit();tapInit();stageInit();fuseInit();
  const opts=(l,first)=>`<option value="">${first}</option>`+l.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
  $('fslot').innerHTML=opts(Object.entries(SLOTS).map(([k,s])=>[k,s.n]),'모든 부위');$('frar').innerHTML=opts(RARITIES.map((r,i)=>[i,RARITY[r].n]),'모든 등급');
  $('fmax').innerHTML=RARITIES.slice(0,5).map((r,i)=>`<option value="${i}" ${i===view_.max?'selected':''}>${RARITY[r].n}${i?' 이하':''}</option>`).join('');
@@ -255,12 +267,12 @@ function gearUI(){
  $('trash').onchange=e=>{S.trash[e.target.value]=e.target.checked;save()};for(const k of['sound','music'])$(k).onchange=e=>{S[k]=e.target.checked;save()};
  const act=f=>()=>{f();save();bagUI();ui()};
  $('bagbtn').onclick=()=>{bagUI();ui();$('bag').showModal()};
- $('best').onclick=act(()=>{const n=equipBest();toast(n?`${n}개 부위를 더 좋은 장비로 바꿨어요`:'이미 가장 좋은 장비예요')});
  $('boxbtn').onclick=act(()=>{if(!claimBox())toast('가방에 빈칸이 없어요')});
  for(const [id,how,w] of[['sellall','sell','판매'],['breakall','salvage','분해']])$(id).onclick=()=>twice($(id),'한 번 더 누르면 '+w,act(()=>{const r=dump(listed.filter(i=>T(i).r<=view_.max),how);toast(`${r.n}개 ${w}: ${how==='sell'?fmt(r.sum)+' 골드':'강화석 '+fmt(r.sum)}`)}));
- for(const id of['worn','list','sumr'])$(id).onclick=e=>{const b=e.target.closest('[data-id],[data-sk]');if(b)b.dataset.sk?openSkill(b.dataset.sk):openItem(byId(b.dataset.id))};
+ for(const id of['worn','list','sumr','planb'])$(id).onclick=e=>{const b=e.target.closest('[data-id],[data-sk]');if(b)b.dataset.sk?openSkill(b.dataset.sk):openItem(byId(b.dataset.id))};
  $('itemb').onclick=itemClick;$('itemb').onchange=e=>{const d=e.target.dataset;if(d.l)e.target.checked?locks.add(d.l):locks.delete(d.l);if(d.p)picked=d.p;itemUI()};
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+ $('bag').addEventListener('close',()=>S.items.forEach(i=>i.isNew=false)); // 창을 닫으면 다 본 것으로 친다
  // 창을 닫으면 알림이 그 안에 갇히지 않게 꺼내 둔다
  document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{if(d.contains($('toast')))document.body.append($('toast'))}));
  $('sumbtnopen').onclick=()=>openSummon('gear');for(const k of['gear','skill'])$('tab-'+k).onclick=()=>openSummon(k);

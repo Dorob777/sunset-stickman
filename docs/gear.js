@@ -27,7 +27,7 @@ const newId=()=>Date.now().toString(36)+(seq++).toString(36)+Math.random().toStr
 function makeItem({grade,level,luck=0,slot,rarity,src={}}){
  slot??=pick(Object.keys(SLOTS),()=>1);const r=rarity??rollRarity(grade,luck);level=Math.max(1,Math.floor(level));
  return{instanceId:newId(),templateId:pick(BY[slot][r],()=>1).id,itemLevel:level,enhancement:0,randomOptions:rollOptions(slot,r,level,RARITY[RARITIES[r]].opts),
-  isLocked:false,isFavorite:false,acquiredAt:Date.now(),...src}}
+  isLocked:false,isFavorite:false,isNew:true,acquiredAt:Date.now(),...src}}
 
 function quality(o,i){const q=range(o.stat,T(i).r,i.itemLevel);if(!q)return{p:1,n:'',c:'#8b8b8b'};
  const p=q[1]>q[0]?Math.max(0,Math.min(1,(o.value-q[0])/(q[1]-q[0]))):1,g=GEAR.quality.find(x=>o.value>=q[1]?x[0]===1/0:p<x[0])??GEAR.quality[3];return{p,n:g[1],c:g[2],lo:q[0],hi:q[1]}}
@@ -73,19 +73,22 @@ function calc(hero,items,extra=[]){
 const defenseCut=(d,stage)=>d/(d+GEAR.defenseK*GEAR.defenseLevel**(stage-1));
 /* 여러 감소가 곱으로 겹치고, 합쳐서 상한을 넘지 못한다 */
 const totalCut=list=>Math.min(GEAR.cap.reduction/100,1-list.reduce((a,x)=>a*(1-Math.max(0,x)),1));
+/* 초당 피해. b, n, e: 보스, 일반, 정예 피해 옵션을 얼마나 치는지 */
+function offense(d,b=.4,n=.4,e=.15){const cr=1+d.criticalChance/100*Math.max(0,d.criticalDamage/100-1),g=x=>1+x/100;
+ const hit=d.attack*d.elementMult*cr*g(d.bossDamage*b+d.normalDamage*n+d.eliteDamage*e+d.executeDamage*.3+d.armorPenetration*.2);
+ return hit*(d.attackSpeed*g(d.basicDamage)*g(d.extraHitChance*.6+d.comboChance+d.areaRange*.2)+d.skillRate*g(d.skillDamage)/(1-d.cooldownReduction/100))}
+/* 버티는 힘 */
+function toughness(d,stage=1){const g=x=>1+x/100,cut=totalCut([defenseCut(d.defense,stage),d.damageReduction/100]);return d.maxHp/(1-cut)/(1-d.dodgeChance/100)/(1-d.blockChance*d.blockReduction/1e4)*g(d.lifeSteal*3+d.hpRegen*5+d.killHeal*2+d.healingPower*.1+d.barrierPower*.1+d.blockHeal+d.bossDamageReduction*.4+(d.statusResistance+d.elementResistance)*.1+d.damageReflect*.1)}
+const fxBonus=d=>1+(d.fx.length&&d.bonuses.reduce((a,r)=>a+(GEAR.power[RARITIES[r]]||0),0));
 /* 전투력: 초당 피해와 버티는 힘의 기하평균 */
-function power(d,stage=1){const p=GEAR.power,cr=1+d.criticalChance/100*Math.max(0,d.criticalDamage/100-1),g=x=>1+x/100;
- const hit=d.attack*d.elementMult*cr*g(d.bossDamage*.4+d.normalDamage*.4+d.eliteDamage*.15+d.executeDamage*.3+d.armorPenetration*.2);
- const dps=hit*(d.attackSpeed*g(d.basicDamage)*g(d.extraHitChance*.6+d.comboChance+d.areaRange*.2)+d.skillRate*g(d.skillDamage)/(1-d.cooldownReduction/100));
- const cut=totalCut([defenseCut(d.defense,stage),d.damageReduction/100]),ehp=d.maxHp/(1-cut)/(1-d.dodgeChance/100)/(1-d.blockChance*d.blockReduction/1e4)*g(d.lifeSteal*3+d.hpRegen*5+d.killHeal*2+d.healingPower*.1+d.barrierPower*.1+d.blockHeal+d.bossDamageReduction*.4+(d.statusResistance+d.elementResistance)*.1+d.damageReflect*.1);
- const fx=d.fx.length&&d.bonuses.reduce((a,r)=>a+(p[RARITIES[r]]||0),0);
- return Math.sqrt(dps*ehp)*.3*(1+fx)*(1+p.growth*(d.goldGain+d.expGain+d.dropRate*2+d.materialGain+d.offlineReward+d.moveSpeed+d.bleedChance+d.burnChance+d.poisonChance+2*(d.freezeChance+d.stunChance))/100)}
+function power(d,stage=1){const p=GEAR.power;
+ return Math.sqrt(offense(d)*toughness(d,stage))*.3*fxBonus(d)*(1+p.growth*(d.goldGain+d.expGain+d.dropRate*2+d.materialGain+d.offlineReward+d.moveSpeed+d.bleedChance+d.burnChance+d.poisonChance+2*(d.freezeChance+d.stunChance))/100)}
 
 /* 저장 데이터 검증. 못 읽는 장비만 버리고 나머지는 그대로 둔다 */
 function okItem(i){
  if(!i||typeof i!=='object'||typeof i.instanceId!=='string'||!Object.hasOwn(TEMPLATE,i.templateId)||!Number.isInteger(i.itemLevel)||i.itemLevel<1||!Array.isArray(i.randomOptions))return null;
  const seen=new Set,t=T(i);
- return{...i,enhancement:Number.isInteger(i.enhancement)?Math.max(0,Math.min(MAXENH,i.enhancement)):0,isLocked:!!i.isLocked,isFavorite:!!i.isFavorite,
+ return{...i,enhancement:Number.isInteger(i.enhancement)?Math.max(0,Math.min(MAXENH,i.enhancement)):0,isLocked:!!i.isLocked,isFavorite:!!i.isFavorite,isNew:!!i.isNew,
   randomOptions:i.randomOptions.filter(o=>o&&POOL[t.slot].includes(o.stat)&&Number.isFinite(o.value)&&o.value>=0&&!seen.has(o.stat)&&seen.add(o.stat)).slice(0,rar(i).opts).map(o=>({stat:o.stat,value:o.value}))}}
 /* 예전 장비 {s:부위, r:0~4, p:스테이지}를 같은 등급 순서와 레벨의 새 장비로 바꾼다 */
 const OLD_SLOT={sword:'weapon',helm:'helmet',shield:'shield',cape:'ring2'};

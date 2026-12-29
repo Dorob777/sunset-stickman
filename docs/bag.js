@@ -5,7 +5,7 @@ const isWorn=i=>S.gear[T(i).slot]===i.instanceId;
 const bagItems=()=>S.items.filter(i=>!isWorn(i));
 const room=()=>GEAR.bag-bagItems().length;
 const canDump=i=>!isWorn(i)&&!i.isLocked&&!i.isFavorite;
-const freshStats=()=>({summons:0,goldSpent:0,byRarity:{},byMonster:{}});
+const freshStats=()=>({summons:0,goldSpent:0,fusions:0,byRarity:{},byMonster:{}});
 const heroBase=()=>({attack:ups('atk')*GEAR.heroScale,maxHp:ups('hp')*GEAR.heroScale,regen:ups('reg')*GEAR.heroScale,speed:ups('spd'),crit:ups('cri'),critDamage:ups('cd'),level:S.level,skill:skillRate()});
 /* 골드가 들어오는 길은 여기 하나다. 경로별 누적: monster, clear(최초 클리어), tap, offline, quest(퀘스트가 생기면 사용), sell */
 const freshIncome=()=>({monster:0,tap:0,offline:0,quest:0,sell:0,clear:0});
@@ -50,14 +50,17 @@ function summon(n){
  summonBusy=true;return{items,cost};
 }
 
-function equip(i){S.gear[T(i).slot]=i.instanceId;recalc();dress()}
-function unequip(i){if(room()<1)return false;delete S.gear[T(i).slot];recalc();dress();return true}
-function equipBest(){let n=0;for(const k in SLOTS){const now=power(statsNow(),S.stage),b=bagItems().filter(i=>T(i).slot===k).map(i=>[itemPower(i),i]).sort((a,b)=>b[0]-a[0])[0];if(b&&b[0]>now){equip(b[1]);n++}}return n}
+/* 착용 장비를 바꾸는 유일한 입구. 체력은 비율을 지키고(recalc), 측정해 둔 사냥 속도(S.hunt)는 새 공격력에 맞춰 고친다.
+   사냥 시간 = 이동 시간 + 때리는 시간으로 보고 때리는 시간만 바꾸므로, 벗었다 입어도 원래 값으로 돌아온다 */
+function regear(change){const hit=()=>22*GEAR.heroScale*HARD.hp[stageInfo(S.safe).ch-1]*GROW.hp**(S.safe-1)/offense(statsNow()),a=hit();
+ change();recalc();const f=Math.min(1,a*S.hunt);S.hunt/=1-f+f*hit()/a;dress()}
+function equip(i){regear(()=>{S.gear[T(i).slot]=i.instanceId;i.isNew=false})}
+function unequip(i){if(room()<1)return false;regear(()=>delete S.gear[T(i).slot]);return true}
 /* how: sell(골드) 또는 salvage(강화석). 착용, 잠금, 즐겨찾기 장비는 건너뛴다 */
 function dump(list,how){const go=new Set(list.filter(canDump));let sum=0;for(const i of go)sum+=how==='sell'?sellPrice(i):salvageStones(i);
  S.items=S.items.filter(i=>!go.has(i));if(S.pend&&!byId(S.pend.id))S.pend=null;if(how==='sell')earn('sell',sum);else S.stone+=sum;return{n:go.size,sum}}
 const pay=c=>{if(S.gold<c.gold||S.stone<c.stone)return false;S.gold-=c.gold;S.stone-=c.stone;return true};
-function enhance(i){if(i.enhancement>=MAXENH||!pay(enhanceCost(i)))return false;i.enhancement++;if(isWorn(i)){recalc();dress()}return true}
+function enhance(i){if(i.enhancement>=MAXENH||!pay(enhanceCost(i)))return false;const up=()=>i.enhancement++;isWorn(i)?regear(up):up();return true}
 /* 재련 결과는 고르기 전까지 S.pend에 저장되어, 앱을 꺼도 사라지지 않는다 */
 function refineRoll(i,mode,o={}){
  if(S.pend||!i.randomOptions.length||mode==='one'&&!i.randomOptions.some(x=>x.stat===o.stat)||mode!=='one'&&i.randomOptions.every(x=>o.locks?.includes(x.stat)))return false;
@@ -75,10 +78,10 @@ function loadGear(s,d,ok){
  for(const k of['stone','exp'])if(ok(d[k]))s[k]=d[k];
  if(ok(d.level))s.level=Math.max(1,Math.min(1e4,Math.floor(d.level)));
  if(ok(d.keys))s.keys=Math.min(DUNGEON.keys,Math.floor(d.keys));if(ok(d.keyT))s.keyT=d.keyT;
- s.sound=d.sound!==false;s.music=d.music!==false;s.go=d.go!==false;s.retry=d.retry!==false;if(SPEEDS.includes(d.speed))s.speed=d.speed;for(const r of RARITIES)if(d.trash?.[r]===true)s.trash[r]=true;
+ s.sound=d.sound!==false;s.music=d.music!==false;s.go=d.go!==false;s.retry=d.retry!==false;if(SPEEDS.includes(d.speed))s.speed=d.speed;if(Object.hasOwn(GOALS,d.goal??''))s.goal=d.goal;s.fuseEnh=d.fuseEnh===true;if([0,1,2,3,4].includes(d.fuseMax))s.fuseMax=d.fuseMax;for(const r of RARITIES)if(d.trash?.[r]===true)s.trash[r]=true;
  for(const k in s.income)if(ok(d.income?.[k]))s.income[k]=d.income[k];if(ok(d.hunt))s.hunt=d.hunt;
  for(const k in s.paid)if(ok(d.paid?.[k]))s.paid[k]=Math.floor(d.paid[k]);
- for(const k of['summons','goldSpent'])if(ok(d.stats?.[k]))s.stats[k]=d.stats[k];
+ for(const k of['summons','goldSpent','fusions'])if(ok(d.stats?.[k]))s.stats[k]=d.stats[k];
  for(const k of['byRarity','byMonster'])for(const [a,n] of Object.entries(d.stats?.[k]??{}))if(ok(n)&&(k==='byRarity'?a in RARITY:a in MOB))s.stats[k][a]=n;
  loadSkill(s,d,ok);
  const ids=new Set,clean=l=>(Array.isArray(l)?l:[]).map(okItem).filter(i=>i&&!ids.has(i.instanceId)&&ids.add(i.instanceId));

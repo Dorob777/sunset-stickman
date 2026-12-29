@@ -63,7 +63,7 @@ dialog::backdrop{background:#2a1230b0}
 select{font:inherit;font-size:12px;color:var(--ink);background:#f3dcc0;border:0;border-radius:10px;min-height:36px;padding:0 8px;flex:1;color-scheme:light}
 input{accent-color:var(--red);width:20px;height:20px;vertical-align:middle;margin:0 4px 0 0;color-scheme:light}
 .sheet label{font-size:11px;display:inline-flex;align-items:center;min-height:36px}
-#worn,#list,#sumr{display:grid;gap:6px;margin:10px 0}#worn{grid-template-columns:repeat(7,minmax(0,1fr)) minmax(54px,auto)}#worn .none{font-size:10px}#list{grid-template-columns:repeat(7,minmax(0,1fr))}#sumr{grid-template-columns:repeat(5,minmax(0,56px));justify-content:center}
+#worn,#list,#sumr{display:grid;gap:6px;margin:10px 0}#worn{grid-template-columns:repeat(7,minmax(0,1fr))}#worn .cp{grid-column:1/-1;display:block}#worn .cp b{display:inline;margin-left:8px}#worn .none{font-size:10px}#list{grid-template-columns:repeat(7,minmax(0,1fr))}#sumr{grid-template-columns:repeat(5,minmax(0,56px));justify-content:center}
 #list p{grid-column:1/-1;padding:16px 0}
 .cell,.sheet .cell{position:relative;aspect-ratio:1;width:100%;padding:0;border:3px solid var(--c);border-radius:12px;background:radial-gradient(circle,#fff1dc,color-mix(in srgb,var(--c) 45%,#fff1dc));color:var(--ink);overflow:hidden;font-size:10px}
 .ic{display:block;width:100%;aspect-ratio:1;background:url(items.webp) 0 0/1500% auto no-repeat}
@@ -89,7 +89,7 @@ input{accent-color:var(--red);width:20px;height:20px;vertical-align:middle;margi
 #summon .alt{background:#6d3a77}#sumg{color:var(--sun);font-size:17px}#sumcv{position:static;width:100%;height:min(44vh,300px)}
 #sumbtn button{position:relative;background:var(--sun);color:var(--ink);font-size:13.5px;min-height:47.5px}#sumbtn mark{position:absolute;right:6px;top:-9px;background:var(--red);color:#fff;border-radius:99px;font-size:10px;padding:1px 8px}
 #sumr{min-height:200px;align-content:center;border-radius:16px;padding:10px 0}#sumr.solo{grid-template-columns:96px;justify-content:center}
-#sumr .cell{aspect-ratio:.6}#sumr .ic{position:absolute;top:2px;left:8%;width:84%}#sumr .cell span{position:absolute;inset:auto 1px 16px;font-size:10px;line-height:1.1;font-weight:700;text-shadow:0 0 3px #fff,0 0 3px #fff;word-break:keep-all}#sumr .cell small{left:0;right:0}
+#sumr .cell{aspect-ratio:.6}#sumr .ic{position:absolute;top:2px;left:8%;width:84%}#sumr .cell span:not(.tag){position:absolute;inset:auto 1px 16px;font-size:10px;line-height:1.1;font-weight:700;text-shadow:0 0 3px #fff,0 0 3px #fff;word-break:keep-all}#sumr .cell small{left:0;right:0}
 #sumr[data-best="4"],#sumr[data-best="5"]{background:radial-gradient(circle,var(--c),#0000 72%)}
 #rates{font-size:10px;text-align:left}#rates table{width:100%;border-collapse:collapse}#rates td,#rates th{padding:4px 1px;text-align:center;border-top:1px solid #fff2;font-size:10px}#rates p{margin:8px 0}summary{min-height:36px;display:grid;place-items:center;cursor:pointer;font-weight:700;font-size:12px;text-decoration:underline}
 #toast{position:fixed;z-index:9;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translate(-50%,-160%);background:var(--c);color:#fff;font-weight:700;padding:10px 18px;border-radius:14px;width:max-content;max-width:92vw;text-align:center;transition:transform .25s;pointer-events:none;visibility:hidden}
@@ -99,6 +99,16 @@ input{accent-color:var(--red);width:20px;height:20px;vertical-align:middle;margi
 dialog .big{font-size:30px;margin:8px 0 18px}dialog p{margin:0}
 dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 @media(max-width:350px){#ctl button{font-size:10px;padding:0 3px}#ctl small{font-size:10px}#ctl div{grid-template-columns:repeat(3,29px)}#menu{gap:4px}#menu button{padding:0 6px;font-size:11px}#stage{font-size:21px}#gold{font-size:15px}}
+#fumats{display:grid;gap:5px;margin:10px 0;grid-template-columns:repeat(5,minmax(0,46px)) auto minmax(0,54px);justify-content:center;align-items:center}#fuinfo{font-size:12px;line-height:1.5}.cell.next{border-style:dashed;text-align:center;font-weight:700;font-size:11px}
+#fulist,#fugrid{display:grid;gap:6px;margin:8px 0;grid-template-columns:repeat(7,minmax(0,1fr))}#fulist p{grid-column:1/-1}#fulist .cell u{background:#1c7a35;color:#fff;border-radius:6px;padding:0 4px}
+#fugrid{grid-template-columns:repeat(5,minmax(0,56px));justify-content:center}#fugrid .cell{aspect-ratio:.72}#fugrid .cell span:not(.tag){position:absolute;inset:auto 1px 13px;font-size:10px;line-height:1.05;font-weight:700;text-shadow:0 0 3px #fff,0 0 3px #fff;word-break:keep-all}
+#goal{flex:1.7}#fuskip{width:100%;margin-top:8px}
+#fucv{position:static;height:min(50vh,320px);border-radius:16px;background:radial-gradient(#5d2c66,#2a1230 75%)}
+.tag{position:absolute;z-index:1;left:0;right:0;top:0;text-align:center;font:700 6.5px/1.5 sans-serif;letter-spacing:-.4px;white-space:nowrap;background:#1c7a35;color:#fff}.tag.nw{font-size:7px;letter-spacing:0;left:auto;right:0;padding:0 3px;border-radius:0 0 0 5px;background:var(--red)}.tag~em{top:10px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}.card{border:2.5px solid var(--c);border-radius:14px;padding:8px;font-size:11px;background:color-mix(in srgb,var(--c) 10%,#fff1dc)}.card .ic{width:54px;margin:2px auto}.card b{display:block;font-size:15px;text-align:center}.card strong{filter:brightness(.72)}.card p{text-align:center}.card ul{list-style:none;margin:4px 0 0;padding:4px 0 0;border-top:1px solid #2a123026}.card.none{display:grid;place-items:center;color:#6b5160}
+.cmp td,.cmp th{font-size:11.5px;padding:3px 2px}.cmp td{text-align:right}.same{color:#756a72}
+.bar{position:sticky;bottom:-16px;margin:12px -16px -16px;padding:8px 16px max(12px,env(safe-area-inset-bottom,0px));background:var(--cream);border-top:1px solid #2a123026}.bar.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.bar.four button{padding:2px;min-height:38px;font-size:12px;width:100%}.bar.four small{font-size:10px}
+.pl{list-style:none;margin:8px 0;padding:0}.pl li{display:grid;grid-template-columns:44px auto 44px 1fr;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #2a123026;line-height:1.15}.pl b{font-size:14px;filter:brightness(.72)}
 </style></head><body>
 <div id="scene"><canvas id="cv" role="img" aria-label="스틱맨 검사가 적과 자동으로 싸우는 장면"></canvas>
 <div id="top"><h1 id="stage"><small id="wn"></small><span id="sn"></span></h1><div id="res"><b id="gold">0</b><br><span id="sub"></span></div></div>
@@ -107,12 +117,21 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <div id="panel"><div id="skills"></div><button id="tap"><svg viewBox="0 0 48 40" aria-hidden="true"><g stroke="#2a1230" stroke-width="2.5" fill="#ffc21e"><ellipse cx="15" cy="32" rx="12" ry="5.5"/><ellipse cx="15" cy="26" rx="12" ry="5.5"/><circle cx="31" cy="19" r="15"/><circle cx="31" cy="19" r="10" fill="#ffe27a"/></g><path d="M35 14.5a6.5 6.5 0 1 0 1 6h-5" fill="none" stroke="#a5660a" stroke-width="3"/></svg><span><b>GOLD TAP</b><small>터치 +1 · 길게 누르면 초당 +10</small></span><small id="tapsum">누적 0 G</small></button><div id="ups"></div></div>
 <dialog id="off"><p id="offt"></p><div class="big" id="offg"></div><p id="offi"></p><br><form method="dialog"><button id="offok">계속 싸우기</button></form></dialog>
 <dialog id="bag" class="sheet" aria-labelledby="bagt"><header><h2 id="bagt">아이템</h2><button data-close class="alt">닫기</button></header>
-<div id="worn"></div><div class="act"><button id="best">가장 좋은 장비 자동 장착</button></div><div class="act"><button id="boxbtn" hidden></button></div>
-<div class="act"><select id="fslot" aria-label="부위"></select><select id="frar" aria-label="등급"></select><select id="fsort" aria-label="정렬"><option value="power">전투력순</option><option value="new">획득순</option></select></div>
+<div id="worn"></div><div class="act"><select id="goal" aria-label="자동 장착 기준"></select><button id="best">자동 장착</button><button id="fusebtn" class="alt">장비 합성</button></div><div class="act"><button id="boxbtn" hidden></button></div>
+<div class="act"><select id="fslot" aria-label="부위"></select><select id="frar" aria-label="등급"></select><select id="fsort" aria-label="정렬"><option value="power">전투력순</option><option value="level">레벨순</option><option value="new">획득순</option></select></div>
 <div id="list"></div>
 <h3>한 번에 정리</h3><p><small>위에 보이는 장비 중 고른 등급까지만 정리해요. 착용, 잠금, 즐겨찾기 장비는 남아요.</small></p>
 <div class="act"><select id="fmax" aria-label="정리할 등급"></select><button id="sellall" class="alt">판매</button><button id="breakall" class="alt">분해</button></div>
 <h3>새로 주운 장비 자동 분해</h3><div id="trash" class="act wrap"></div><label><input type="checkbox" id="sound">효과음</label> <label><input type="checkbox" id="music">배경 음악</label></dialog>
+<dialog id="plan" class="sheet" aria-labelledby="plant"><header><h2 id="plant">자동 장착</h2><button data-close class="alt">취소</button></header><div id="planb"></div><div class="act bar"><button id="planok">이대로 장착</button></div></dialog>
+<dialog id="fuse" class="sheet" aria-labelledby="fust"><header><h2 id="fust">장비 합성</h2><button data-close class="alt">닫기</button></header>
+<canvas id="fucv" aria-hidden="true" hidden></canvas><button id="fuskip" class="alt" hidden>연출 건너뛰기</button><div id="fuout" hidden></div>
+<div id="fuform"><p><small>같은 부위, 같은 등급 장비를 모아 한 단계 높은 장비로 바꿔요.</small></p><div class="act"><select id="fuslot" aria-label="장비 부위"></select><select id="furar" aria-label="재료 등급"></select></div>
+<div id="fumats"></div><p id="fuinfo"></p><div class="act"><button id="fuauto" class="alt">재료 자동 선택</button><button id="fugo">합성</button></div>
+<h3 id="fucount"></h3><div id="fulist"></div>
+<h3>일괄 합성</h3><p><small id="fubatcht"></small></p><div class="act"><button id="fubatch"></button></div>
+<h3>전체 자동 합성</h3><p><small id="fuallt"></small></p><div class="act"><select id="fumax" aria-label="재료로 쓸 최고 등급"></select><button id="fuall"></button></div>
+<label><input type="checkbox" id="fuenh">자동 재료에 강화한 장비도 쓰기</label></div></dialog>
 <dialog id="summon" class="sheet" aria-labelledby="sumt"><header><h2 id="sumt">장비 소환</h2><b id="sumg"></b><button data-close class="alt">닫기</button></header>
 <div class="act"><button id="tab-gear" class="alt">장비</button><button id="tab-skill" class="alt">스킬</button></div>
 <canvas id="sumcv" aria-hidden="true"></canvas><div id="sumr" hidden></div><button id="skip" class="alt" hidden>연출 건너뛰기</button><div class="act"><button id="sumagain" class="alt" hidden></button></div>
@@ -136,6 +155,7 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <script src="skill-data.js"></script>
 <script src="skill.js"></script>
 <script src="stage.js"></script>
+<script src="fusion.js"></script>
 <script src="gear-ui.js"></script>
 <script>
 const $=i=>document.getElementById(i), KEY='sunset-stickman-1';
@@ -162,7 +182,7 @@ function fmt(n){
  const i=Math.floor(Math.log10(n)/3+1e-9),x=n/1e3**i,d=x<10?100:x<100?10:1;
  return i<UNITS.length?Math.floor(x*d+1e-6)/d+UNITS[i]:n.toExponential(2);
 }
-const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,auto:true,sound:true,music:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),paid:{gear:0,skill:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
+const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,goal:'power',fuseMax:2,fuseEnh:false,auto:true,sound:true,music:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),paid:{gear:0,skill:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),lv:Object.fromEntries(UPS.map(u=>[u.k,0]))});
 function load(){
  const s=fresh();
  try{
@@ -558,7 +578,7 @@ let last=performance.now(),uiT=0,slow=0;
 function loop(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
  slow=Math.max(0,slow+(dt>.024?dt:-dt));if(slow>2&&sharp>1){sharp=1;size()} // 느린 프레임이 이어지면 해상도를 낮춘다
  for(let i=0;i<S.speed;i++)step(dt); // 게임 시간 = 실제 시간 x 배속. 잘게 나눠 돌려 판정을 놓치지 않는다
- fxStep(dt);music();render();if($('summon').open)drawSummon(dt);if((uiT-=dt)<=0){uiT=.1;ui()}requestAnimationFrame(loop)}
+ fxStep(dt);music();render();if($('summon').open)drawCircle($('sumcv'),sum,dt,endSummon);if($('fuse').open)drawCircle($('fucv'),fus,dt,endFuse);if((uiT-=dt)<=0){uiT=.1;ui()}requestAnimationFrame(loop)}
 ready.then(()=>{last=performance.now();requestAnimationFrame(loop)}).catch(()=>{put($('stage'),'그림을 불러오지 못했어요. 앱을 다시 열어 주세요')});
 // 첫 실행: 게임 전체를 폰에 저장하고, 끝나면 알려 준다
 const sw=navigator.serviceWorker;
