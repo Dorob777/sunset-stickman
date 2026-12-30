@@ -126,7 +126,7 @@ function petStacks(l){const m=new Map;for(const p of l){const k=p.sp+p.r,o=m.get
 function petUI(){const b=petBonus(deck()),l=petStacks(S.pet.items.filter(p=>(pv.r===''||p.r===+pv.r)&&(!pv.type||PETS[p.sp].type===pv.type)));
  l.sort((a,b)=>b.p.fav-a.p.fav||(pv.sort==='power'?petPower(b.p)-petPower(a.p):pv.sort==='rarity'?b.p.r-a.p.r||PETS[a.p.sp].no-PETS[b.p.sp].no:b.p.t-a.p.t));
  put($('pett'),`펫 ${S.pet.items.length}/${PETCFG.bag}`);$('petslots').innerHTML=S.pet.slots.map((id,i)=>{const p=petById(id);return p?petCell(p,`<small>${PET_TYPE[PETS[p.sp].type].n}</small>`):`<div class="cell none">${i+1}</div>`}).join('');
- const t=Object.keys(b).filter(k=>typeof b[k]==='number'&&b[k]>0).map(k=>`${petStat(k)} +${pc(b[k])}`);$('petsum').innerHTML=`<small>${deck().length?`지금 받는 효과: ${t.join(', ')||'자동 발동 기술만'}`:'펫을 장착하면 주인공 뒤에서 함께 싸워요.'}</small>`;
+ const t=Object.keys(b).filter(k=>typeof b[k]==='number'&&b[k]>0).map(k=>`${petStat(k)} +${pc(b[k])}`);$('petsum').innerHTML=`<small>${deck().length?`지금 받는 효과: ${t.join(', ')||'자동 발동 기술만'}`:'펫을 장착하면 주인공 곁에서 함께 싸워요.'}</small>`;
  $('petmode').value=S.pet.mode;$('petauto').disabled=!S.pet.items.length;$('petres').innerHTML=petNote;
  $('petlist').innerHTML=l.map(({p,n})=>petCell(p,`<small>${fmt(petPower(p))}</small>`,n)).join('')||'<p>여기에 해당하는 펫이 없어요. 소환이나 몬스터의 숲에서 얻을 수 있어요.</p>'}
 function petDetail(){const p=petById(curPet);if(!p)return $('petd').close();const i=petInfo(p),q=i.q,same=S.pet.items.filter(x=>x.sp===p.sp&&x.r===p.r),on=deckOn(p),d0=petStats(),alt=deck().filter(x=>x.id!==p.id),dup=alt.find(x=>x.sp===p.sp),vs=on?null:petCmp??dup??(alt.length>=PETCFG.maxEquippedPets?alt.reduce((a,b)=>petPower(b)<petPower(a)?b:a):null),d1=on?petStats(alt):petStats([...alt.filter(x=>x!==vs),p]);
