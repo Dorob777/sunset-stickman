@@ -8,6 +8,12 @@ function rules(){const S=G.freshDice(),R=G.newRun(S),m=G.mods(R);m.all=0;const k
  // 족보: 정확히 그 모양일 때만
  for(const [d,w] of[[[1,3,4,6,2],'high'],[[1,2,3,4,5],'large'],[[2,3,4,5,6],'large'],[[5,5,5,5,5],'five'],[[2,2,2,2,6],'four'],[[3,3,3,6,6],'full'],[[4,4,4,1,2],'three'],[[4,4,1,1,6],'two'],[[6,6,1,2,4],'pair'],[[1,2,4,6,5],'high']])assert.strictEqual(k(d),w,d.join());
  assert.deepStrictEqual(G.bestHand([1,2,2,5,6],m).on,[1,2]);assert.strictEqual(k([1,2,3,4,4]),'pair');for(const [h,x] of Object.entries({high:1,pair:1.2,two:1.5,three:1.8,large:2.2,full:2.6,four:3.2,five:4.5}))assert.strictEqual(G.HANDS[h][1],x);
+ // 스트레이트, 풀하우스, 포카드, 파이브 다이스의 기본 공격은 모든 적을, 나머지는 고른 적만 때린다. 배율 보너스가 있어도 풀하우스가 먼저
+ for(const [d,all] of[[[1,2,3,4,5],1],[[3,3,3,6,6],1],[[2,2,2,2,6],1],[[5,5,5,5,5],1],[[4,4,4,1,2],0],[[4,4,1,1,6],0]]){const r=G.newRun(S,{ch:10});do{r.node=7;r.phase='path';G.nextNode(r)}while(r.foes.length<3);for(const e of r.foes)e.hp=e.max=1e9;r.dice=d;G.attack(r,1);assert.deepStrictEqual(r.foes.map(e=>e.hp<1e9),all?[true,true,true]:[false,true,false],d.join())}
+ assert.strictEqual(G.bestHand([3,3,3,6,6],{...m,hand:{...m.hand,three:5}}).k,'full');{let n=0;for(let i=0;i<2e4;i++)n+=G.isBig(G.bestHand(G.cast([0,0,0,0,0],[],m),m).k);assert(n>1950&&n<2450,'큰 족보 '+n)} // 그냥 굴리면 1794쯤
+ // 처치 보상: 확률대로 골드나 장비가 떨어지고, 져도 던전이어도 받은 만큼만 준다. 예전에 하던 모험(loot 없음)도 끝난다
+ {let g=0,k=0;const q=G.freshDice(),r=G.newRun(q),N=5000;for(let i=0;i<N;i++){const ev=[];G.drop(r,{id:1},ev);g+=!!ev[0]?.gear;k+=!!ev[0]?.gold}assert(g>130&&g<280&&k>1550&&k<1950,g+' '+k);
+  for(const o of[{},{dun:'pet',ch:1}]){const t=G.freshDice(),r=G.newRun(t,o);r.phase='dead';r.node=0;r.loot={gold:50,gear:2};const e=G.finish(t,r);assert(e.gear.length===2&&t.gear.items.length===2&&t.gold===300+e.gold&&e.gold>=50)}delete r.loot;r.phase='dead';r.node=0;const g0=q.gold,e=G.finish(q,r);assert(q.gold===g0+e.gold)}
  // 굴리기: 고정한 주사위는 그대로, 횟수가 끝나면 못 굴린다
  R.cards=null;R.phase='path';G.nextNode(R);const n=R.rolls;assert(n===3&&R.dice.every(v=>v>0));R.hold=[true,true,false,false,false];const a=[...R.dice];G.rollDice(R);assert.deepStrictEqual(R.dice.slice(0,2),a.slice(0,2));assert.strictEqual(R.rolls,n-1);R.rolls=0;assert(!G.rollDice(R));
  // 자동은 거의 다 된 파이브를 깨지 않는다

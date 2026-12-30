@@ -4,8 +4,8 @@ const rnd=()=>Math.random(),pickW=(l,w)=>{let x=rnd()*l.reduce((a,q)=>a+w(q),0);
 
 /* ---------- 족보 ----------
    [이름, 기본 배율, 전술 묶음]. 배율과 순서는 사용자가 준 소스의 표 그대로다. 공격 피해 = 공격력 x (10 + 다섯 눈의 합) / 20 x 배율 */
-const HANDS={high:['하이 다이스',1,''],pair:['원 페어',1.2,'pair'],two:['투 페어',1.5,'pair'],three:['트리플',1.8,'three'],large:['스트레이트',2.2,'str'],full:['풀하우스',2.6,'full'],four:['포카드',3.2,'four'],five:['파이브 다이스',4.5,'four']},BIG=2.2;
-/* 주사위 눈 다섯 개로 만들 수 있는 족보 중 가장 센 것. on: 족보에 든 주사위 번호 */
+const HANDS={high:['하이 다이스',1,''],pair:['원 페어',1.2,'pair'],two:['투 페어',1.5,'pair'],three:['트리플',1.8,'three'],large:['스트레이트',2.2,'str'],full:['풀하우스',2.6,'full'],four:['포카드',3.2,'four'],five:['파이브 다이스',4.5,'four']},BIG=2.2,isBig=k=>HANDS[k][1]>=BIG; // 스트레이트부터는 모든 적을 때린다
+/* 주사위 눈 다섯 개로 만들 수 있는 족보 중 가장 센 것. 모든 적을 때리는 족보가 먼저다. on: 족보에 든 주사위 번호 */
 function bestHand(d,m){
  const at=[[],[],[],[],[],[],[]];d.forEach((v,i)=>at[v].push(i));
  const by=[6,5,4,3,2,1].filter(v=>at[v].length).sort((a,b)=>at[b].length-at[a].length||b-a),n=at[by[0]].length,n2=by[1]?at[by[1]].length:0,l=[];
@@ -14,7 +14,7 @@ function bestHand(d,m){
  if(n>=5)add('five',[0,1,2,3,4]);if(n>=4)add('four',at[by[0]].slice(0,4));if(n>=3)add('three',at[by[0]].slice(0,3));if(n===3&&n2===2)add('full',[0,1,2,3,4]);
  if(n>=2)add('pair',at[by[0]].slice(0,2));if(n>=2&&n2>=2)add('two',[...at[by[0]].slice(0,2),...at[by[1]].slice(0,2)]);
  if(by.length===5&&!(at[1].length&&at[6].length))add('large',[0,1,2,3,4]);
- return l.reduce((a,b)=>b.pow>a.pow?b:a)}
+ return l.reduce((a,b)=>(isBig(b.k)-isBig(a.k)||b.pow-a.pow)>0?b:a)}
 
 /* ---------- 스킬 카드 44장 ----------
    사용자가 준 자료의 구조를 따른다: 계열(cat) 6, 장착할 곳(to: dice 주사위, bag 가방, all 전역), 등급(r) 4, 발동 시점(tr) 6, 리셋 유지(keep).
@@ -79,7 +79,7 @@ const atkNow=(R,m=mods(R))=>R.base.atk*(1+m.atk+R.atkB+R.buff.atk+R.tmp.atk+(R.b
 /* 던전 한 단계는 스테이지 10개만큼 어려워진다 */
 /* 적의 세기: [스테이지, 세기의 자연로그] 사이를 잇는다. 하루 20스테이지씩 150일 동안 키운 영웅의 능력을 재서 맞췄다(node dice-sim.js).
    골드는 스테이지마다 GOLD_G배라서, 앞서가면 막히고 뒤처지면 순찰로 따라잡는다 */
-const GOLD_G=1.0233,STEP_S=1.8,FOE_LN=[[1,-.65],[3,.5],[6,1.2],[10,1.75],[20,2.3],[40,3.75],[60,4.6],[100,6.05],[150,7.5],[200,8.7],[300,11.25],[400,13.3],[500,15.35],[700,18.85],[1000,24.15],[1500,31.9],[2000,39.3],[2500,46.8],[3000,54.3]];
+const GOLD_G=1.0233,STEP_S=1.8,FOE_LN=[[1,-0.65],[3,0.58],[6,1.35],[10,1.9],[20,2.45],[40,3.9],[60,4.75],[100,6.2],[150,7.65],[200,8.85],[300,11.4],[400,13.45],[500,15.5],[700,19.0],[1000,24.3],[1500,32.05],[2000,39.45],[2500,46.95],[3000,54.45]];
 const chScale=L=>{const i=Math.max(1,FOE_LN.findIndex(p=>p[0]>=L)),[a,x]=FOE_LN[i-1],[b,y]=FOE_LN[i];return Math.exp(x+(y-x)*(L-a)/(b-a))};
 const DUN_MAX=MAX_ST/10,dunLevel=g=>1+(g-1)*10,runLevel=R=>R.dun?dunLevel(R.ch):R.ch;
 function makeFoes(R){const kind=R.path[R.node],w=worldOf(runLevel(R)),W=WORLDS[w],p=MON_PLACE[w],c=chScale(runLevel(R)),step=R.dun?R.node*1.6+1:R.node*(R.path.length<9?STEP_S:1),hp=100*FOE_HP*c*(1+.24*step),atk=1000*FOE_ATK*c*(1+.095*step),dun=R.dun?DUNGEONS[R.dun]:null;
@@ -94,8 +94,10 @@ function nextNode(R){R.node++;const k=R.path[R.node];R.foes=[];R.shield=0;R.buff
 const foeStat=(e,t)=>!e.look&&!e.pet&&MON[e.a][4]===t?MON[e.a][5]:0;
 /* 적이 다음에 할 일과 남은 턴(in, 1이면 이번 턴). 적마다 every턴에 한 번 움직인다. 보스는 두 번에 한 번 강공격, 도우미는 두 번에 한 번 회복. e.turn은 움직인 횟수 */
 const intent=e=>{const odd=e.turn%2===1,big=e.boss&&odd,sup=foeStat(e,'support')&&odd;return{k:sup?'heal':big?'big':'hit',n:sup?0:Math.round(e.atk*(big?1.6:1)*(foeStat(e,'rage')&&e.hp<e.max*.4?1.4:1)),in:e.cd+(e.stun>0?1:0),stun:e.stun>0}};
+/* 고정하지 않은 주사위를 굴린다. 스트레이트 이상이 아니면 LUCK 확률로 한 번 몰래 다시 굴려, 큰 족보가 조금 더 잘 나온다 */
+const LUCK=.2,cast=(dice,hold,m)=>{const go=()=>dice.map((v,i)=>hold[i]?v:1+Math.floor(rnd()*6)),d=go();return!isBig(bestHand(d,m).k)&&rnd()<LUCK?go():d};
 /* 턴이 시작되면 주사위는 이미 굴려져 있고, 그 뒤로 리롤을 rolls번 할 수 있다 */
-function startTurn(R){const m=mods(R),M=maxHp(R,m),ev=[];R.turn=(R.turn??0)+1;R.t++;R.dice=Array.from({length:5},()=>1+Math.floor(rnd()*6));R.hold=[false,false,false,false,false];R.rolls=m.rr;R.phase='roll';
+function startTurn(R){const m=mods(R),M=maxHp(R,m),ev=[];R.turn=(R.turn??0)+1;R.t++;R.hold=[false,false,false,false,false];R.dice=cast([0,0,0,0,0],R.hold,m);R.rolls=m.rr;R.phase='roll';
  if(m.guard)R.shield=Math.min(M*.6,R.shield+M*m.guard/100);if(m.regen)healUp(R,M*m.regen/100,ev);trig(R,'ts',1,ev);return ev}
 function healUp(R,n,ev){const M=maxHp(R),a=Math.min(M-R.hp,Math.round(n));if(a>0){R.hp+=a;ev.push({t:'heal',n:a,hp:R.hp})}}
 /* 발동 시점이 k인 스킬을 모두 부른다. n: 튕긴 횟수나 처치 수. 공격할 때 발동하는 주사위 스킬만은 족보에 든 주사위에서만 attack()이 부른다 */
@@ -107,10 +109,13 @@ function grant(R,q,p,ev,i){const e=q.e,out=[],M=maxHp(R),b=q.keep?R.buff:R.tmp,f
  if(e.hp){R.hpB=Math.min(1,R.hpB+e.hp*p/100);R.hp+=maxHp(R)-M;out.push(`최대 체력 +${f(e.hp*p)}%`)}if(e.shield){R.shield=Math.min(M*.6,R.shield+M*e.shield*p/100);out.push(`보호막 +${f(e.shield*p)}%`)}if(e.heal&&R.hp<M){R.hp=Math.min(M,R.hp+Math.round(M*e.heal*p/100));out.push(`회복 +${f(e.heal*p)}%`)}
  if(e.pip&&R.dice[i]<6){R.dice[i]++;out.push('눈 +1')}return out.join(', ')}
 /* 리롤. '리롤할 때' 스킬이 발동한다. 못 굴리면 false, 굴리면 기록 */
-function rollDice(R){if(R.phase!=='roll'||R.rolls<1||R.hold.every(Boolean))return false;const ev=[];R.rolls--;R.tmp={atk:0,crit:0,mult:0};R.dice=R.dice.map((v,i)=>R.hold[i]?v:1+Math.floor(rnd()*6));trig(R,'re',1,ev);return ev}
+function rollDice(R){if(R.phase!=='roll'||R.rolls<1||R.hold.every(Boolean))return false;const ev=[];R.rolls--;R.tmp={atk:0,crit:0,mult:0};R.dice=cast(R.dice,R.hold,mods(R));trig(R,'re',1,ev);return ev}
 const alive=R=>R.foes.filter(e=>e.hp>0);
 function hurtFoe(R,e,n,ev,o={}){if(!e||e.hp<=0)return 0;const m=o.m??mods(R),crit=!o.noCrit&&rnd()*100<m.crit;n=Math.max(1,Math.round(n*(crit?m.cd/100:1)*(foeStat(e,'armor')?.85:1)*(e.boss||e.stun>0?1+m.crush:1)*(.95+rnd()*.1)));e.hp=Math.max(0,e.hp-n);R.dmg+=n;R.best=Math.max(R.best??0,n);
- ev.push({t:'hit',id:e.id,n,crit,hp:e.hp,fx:o.fx,c:o.c,big:o.big});const l=m.leech+(R.buff.ultT>0?R.buff.leech:0);if(l&&!o.dot)healUp(R,Math.min(n*l/100,maxHp(R,m)*.06),ev);if(!e.hp){R.kills++;trig(R,'ki',1,ev)}return n}
+ ev.push({t:'hit',id:e.id,n,crit,hp:e.hp,fx:o.fx,c:o.c,big:o.big});const l=m.leech+(R.buff.ultT>0?R.buff.leech:0);if(l&&!o.dot)healUp(R,Math.min(n*l/100,maxHp(R,m)*.06),ev);if(!e.hp){R.kills++;drop(R,e,ev);trig(R,'ki',1,ev)}return n}
+/* 몬스터를 잡을 때마다 확률로 골드나 장비가 떨어진다. R.loot에 모았다가 모험이 끝나면(져도) finish()가 준다 */
+const DROP={gold:.35,gear:.04,bossGear:.2,part:.15}; // part: 스테이지 보상 골드의 몇 배
+function drop(R,e,ev){const q=R.loot??={gold:0,gear:0},x=rnd(),g=e.boss?DROP.bossGear:DROP.gear;if(x<g){q.gear++;ev.push({t:'drop',id:e.id,gear:1})}else if(x<g+DROP.gold){const n=Math.max(1,Math.round(chGold(runLevel(R))*DROP.part*R.base.gold*(.8+rnd()*.4)));q.gold+=n;ev.push({t:'drop',id:e.id,gold:n})}}
 /* 스킬, 펫, 궁극기의 효과 한 벌을 적용한다. pow 세기, 피해가 아닌 효과는 절반만 커진다 */
 function useEffect(R,e,pow,ev,o){const m=o.m,M=maxHp(R,m),A=atkNow(R,m)*pow*(1+(o.skill?m.skill:0)),soft=1+(pow-1)*.5;
  if(e.d){const first=o.target&&o.target.hp>0?o.target:alive(R)[0],l=e.all?alive(R):e.hits?Array.from({length:e.hits+m.ball},(_,i)=>i?pick1(alive(R)):first):[first];let hits=0;for(let q of l){if(!(q?.hp>0))q=pick1(alive(R));if(!q)break;hits++;hurtFoe(R,q,A*e.d,ev,{m,fx:o.fx,c:o.c,big:o.big});if(q.hp>0){if(e.burn)q.burn.push({n:A*e.burn,t:3});if(e.stun&&rnd()*100<e.stun*soft*(q.boss?.5:1)){q.stun=1;ev.push({t:'say',id:q.id,s:'기절'})}}}if(e.hits&&hits>1)trig(R,'bo',hits-1,ev)}
@@ -120,7 +125,7 @@ function useEffect(R,e,pow,ev,o){const m=o.m,M=maxHp(R,m),A=atkNow(R,m)*pow*(1+(
 const bestNow=(R,m=mods(R))=>{m.all+=R.multB+R.tmp.mult;return bestHand(R.dice,m)};
 /* 공격: 기본 공격 -> 족보에 든 주사위의 스킬 -> 펫 -> 화상 -> 적의 차례 -> 다음 턴. 화면은 돌려준 기록을 차례로 보여 준다 */
 function attack(R,target=0){if(R.phase!=='roll')return[];const m=mods(R),ev=[],h=bestNow(R,m),tg=()=>R.foes[target]?.hp>0?R.foes[target]:alive(R)[0];
- R.multB=R.tmp.mult=0;ev.push({t:'hand',k:h.k,mult:h.mult,on:h.on});const hit=(p,o)=>hurtFoe(R,tg(),atkNow(R,m)*h.pow*p,ev,{m,...o}),big=HANDS[h.k][1]>=BIG;
+ R.multB=R.tmp.mult=0;ev.push({t:'hand',k:h.k,mult:h.mult,on:h.on});const big=isBig(h.k),hit=(p,o)=>{for(const f of big?alive(R):[tg()])hurtFoe(R,f,atkNow(R,m)*h.pow*p,ev,{m,...o})};
  ev.push({t:'swing',big});hit(1,{fx:big?'blast':'slash',c:'#ffe9b0',big});
  if(m.sixBurn&&tg())for(const i of h.on)if(R.dice[i]===6)tg()?.burn.push({n:atkNow(R,m)*m.sixBurn,t:3});if(m.bigStun&&HANDS[h.k][1]>=1.8&&tg()&&rnd()*100<m.bigStun){tg().stun=1;ev.push({t:'say',id:tg().id,s:'기절'})}
  if(m.twice&&rnd()*100<m.twice&&tg()){ev.push({t:'swing'});hit(.6,{fx:'slash',c:'#ffc06a'})}
@@ -156,10 +161,10 @@ function fate(R,v=1+Math.floor(rnd()*6)){const M=maxHp(R),ev=[];R.phase='path';i
 function rest(R,k){R.phase='path';if(k==='heal')healUp(R,maxHp(R)*.4,[]);else{const l=canUp(R);if(l.length)pick1(l).lv++;else healUp(R,maxHp(R)*.4,[])}}
 
 /* ---------- 자동 ---------- */
-const handVal=(R,d,m,sk)=>{const h=bestHand(d,m);let v=h.pow;for(const i of h.on)if(sk[i])v+=sk[i]*(.65+.1*d[i]);return v};
+const handVal=(n,d,m,sk)=>{const h=bestHand(d,m);let v=h.pow*(isBig(h.k)?n:1);for(const i of h.on)if(sk[i])v+=sk[i]*(.65+.1*d[i]);return v};
 /* 어떤 주사위를 남기고 다시 굴릴지. 남길 조합 32가지마다 다시 굴린 평균을 견줘 보고, 지금이 가장 좋으면 null */
-function autoHold(R,tries=216){const m=mods(R);m.all+=R.multB;const n=alive(R).length,keepV=(R.tmp.mult/2.2+R.tmp.atk)*1,sk=R.sk.map(s=>{if(!s)return 0;const q=DSK[s.id],e=q.e;if(q.tr!=='at')return 0;return skK(s.lv)*((e.d??0)*(1+m.skill)*(e.all?n:e.hits?e.hits+m.ball:1)+(e.burst??0)*R.poison*m.poison*n+(e.poison??0)*.15*n*m.poison+(e.stun??0)*.01+(e.heal??0)*.09*(R.hp<maxHp(R)*.75?1:.2)+(e.shield??0)*.06+(e.echo??0)*.02)}),now=handVal(R,R.dice,m,sk)*(1+keepV);
- let best=now*1.02,mask=null;for(let k=0;k<31;k++){const free=[0,1,2,3,4].filter(i=>!(k>>i&1)),N=6**free.length,S_=Math.min(N,tries);let a=0;for(let q=0;q<S_;q++){let x=S_<N?Math.floor(rnd()*N):q;const d=[...R.dice];for(const i of free){d[i]=1+x%6;x=Math.floor(x/6)}a+=handVal(R,d,m,sk)}if(a/S_>best){best=a/S_;mask=k}}
+function autoHold(R,tries=216){const m=mods(R);m.all+=R.multB;const n=alive(R).length,keepV=(R.tmp.mult/2.2+R.tmp.atk)*1,sk=R.sk.map(s=>{if(!s)return 0;const q=DSK[s.id],e=q.e;if(q.tr!=='at')return 0;return skK(s.lv)*((e.d??0)*(1+m.skill)*(e.all?n:e.hits?e.hits+m.ball:1)+(e.burst??0)*R.poison*m.poison*n+(e.poison??0)*.15*n*m.poison+(e.stun??0)*.01+(e.heal??0)*.09*(R.hp<maxHp(R)*.75?1:.2)+(e.shield??0)*.06+(e.echo??0)*.02)}),now=handVal(n,R.dice,m,sk)*(1+keepV);
+ let best=now*1.02,mask=null;for(let k=0;k<31;k++){const free=[0,1,2,3,4].filter(i=>!(k>>i&1)),N=6**free.length,S_=Math.min(N,tries);let a=0;for(let q=0;q<S_;q++){let x=S_<N?Math.floor(rnd()*N):q;const d=[...R.dice];for(const i of free){d[i]=1+x%6;x=Math.floor(x/6)}a+=handVal(n,d,m,sk)}if(a/S_>best){best=a/S_;mask=k}}
  return mask===null?null:[0,1,2,3,4].map(i=>!!(mask>>i&1))}
 /* 카드의 값어치: 등급이 바탕이고, 가진 카드와 맞물리면 더한다 */
 const cardVal=(R,id)=>{const q=DSK[id],own=owned(R).map(k=>DSK[k]),n=f=>own.filter(f).length;let v=1+q.r*.6;if(q.cat==='poison')v+=n(x=>x.e?.poison)*.25-(id==='p6'||id==='p7'?.8:0);if(q.tr==='bo'||id==='m6')v+=n(x=>x.e?.hits)*.5-.8;if(q.to==='dice'&&q.tr==='at')v+=n(x=>x.tr==='at')<3?.8:0;return v};
@@ -181,7 +186,7 @@ const addPet=(S,id)=>{const p=S.pet.own[id];if(p){p.n++;return false}S.pet.own[i
 function finish(S,R){const won=R.phase==='clear',out={won,gold:0,gear:[],shard:null,pet:[],first:false},L=runLevel(R),base=chGold(L)*S_gold(S);
  if(R.dun){const o=S.dun[R.dun];if(won){o.best=Math.max(o.best,R.ch);o.left--;Object.assign(out,dunGive(S,R.dun,R.ch))}}
  else{out.gold=Math.round(base*(won?1:.75*(R.node/R.path.length)**1.3));S.far[R.ch]=Math.max(S.far[R.ch]??0,R.node+(won?1:0));if(won){Object.assign(out,clearHero(S,R.ch));for(let i=0;i<clearGive(R.ch)[1];i++)out.gear.push(addGear(S,rollR(GRADES[R.ch%10?'elite':'boss'])));if(R.ch>S.best){S.best=R.ch;S.ch=Math.min(MAX_ST,R.ch+1);out.first=true;out.gold+=Math.round(base*2)}}else if(R.node>=R.path.length/2)out.gear.push(addGear(S,rollR(GRADES.elite)))}
- S.gold+=R.dun?0:out.gold;S.run=null;return out}
+ S.gold+=R.dun?0:out.gold;if(R.loot){S.gold+=R.loot.gold;out.gold+=R.loot.gold;for(let i=0;i<R.loot.gear;i++)out.gear.push(addGear(S,rollR(GRADES.mob)))}S.run=null;return out}
 /* 스테이지를 깨면 받는 영웅. 첫 스테이지와 10의 배수는 한 번씩 아직 없는 영웅이 합류하고(받았으면 far를 13으로 적는다), 나머지는 조각을 받는다 */
 const clearGive=ch=>ch%10?[3,1]:[10,3]; // [조각, 장비]
 const newHeroAt=(S,ch)=>(ch===1||ch%10===0)&&(S.far[ch]??0)<13&&HERO_IDS.some(id=>!S.hero.own[id]?.open);
