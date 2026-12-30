@@ -37,7 +37,7 @@ const DSK={
  b4:{n:'처형 칼날',cat:'blade',r:1,to:'dice',tr:'ki',keep:1,e:{mult:.5},art:1},b5:{n:'피의 칼날',cat:'blade',r:2,to:'dice',tr:'at',e:{d:1.1,heal:3},fx:'slash',art:14},b6:{n:'그림자 칼날',cat:'blade',r:2,to:'dice',tr:'at',e:{echo:40},fx:'void',art:19},b7:{n:'천 개의 칼날',cat:'blade',r:3,to:'dice',tr:'at',e:{d:1.5,all:1},fx:'tornado',art:17},
  s1:{n:'응급 붕대',cat:'support',r:0,to:'dice',tr:'at',e:{heal:3,shield:2},fx:'aura',art:4},s2:{n:'단단한 심장',cat:'support',r:0,to:'bag',tr:'re',keep:1,e:{hp:.7},art:9},s3:{n:'날 선 의지',cat:'support',r:0,to:'all',t:'공격력 +12%',p:m=>m.atk+=.12,art:6},s4:{n:'수호 부적',cat:'support',r:1,to:'bag',tr:'ts',keep:1,e:{shield:3.5},art:18},
  s5:{n:'전투의 함성',cat:'support',r:1,to:'dice',tr:'ts',e:{atk:30},art:15},s6:{n:'흡혈 인장',cat:'support',r:2,to:'all',t:'가한 피해의 2.5%만큼 회복',p:m=>m.leech+=2.5,art:20},s7:{n:'재생의 빛',cat:'support',r:2,to:'bag',tr:'te',keep:1,e:{heal:2.5},art:24},s8:{n:'불사조의 깃털',cat:'support',r:3,to:'all',t:'최대 체력 +20%, 모험마다 한 번 체력 40%로 부활',p:m=>{m.hp+=.2;m.revive+=40},art:29}};
-const BAG=3,SK_MAX=5,skK=lv=>1+.35*(lv-1),skPow=(lv,v=3.5)=>skK(lv)*(.65+.1*v); // 레벨이 오를수록, 공격할 때 발동하는 스킬은 주사위 눈이 클수록 세다(눈 3.5에서 1)
+const BAG=3,SK_MAX=5,SK_JUMP=4,skK=lv=>lv<SK_JUMP?1+.35*(lv-1):3.5+.5*(lv-SK_JUMP),skPow=(lv,v=3.5)=>skK(lv)*(.65+.1*v); // lv 1은 강화 전. 같은 카드를 고를 때마다 +1, 세 번째 강화(SK_JUMP)에서 크게 뛰고 리롤해도 유지된다. 공격할 때 발동하는 스킬은 주사위 눈이 클수록 세다(눈 3.5에서 1)
 
 /* ---------- 영웅 ----------
    종족마다 주사위 특성 하나. 남녀는 특성이 같고 궁극기가 다르다(../pet-data.js의 ULT) */
@@ -73,13 +73,13 @@ const FOE_HP=6.8,FOE_ATK=.125; // 1챕터 첫 칸 일반 몬스터: 영웅 공�
 const newRun=(S,{ch=S.ch,dun=null}={})=>{const s=statsOf(S);return{ch,dun,node:-1,base:s,hero:S.hero.on,ult:0,pets:S.pet.on.filter(p=>S.pet.own[p]).map(p=>({sp:p,g:S.pet.own[p].g})),sk:[null,null,null,null,null],bag:Array(BAG).fill(null),poison:0,multB:0,atkB:0,hpB:0,kills:0,glob:[],tmp:{atk:0,crit:0,mult:0},hp:s.hp,shield:0,revived:false,dmg:0,t:0,path:dun?DUN_PATH[dun]:ch%10?PATH:PATH_10,foes:[],phase:'path',buff:{atk:0,ult:0,ultT:0,leech:0},cards:null}};
 /* 특성과 전역 카드를 더한 이번 모험의 값 */
 function mods(R){const m={hand:{pair:0,three:0,str:0,full:0,four:0},all:0,atk:0,hp:0,crit:5+(R.buff.crit??0)+(R.tmp.crit??0),cd:150,skill:R.base.skill,leech:0,rr:3,six:0,guard:0,poison:1,ball:0,crush:0,regen:0,rage:0,bigStun:0,sixBurn:0,twice:0,revive:0};
- TRAIT[HERO[R.hero].race][1](m);for(const id of R.glob)DSK[id].p(m);return m}
+ TRAIT[HERO[R.hero].race][1](m);for(const id of R.glob)DSK[id].p(m);m.all+=R.allB??0;return m}
 const maxHp=(R,m=mods(R))=>Math.round(R.base.hp*(1+m.hp+R.hpB));
 const atkNow=(R,m=mods(R))=>R.base.atk*(1+m.atk+R.atkB+R.buff.atk+R.tmp.atk+(R.buff.ultT>0?R.buff.ult:0)+m.rage*(1-R.hp/maxHp(R,m)));
 /* 던전 한 단계는 스테이지 10개만큼 어려워진다 */
 /* 적의 세기: [스테이지, 세기의 자연로그] 사이를 잇는다. 하루 20스테이지씩 150일 동안 키운 영웅의 능력을 재서 맞췄다(node dice-sim.js).
    골드는 스테이지마다 GOLD_G배라서, 앞서가면 막히고 뒤처지면 순찰로 따라잡는다 */
-const GOLD_G=1.0233,STEP_S=1.8,FOE_LN=[[1,-0.65],[3,0.58],[6,1.35],[10,1.9],[20,2.45],[40,3.9],[60,4.75],[100,6.2],[150,7.65],[200,8.85],[300,11.4],[400,13.45],[500,15.5],[700,19.0],[1000,24.3],[1500,32.05],[2000,39.45],[2500,46.95],[3000,54.45]];
+const GOLD_G=1.0233,STEP_S=1.8,FOE_LN=[[1,-0.65],[3,0.58],[6,1.3],[10,1.85],[20,2.4],[40,3.85],[60,4.7],[100,6.15],[150,7.6],[200,8.8],[300,11.35],[400,13.4],[500,15.45],[700,18.95],[1000,24.25],[1500,32.0],[2000,39.4],[2500,46.9],[3000,54.4]];
 const chScale=L=>{const i=Math.max(1,FOE_LN.findIndex(p=>p[0]>=L)),[a,x]=FOE_LN[i-1],[b,y]=FOE_LN[i];return Math.exp(x+(y-x)*(L-a)/(b-a))};
 const DUN_MAX=MAX_ST/10,dunLevel=g=>1+(g-1)*10,runLevel=R=>R.dun?dunLevel(R.ch):R.ch;
 function makeFoes(R){const kind=R.path[R.node],w=worldOf(runLevel(R)),W=WORLDS[w],p=MON_PLACE[w],c=chScale(runLevel(R)),step=R.dun?R.node*1.6+1:R.node*(R.path.length<9?STEP_S:1),hp=100*FOE_HP*c*(1+.24*step),atk=1000*FOE_ATK*c*(1+.095*step),dun=R.dun?DUNGEONS[R.dun]:null;
@@ -101,11 +101,12 @@ function startTurn(R){const m=mods(R),M=maxHp(R,m),ev=[];R.turn=(R.turn??0)+1;R.
  if(m.guard)R.shield=Math.min(M*.6,R.shield+M*m.guard/100);if(m.regen)healUp(R,M*m.regen/100,ev);trig(R,'ts',1,ev);return ev}
 function healUp(R,n,ev){const M=maxHp(R),a=Math.min(M-R.hp,Math.round(n));if(a>0){R.hp+=a;ev.push({t:'heal',n:a,hp:R.hp})}}
 /* 발동 시점이 k인 스킬을 모두 부른다. n: 튕긴 횟수나 처치 수. 공격할 때 발동하는 주사위 스킬만은 족보에 든 주사위에서만 attack()이 부른다 */
-function trig(R,k,n,ev){for(const [l,bag] of[[R.sk,false],[R.bag,true]])l.forEach((s,i)=>{const q=s&&DSK[s.id];if(!q||q.tr!==k||R.phase==='dead')return;const p=skK(s.lv)*n,t=grant(R,q,p,ev,i);if(t)ev.push({t:'trig',k,i,bag,s:t,sh:Math.round(R.shield),hp:R.hp})})}
+function trig(R,k,n,ev){for(const [l,bag] of[[R.sk,false],[R.bag,true]])l.forEach((s,i)=>{const q=s&&DSK[s.id];if(!q||q.tr!==k||R.phase==='dead')return;const p=skK(s.lv)*n,t=grant(R,q,p,ev,i,keeps(s.id,s.lv));if(t)ev.push({t:'trig',k,i,bag,s:t,sh:Math.round(R.shield),hp:R.hp})})}
 /* 피해가 아닌 효과를 주고, 화면에 띄울 말을 돌려준다. 버프는 keep이면 R.buff(전투 끝까지), 아니면 R.tmp(리롤하면 사라짐)에 쌓인다 */
-function grant(R,q,p,ev,i){const e=q.e,out=[],M=maxHp(R),b=q.keep?R.buff:R.tmp,f=x=>+x.toFixed(1);
+const keeps=(id,lv)=>!!DSK[id].keep||lv>=SK_JUMP;
+function grant(R,q,p,ev,i,keep){const e=q.e,out=[],M=maxHp(R),b=keep?R.buff:R.tmp,f=x=>+x.toFixed(1);
  if(e.poison){R.poison+=e.poison*p;out.push(`독 +${f(e.poison*p)}`)}if(e.atk){b.atk=Math.min(1.5,b.atk+e.atk*p/100);out.push(`공격력 +${f(e.atk*p)}%`)}if(e.crit){b.crit=Math.min(60,(b.crit??0)+e.crit*p);out.push(`치명타 +${f(e.crit*p)}%`)}
- if(e.mult){if(q.keep)R.multB=Math.min(3,R.multB+e.mult*p);else R.tmp.mult=Math.min(3,R.tmp.mult+e.mult*p);out.push(`배율 +${f(e.mult*p)}`)}if(e.ratk){R.atkB=Math.min(1,R.atkB+e.ratk*p/100);out.push(`모험 공격력 +${f(e.ratk*p)}%`)}
+ if(e.mult){if(keep)R.multB=Math.min(3,R.multB+e.mult*p);else R.tmp.mult=Math.min(3,R.tmp.mult+e.mult*p);out.push(`배율 +${f(e.mult*p)}`)}if(e.ratk){R.atkB=Math.min(1,R.atkB+e.ratk*p/100);out.push(`모험 공격력 +${f(e.ratk*p)}%`)}
  if(e.hp){R.hpB=Math.min(1,R.hpB+e.hp*p/100);R.hp+=maxHp(R)-M;out.push(`최대 체력 +${f(e.hp*p)}%`)}if(e.shield){R.shield=Math.min(M*.6,R.shield+M*e.shield*p/100);out.push(`보호막 +${f(e.shield*p)}%`)}if(e.heal&&R.hp<M){R.hp=Math.min(M,R.hp+Math.round(M*e.heal*p/100));out.push(`회복 +${f(e.heal*p)}%`)}
  if(e.pip&&R.dice[i]<6){R.dice[i]++;out.push('눈 +1')}return out.join(', ')}
 /* 리롤. '리롤할 때' 스킬이 발동한다. 못 굴리면 false, 굴리면 기록 */
@@ -149,10 +150,12 @@ function castUlt(R,target=0){if(R.phase!=='roll'||R.ult<100)return[];R.ult=0;con
 /* ---------- 카드 ---------- */
 const RW=[48,30,15,5]; // 등급이 나올 가중치
 const slotOf=(R,id)=>DSK[id].to==='dice'?R.sk:R.bag,owned=R=>[...R.sk,...R.bag].filter(Boolean).map(s=>s.id).concat(R.glob);
-/* 가지지 않은 카드 가운데 3장. 남은 것이 3장보다 적으면 전체에서 뽑는다. 모험을 시작할 때는 주사위에 다는 공격 카드만 나온다 */
-function drawCards(R,luck=1,n=3){const own=new Set(owned(R)),all=Object.keys(DSK);let pool=all.filter(k=>!own.has(k));if(pool.length<n)pool=all;if(R.node<0)pool=pool.filter(k=>DSK[k].tr==='at'&&DSK[k].to==='dice'&&!DSK[k].e.burst);const l=[];while(l.length<n){const c=pickW(pool,k=>RW[DSK[k].r]*luck**DSK[k].r);pool=pool.filter(k=>k!==c);l.push(c)}return l}
+/* 카드 3장. 가진 스킬도 강화용으로 나오고(SAME배 더 자주), 가진 전역 카드는 빠진다. 만렙 카드가 뽑히면 보너스 카드('hp:스킬', 'mult:스킬')로 바꾼다. 모험을 시작할 때는 주사위에 다는 공격 카드만 나온다 */
+const SAME=4;
+function drawCards(R,luck=1,n=3){const own=new Set(owned(R)),up=new Set(canUp(R).map(s=>s.id)),all=Object.keys(DSK);let pool=all.filter(k=>!own.has(k)||DSK[k].to!=='all'&&!DSK[k].e.pip);if(R.node<0)pool=pool.filter(k=>DSK[k].tr==='at'&&DSK[k].to==='dice'&&!DSK[k].e.burst);const l=[];while(l.length<n){const c=pickW(pool,k=>RW[DSK[k].r]*luck**DSK[k].r*(up.has(k)?SAME:1));pool=pool.filter(k=>k!==c);l.push(own.has(c)&&!up.has(c)?(l.length%2?'mult:':'hp:')+c:c)}return l}
 /* 카드를 고른다. id가 null이면 건너뛴다. at 주사위나 가방의 칸(있던 스킬은 덮어쓴다). 안 주면 빈칸에 넣고, 빈칸이 없으면 'full' */
-function takeCard(R,id,at){if(id){const q=DSK[id],a=maxHp(R);if(q.to==='all'){if(!R.glob.includes(id))R.glob.push(id);R.hp+=maxHp(R)-a}else{const l=slotOf(R,id),s=l.find(s=>s?.id===id);if(s)s.lv=Math.min(SK_MAX,s.lv+1);else{at??=l.indexOf(null);if(!(at>=0&&at<l.length))return'full';l[at]={id,lv:1}}}}
+const BONUS={hp:{n:'최대 체력 보너스',v:.15,t:'이번 모험 최대 체력 +15%'},mult:{n:'족보 배율 보너스',v:.25,t:'이번 모험 모든 족보 배율 +0.25'}},bonusOf=id=>BONUS[id?.split(':')[0]];
+function takeCard(R,id,at){if(id){const q=DSK[id],a=maxHp(R);if(bonusOf(id)){if(id.startsWith('hp:')){R.hpB=Math.min(1,R.hpB+BONUS.hp.v);R.hp+=maxHp(R)-a}else R.allB=(R.allB??0)+BONUS.mult.v}else if(q.to==='all'){if(!R.glob.includes(id))R.glob.push(id);R.hp+=maxHp(R)-a}else{const l=slotOf(R,id),s=l.find(s=>s?.id===id);if(s)s.lv=Math.min(SK_MAX,s.lv+1);else{at??=l.indexOf(null);if(!(at>=0&&at<l.length))return'full';l[at]={id,lv:1}}}}
  if(R.again>0){R.again--;R.cards=drawCards(R)}else{R.cards=null;R.phase='path'}return true}
 /* 운명의 주사위 여섯 면 */
 const FATE=['함정! 체력 12%를 잃는다','체력 15% 회복','카드 한 장','체력 30% 회복','스킬 하나 강화','좋은 카드 한 장'];
@@ -167,11 +170,12 @@ function autoHold(R,tries=216){const m=mods(R);m.all+=R.multB;const n=alive(R).l
  let best=now*1.02,mask=null;for(let k=0;k<31;k++){const free=[0,1,2,3,4].filter(i=>!(k>>i&1)),N=6**free.length,S_=Math.min(N,tries);let a=0;for(let q=0;q<S_;q++){let x=S_<N?Math.floor(rnd()*N):q;const d=[...R.dice];for(const i of free){d[i]=1+x%6;x=Math.floor(x/6)}a+=handVal(n,d,m,sk)}if(a/S_>best){best=a/S_;mask=k}}
  return mask===null?null:[0,1,2,3,4].map(i=>!!(mask>>i&1))}
 /* 카드의 값어치: 등급이 바탕이고, 가진 카드와 맞물리면 더한다 */
-const cardVal=(R,id)=>{const q=DSK[id],own=owned(R).map(k=>DSK[k]),n=f=>own.filter(f).length;let v=1+q.r*.6;if(q.cat==='poison')v+=n(x=>x.e?.poison)*.25-(id==='p6'||id==='p7'?.8:0);if(q.tr==='bo'||id==='m6')v+=n(x=>x.e?.hits)*.5-.8;if(q.to==='dice'&&q.tr==='at')v+=n(x=>x.tr==='at')<3?.8:0;return v};
+const cardVal=(R,id)=>{if(bonusOf(id))return id.startsWith('hp:')?1:1.4;const q=DSK[id],own=owned(R).map(k=>DSK[k]),n=f=>own.filter(f).length;let v=1+q.r*.6;if(q.cat==='poison')v+=n(x=>x.e?.poison)*.25-(id==='p6'||id==='p7'?.8:0);if(q.tr==='bo'||id==='m6')v+=n(x=>x.e?.hits)*.5-.8;if(q.to==='dice'&&q.tr==='at')v+=n(x=>x.tr==='at')<3?.8:0;return v};
+const keepVal=(R,s)=>cardVal(R,s.id)*skK(s.lv)+.4;
 /* 카드를 넣을 칸: 빈칸, 없으면 가장 값어치가 낮은 칸 */
-const bestSlot=(R,id)=>{const l=slotOf(R,id),b=l.indexOf(null);return b>=0?b:l.reduce((a,s,i)=>cardVal(R,s.id)+s.lv*.4<cardVal(R,l[a].id)+l[a].lv*.4?i:a,0)};
-const gain=(R,id)=>{if(DSK[id].to==='all')return cardVal(R,id);const s=slotOf(R,id)[bestSlot(R,id)];return cardVal(R,id)-(s?cardVal(R,s.id)+s.lv*.4:0)};
-function autoCard(R){const c=R.cards.reduce((a,b)=>gain(R,b)>gain(R,a)?b:a),ok=gain(R,c)>0;takeCard(R,ok?c:null,ok&&DSK[c].to!=='all'?bestSlot(R,c):undefined)}
+const bestSlot=(R,id)=>{const l=slotOf(R,id),b=l.indexOf(null);return b>=0?b:l.reduce((a,s,i)=>keepVal(R,s)<keepVal(R,l[a])?i:a,0)};
+const gain=(R,id)=>{if(bonusOf(id)||DSK[id].to==='all')return cardVal(R,id);if(owned(R).includes(id))return canUp(R).some(s=>s.id===id)?cardVal(R,id)*.8:0;const s=slotOf(R,id)[bestSlot(R,id)];return cardVal(R,id)-(s?keepVal(R,s):0)};
+function autoCard(R){const c=R.cards.reduce((a,b)=>gain(R,b)>gain(R,a)?b:a),ok=gain(R,c)>0;takeCard(R,ok?c:null,ok&&DSK[c]&&DSK[c].to!=='all'?bestSlot(R,c):undefined)}
 const autoTarget=R=>{let b=-1;R.foes.forEach((e,i)=>{if(e.hp>0&&(b<0||e.hp<R.foes[b].hp))b=i});return b};
 /* 화면 없이 모험 한 번을 끝까지 한다(시험, 소탕 판단) */
 function simRun(S,o){const R=newRun(S,o);R.cards=drawCards(R);for(let g=0;g<2000;g++){if(R.cards)autoCard(R);else if(R.phase==='path')nextNode(R);else if(R.phase==='box'){R.cards=drawCards(R,2.2)}else if(R.phase==='rest')rest(R,R.hp<maxHp(R)*.6?'heal':'up');else if(R.phase==='fate')fate(R);
@@ -227,5 +231,5 @@ function loadDice(s){const f=freshDice();let o;try{o=JSON.parse(s)}catch{return 
  f.patrol=num(o.patrol,Date.now(),0,Date.now());f.mute=!!o.mute;f.speed=o.speed===2?2:1;f.auto=!!o.auto;if(o.seen&&typeof o.seen==='object')f.seen=o.seen;
  if(o.run&&HERO[o.run.hero]&&Array.isArray(o.run.path)&&Array.isArray(o.run.sk)&&Array.isArray(o.run.bag)&&Number.isFinite(o.run.hp)&&o.run.base)f.run=newSkills(o.run);return f}
 /* 스킬을 전면 개편하기 전에 시작한 모험: 가졌던 카드 수만큼 새 카드를 다시 고르고, 하던 전투는 처음부터 한다 */
-function newSkills(R){const ok=l=>l.every(s=>!s||DSK[s.id]&&s.lv>0);if(Array.isArray(R.glob)&&R.tmp&&ok(R.sk)&&ok(R.bag)&&R.glob.every(k=>DSK[k]?.p)&&(R.cards??[]).every(k=>DSK[k]))return R;
+function newSkills(R){const ok=l=>l.every(s=>!s||DSK[s.id]&&s.lv>0);if(Array.isArray(R.glob)&&R.tmp&&ok(R.sk)&&ok(R.bag)&&R.glob.every(k=>DSK[k]?.p)&&(R.cards??[]).every(k=>DSK[k]||bonusOf(k)&&DSK[k.split(':')[1]]))return R;
  const n=[...R.sk,...R.bag].filter(Boolean).length+Object.values(R.perks??{}).reduce((a,b)=>a+(+b||0),0)+(R.phase==='cards');if(R.phase==='roll')R.node--;Object.assign(R,{sk:[null,null,null,null,null],bag:Array(BAG).fill(null),glob:[],tmp:{atk:0,crit:0,mult:0},multB:0,cards:null});delete R.perks;if(R.phase==='clear'||R.phase==='dead')return R;R.hp=Math.min(R.hp,maxHp(R));if(n){R.phase='cards';R.again=n-1;R.cards=drawCards(R)}else R.phase=R.phase==='roll'?'path':R.phase;return R}
