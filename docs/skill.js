@@ -1,5 +1,5 @@
 /* 스킬: 계산, 발동, 소환, 합성, 화면. S.skill = {own:{id:{lv,mat}}, slots:[id|null], lock:[자동 장착이 건드리지 않는 스킬], mode, pulls, essence, auto(재료 자동 합성)} */
-const skImg=id=>`skills/skill_${id.slice(1).padStart(3,'0')}.png`;
+const skImg=id=>`skills/skill_${id.slice(1).padStart(3,'0')}.webp`;
 const freshSkill=()=>({own:{},slots:Array(SKILLCFG.slots).fill(null),lock:[],mode:'all',pulls:0,essence:0,auto:false});
 const needMat=lv=>lv>=SKILLCFG.max?1/0:SKILLCFG.need.find(x=>lv<=x[0])[1];
 const awake=lv=>lv>=100?3:lv>=80?2:lv>=50?1:0;

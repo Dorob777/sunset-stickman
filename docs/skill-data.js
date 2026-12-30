@@ -1,4 +1,4 @@
-/* 스킬 밸런스 데이터. 아이콘은 docs/skills/skill_001.png ~ skill_030.png이고, 같은 이름으로 바꿔 넣으면 교체된다.
+/* 스킬 밸런스 데이터. 아이콘은 docs/skills/skill_001.webp ~ skill_030.webp(192px)이고, 같은 이름으로 바꿔 넣으면 교체된다.
    r: 등급 번호(0 노멀 ~ 5 유물), type: 유형, cd: 재사용(초), dmg: 1회 피해(공격력 배율), hits: 타격 수, n: 최대 대상(99 = 전부), range: 주인공 앞 사거리(없으면 화면 전체)
    el: 속성, st: [상태이상, 초], heal/barrier: 최대 체력 %, leech: 피해 흡수 %, buff: 능력치 %, t: 지속(초), ally: 소환수, pose: 동작, fx: [효과, 색] */
 const SKILL={

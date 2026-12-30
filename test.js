@@ -531,8 +531,8 @@ function engine(){
   const c=await b.newContext({viewport:PHONE}),o=await c.newPage();await o.goto(url);await o.evaluate(()=>navigator.serviceWorker.ready);await o.waitForTimeout(300);assert(await o.evaluate(()=>note==='오프라인 준비 완료'));
   await o.evaluate(()=>{S.gold=777;save()});await o.reload();await o.evaluate(()=>ready);await o.close();
   const o2=await c.newPage();o2.on('pageerror',e=>errs.push(e.stack));await c.setOffline(true);await o2.route('**/*',r=>r.continue());await o2.goto(url);await o2.evaluate(()=>ready);const c0=await o2.evaluate(()=>clock);await o2.waitForTimeout(4000);
-  assert(await o2.evaluate(c0=>PUP[S.hero.on].ok&&PUP[S.hero.on].i.width===2048&&SHEET.i.width>1000&&DRAGON.width===128&&clock>c0+1&&S.gold>=777&&document.fonts.check("20px 'Black Han Sans'"),c0));
-  assert(await o2.evaluate(async()=>{for(let i=1;i<31;i++){const r=await fetch(`skills/skill_${String(i).padStart(3,'0')}.png`),q=await fetch(`pets/pet_${String(i).padStart(3,'0')}.webp`);if(!r.ok||!q.ok)return false}return true}));await c.close();
+  assert(await o2.evaluate(c0=>PUP[S.hero.on].ok&&PUP[S.hero.on].i.width===2048&&SHEET.i.width>1000&&DRAGON.width===192&&clock>c0+1&&S.gold>=777&&document.fonts.check("20px 'Black Han Sans'"),c0));
+  assert(await o2.evaluate(async()=>{for(let i=1;i<31;i++){const r=await fetch(`skills/skill_${String(i).padStart(3,'0')}.webp`),q=await fetch(`pets/pet_${String(i).padStart(3,'0')}.webp`);if(!r.ok||!q.ok)return false}return true}));await c.close();
  }
  const only=process.env.ONLY?.split(',');
  await Promise.all(Object.entries({monsters,pets,ults,upgrades,dungeons,heroes,rules,migrate,bot,tap,screens,offline}).filter(([k])=>!only||only.includes(k)).map(async([k,f])=>{await f().catch(e=>{console.error(k,e);process.exitCode=1});console.log(k,'끝')}));
