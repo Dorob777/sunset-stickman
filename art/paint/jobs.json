@@ -370,12 +370,12 @@
 },
 {
 "id": "pet10",
-"p": "full body side view of a volcanic rhinoceros beetle, black shell with glowing lava cracks, fantasy companion creature, facing right, realistic detailed painterly fantasy rpg concept art, dramatic rim light, AAA game character render, plain light gray background",
-"n": "cropped, close-up, multiple animals, human, text, watermark, frame, cartoon, flat color, vector, anime, plush toy, blurry, deformed, extra legs, extra heads, ground, scenery",
+"p": "full body side view of a flying volcanic rhinoceros beetle in mid air, elytra open, large transparent glowing orange insect wings raised up high above its back, black shell with glowing lava cracks, fantasy companion creature flying to the right, centered, realistic detailed painterly fantasy rpg concept art, dramatic rim light, AAA game character render, plain light gray background",
+"n": "cropped, close-up, multiple animals, human, text, watermark, frame, cartoon, flat color, vector, anime, plush toy, blurry, deformed, extra legs, extra heads, ground, scenery, folded wings, standing, sitting",
 "w": 768,
 "h": 768,
 "steps": 25,
-"seed": 109
+"seed": 1302
 },
 {
 "id": "pet11",
@@ -442,12 +442,12 @@
 },
 {
 "id": "pet18",
-"p": "full body side view of a white swan with ice crystal crown and snowflake feathers, wings folded, fantasy companion creature, facing right, realistic detailed painterly fantasy rpg concept art, dramatic rim light, AAA game character render, plain light gray background",
-"n": "cropped, close-up, multiple animals, human, text, watermark, frame, cartoon, flat color, vector, anime, plush toy, blurry, deformed, extra legs, extra heads, ground, scenery",
+"p": "full body side view of a flying white swan in mid air, one large feathered wing raised high above its back, long neck stretched forward, ice crystal crown and snowflake feathers, fantasy companion creature flying to the right, centered, realistic detailed painterly fantasy rpg concept art, dramatic rim light, AAA game character render, plain light gray background",
+"n": "cropped, close-up, multiple animals, human, text, watermark, frame, cartoon, flat color, vector, anime, plush toy, blurry, deformed, extra legs, extra heads, ground, scenery, folded wings, standing, sitting",
 "w": 768,
 "h": 768,
 "steps": 25,
-"seed": 117
+"seed": 1382
 },
 {
 "id": "pet19",
@@ -541,12 +541,12 @@
 },
 {
 "id": "pet29",
-"p": "full body side view of a single royal blue owl with brass clockwork gears monocle, standing on its own feet, crystal crest, no pedestal, fantasy companion creature facing right, centered, realistic detailed painterly fantasy rpg concept art, dramatic rim light, AAA game character render, plain light gray background",
-"n": "rock, pedestal, wall background, demon, muscular human, cropped, close-up, multiple animals, human, text, watermark, frame, cartoon, flat color, vector, anime, plush toy, blurry, deformed, extra legs, extra heads, ground, scenery",
+"p": "full body side view of a flying royal blue owl in mid air with brass clockwork gears, large feathered wings raised high above its back, fantasy companion creature flying to the right, centered, realistic detailed painterly fantasy rpg concept art, dramatic rim light, AAA game character render, plain light gray background",
+"n": "rock, pedestal, wall background, demon, muscular human, cropped, close-up, multiple animals, human, text, watermark, frame, cartoon, flat color, vector, anime, plush toy, blurry, deformed, extra legs, extra heads, ground, scenery, folded wings, standing, sitting",
 "w": 768,
 "h": 768,
 "steps": 25,
-"seed": 305
+"seed": 1491
 },
 {
 "id": "pet30",
@@ -1169,12 +1169,12 @@
 },
 {
 "id": "ult_orc_M",
-"p": "two crossed brutal orc battle axes with red war flames, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
-"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"p": "one huge brutal war axe with a jagged black steel double blade glowing red hot, red war flames behind it, single weapon only, black smoky background, square fantasy rpg ability icon art, centered, realistic detailed painterly digital art, dramatic lighting",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face, two, orc, creature, white background, bright background",
 "w": 768,
 "h": 768,
 "steps": 25,
-"seed": 710
+"seed": 812
 },
 {
 "id": "ult_orc_F",
