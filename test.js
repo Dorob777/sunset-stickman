@@ -142,7 +142,7 @@ function engine(){
    // 펫 30종: 설정, 크기, 뼈대, 유형별 높이
    A(PET_IDS.every(i=>{const v=PET_VIS[i];return v&&['ground','fly','hover','swim'].includes(v.mv)&&v.bones.length<=8&&v.bones.every(b=>b.length===6&&b.slice(1).every(x=>x>=0&&x<=1))}),'펫 설정');
    const sig=new Set(PET_IDS.map(i=>JSON.stringify([.3,.9,1.7].map(t=>petBones(i,t,{go:1}).map(x=>x[0].toFixed(3))))));A(sig.size===30,'서로 다른 움직임');A(PET_IDS.filter(i=>PET_VIS[i].mv==='fly').every(i=>PET_VIS[i].bones.some(b=>b[0]==='W')),'비행 펫의 날개');
-   {const l=PET_IDS.map(petBody),h=heroH('human_M');A(Math.abs(l.reduce((a,b)=>a+b)/30/h-.2)<1e-9,'평균 크기');A(Math.min(...l)>h*.12&&Math.max(...l)<h*.29,'크기 폭');for(const o of['ogre_M','dwarf_F']){heroOn=o;A(PET_IDS.every((i,j)=>petBody(i)===l[j]),'영웅이 바뀌어도 같은 크기')}heroOn='human_M'}
+   {const l=PET_IDS.map(petBody),h=heroH('human_M');A(Math.abs(l.reduce((a,b)=>a+b)/30/h-.15*SPAN/360)<1e-9,'평균 크기');A(Math.min(...l)>h*.15&&Math.max(...l)<h*.38,'크기 폭');for(const o of['ogre_M','dwarf_F']){heroOn=o;A(PET_IDS.every((i,j)=>petBody(i)===l[j]),'영웅이 바뀌어도 같은 크기')}heroOn='human_M'}
    const wear=l=>{S.pet.items=l.map((n,i)=>({id:'q'+i,sp:PET_IDS[n-1],r:i,t:0}));S.pet.slots=[0,1,2,3,4].map(i=>S.pet.items[i]?.id??null);PA={};petKey='';recalc();D.fx=[];D.maxHp=hp=1e30};
    for(const hero of['human_M','ogre_M'])for(const l of[[1,7,8,11,12],[2,9,2,9,2],[3,4,22,3,4],[5,6,5,6,5],[1,2,3,5,20],[13,17,16,23,30]]){reset();heroOn=hero;wear(l);step(.01);const q=petHome;A(q.length===5&&new Set(q.map(o=>o.x+','+o.y)).size===5,'자리 '+l);q.forEach((o,i)=>{A(Math.abs(o.x)+o.Z*.5<=view()/2+1,'화면 안 '+l);A(PET_VIS[PET_IDS[l[i]-1]].mv==='ground'?o.y<0&&Math.abs(o.x)>=38:o.y>=40,'높이 '+l)})}heroOn='human_M';
    // 상태: 달리기 > 대기 > 공격 > 복귀, 공격 한 번에 피해 한 번, 왼쪽 적은 왼쪽을 본다
@@ -450,7 +450,7 @@ function engine(){
    // 오프라인 사냥 속도
    reset();own('S23',30);S.hunt=.3;const h_=S.hunt;setSlot('S23',5);A(S.hunt>h_,'오프라인 반영');dropSlot('S23');A(Math.abs(S.hunt/h_-1)<1e-9,'빼면 원래대로');
    reset();localStorage.setItem(KEY,JSON.stringify({...S,skill:{...S.skill,lock:['S30','S02',5],mode:'x'}}));A(load().skill.lock.join()==='S02'&&load().skill.mode==='all','잠금 검증');
-   for(const id of SKILL_IDS)own(id,1);S.stage=9;S.best=8;recalc();PASS='bake';for(const id of SKILL_IDS){foes=[mob('goblin','normal',0),mob('golem','boss',1)];foes.forEach(e=>{e.x=150;e.hp=e.max=1e15});hp=D.maxHp*.5;S.skill.own[id]={lv:100,mat:0};castSkill(id);stepAllies(1);render();fxStep(.1);render();
+   for(const id of SKILL_IDS)own(id,1);S.stage=9;S.best=8;recalc();PASS='bake';for(const id of SKILL_IDS){foes=[mob('goblin','normal',0),mob('golem','boss',1)];foes.forEach(e=>{e.x=HX+40;e.hp=e.max=1e15});hp=D.maxHp*.5;S.skill.own[id]={lv:100,mat:0};castSkill(id);stepAllies(1);render();fxStep(.1);render();
     const q=skillInfo(id,100);if(q.dmg)A(foes[0].hp<1e15,'피해 '+id);if(q.st&&STATUS[q.st[0]].boss)A(Math.abs(foes[1].st[q.st[0]]?.t/foes[0].st[q.st[0]].t-.25)<1e-9,'보스 25% '+id)}
    for(const t of Object.values(TEMPLATE))if(t.fx){foes=[mob('goblin','normal',0),mob('bat','elite',1)];foes.forEach(e=>e.x=150);lastSkill='S02';runFx(t.fx,foes[0]);A(Number.isFinite(hp)&&Number.isFinite(D.attack),t.fx.id)}
    for(let i=0;i<50;i++){buffs.push({id:'S20',s:{attackPercent:0},t:1});castSkill('S20');allies.length<30||A(0,'소환수 중첩')}A(buffs.filter(x=>x.id==='S20').length===1,'강화 중첩 금지');

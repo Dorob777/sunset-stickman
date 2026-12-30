@@ -44,7 +44,7 @@ function drawLoot(){
   if(!k){const q=g.createRadialGradient(x,0,1,x,0,24);q.addColorStop(0,c);q.addColorStop(1,c+'00');g.save();g.translate(0,1);g.scale(1,.32);g.globalAlpha=b;g.fillStyle=q;g.fillRect(x-26,-26,52,52);g.restore();
    if(l.i.r>2){const w=6+l.i.r*2.5,h=l.i.r>3?230:150,p=g.createLinearGradient(0,-h,0,0);p.addColorStop(0,c+'00');p.addColorStop(1,c);g.save();g.globalAlpha=.75*b;g.fillStyle=p;g.fillRect(x-w/2,-h,w,h);g.fillStyle='#fff8';g.fillRect(x-w/8,-h*.7,w/4,h*.7);g.restore()}}
   g.save();g.globalAlpha=1-k*.6;g.translate(x,y);if(!l.land)g.rotate(l.t*9);g.scale(1-k*.5,1-k*.5);g.drawImage(iconCanvas(l.i),-z/2,-z/2,z,z);g.restore();
-  if(!k&&l.land)text(l.i.n+(l.to==='box'?' (보관함)':l.to==='trash'?' (분해)':''),x,y-19-loot.indexOf(l)%3*12,11,l.i.r?c:'#fff')}
+  if(!k&&l.land)text(l.i.n+(l.to==='box'?' (보관함)':l.to==='trash'?' (분해)':''),x,y-22-loot.indexOf(l)%3*19,11,l.i.r?c:'#fff')}
  if(PASS==='normal')return;
  for(const a of arcs){g.save();g.globalAlpha=Math.min(1,a.t*6);for(let i=1;i<a.p.length;i++)link(a.p[i-1],a.p[i],a.c,34+Math.random()*14);g.restore()}
  for(const p of parts){const z=p.z*(1-p.t/p.l*.6)*5;spr(PART[p.s],p.c,p.x,p.y,z,undefined,p.a,Math.min(1,(p.l-p.t)*5))}

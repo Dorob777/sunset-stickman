@@ -223,9 +223,9 @@ const MOB={goblin:{r:1.2647,hp:20,atk:4,v:45,h:62},slime:{r:1.7162,hp:30,atk:3,v
  golem:{r:1.2816,hp:26,atk:3.5,v:28,h:138},orc:{r:1.3137,hp:22,atk:4.5,v:32,h:138},spider:{r:1.4779,hp:18,atk:4,v:44,h:112},demon:{r:1.4519,hp:24,atk:4.5,v:32,h:142}};
 const MOB_NAME={goblin:'고블린',slime:'슬라임',bat:'박쥐',skeleton:'해골 병사',wolf:'늑대',mage:'마법사',boar:'멧돼지',golem:'골렘',orc:'오크 대장',spider:'거대 거미',demon:'악마'};
 /* 영웅은 화면 가운데(HX)에 서고 몬스터는 양쪽에서 온다. 어느 쪽인지는 언제나 위치로 안다(1 오른쪽, -1 왼쪽) */
-let HX=155;const side=e=>e.x<HX?-1:1,far=e=>Math.abs(e.x-HX),nearer=(a,b)=>far(a)-far(b),seen=e=>far(e)<view()/2+10;
+let HX=155;const side=e=>e.x<HX?-1:1,far=e=>Math.abs(e.x-HX),nearer=(a,b)=>far(a)-far(b),seen=e=>far(e)<Math.min(view()/2+10,250); // 250: 화면을 넓혀도 기술이 닿는 거리는 그대로 둬 난이도를 지킨다
 const reach=e=>24+e.w*.36+(shooter(e)?SHOOT_GAP:0),SHOOT_GAP=34; // 영웅과 맞붙는 거리. 쏘는 몬스터는 그만큼 떨어져 선다
-/* 화면 밖 등장 자리. 큰 몸이 반쯤 보인 채 나타나지 않게 하고, 보스는 그만큼 빨리 걸어 들어와 싸움이 늦어지지 않는다 */
+/* 화면 밖 등장 자리. 큰 몸이 반쯤 보인 채 나타나지 않게 하고, 먼 구간은 빨리 걸어 들어와(보스는 더 빨리) 싸움이 늦어지지 않는다 */
 const enter=(w,i,s=Math.random()<.5?-1:1)=>HX+s*Math.max(250+i*46,view()/2+w*.6);
 const OFFMAX=8*3600;
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -403,7 +403,7 @@ function step(dt){
   e.hit-=dt;e.sw-=dt;if(e.st.freeze||e.st.stun){e.walk=false;return}
   if(e.b){bossTick(e,dt);if(e.hp<=0)return}else foeTick(e,dt);
   const d=side(e),stop=reach(e)+row[d]++*24,s=(e.st.slow?STATUS.slow.v:1)*(e.drag?e.drag.v:1);if(e.drag&&(e.drag.t-=dt)<=0)e.drag=null;e.walk=far(e)>stop+.01;
-  if(e.walk){e.x=HX+d*Math.max(stop,far(e)-e.v*dt*1.6*s*(e.boss&&far(e)>250?6:1));return}
+  if(e.walk){e.x=HX+d*Math.max(stop,far(e)-e.v*dt*1.6*s*(far(e)>250?e.boss?6:1.25:1));return}
   if((e.cd-=dt*s)<=0){e.cd=e.b?1.3/e.b.s.attackSpeed:1.3;e.sw=.25;if(e.b)bossAttack(e);else if(shooter(e))shots.push({x:e.x-20*d,e,d});else foeHit(e)}
  });
  if(!foes.length)return stageCheck();
@@ -428,8 +428,8 @@ const AC=document.createElement('canvas'),NC=document.createElement('canvas'),ag
 const MAP=()=>PASS==='normal'||PASS==='ao';
 let gl,prog,loc,PASS='bake',U2=null;
 const cv=$('cv');let g,W=360,H=300,U=1,HUD=0,sharp=2;
-const SPAN=480,GROUND=.8,view=()=>W/U,sky=()=>H/U; // SPAN: 가로로 보이는 거리(클수록 멀리서 본다), GROUND: 땅의 높이, sky: 세로로 보이는 거리
-function size(){const d=Math.min(sharp,devicePixelRatio||1);W=cv.clientWidth||360;H=cv.clientHeight||300;cv.width=AC.width=W*d;cv.height=AC.height=H*d;NC.width=OC.width=W;NC.height=OC.height=H;ag.setTransform(cv.width/W,0,0,cv.height/H,0,0);for(const c of[ng,og])c.setTransform(NC.width/W,0,0,NC.height/H,0,0);U=Math.min(H/330,W/SPAN);{const x=view()/2-HX;HX+=x;for(const e of[...foes,...dead,...shots,...loot])e.x+=x}HUD=$('ctl').offsetTop+$('ctl').offsetHeight+8}
+const SPAN=620,GROUND=.8,view=()=>W/U,sky=()=>H/U; // SPAN: 가로로 보이는 거리(클수록 멀리서 본다), GROUND: 땅의 높이, sky: 세로로 보이는 거리
+function size(){const d=Math.min(sharp,devicePixelRatio||1);W=cv.clientWidth||360;H=cv.clientHeight||300;cv.width=AC.width=W*d;cv.height=AC.height=H*d;NC.width=OC.width=W;NC.height=OC.height=H;ag.setTransform(cv.width/W,0,0,cv.height/H,0,0);for(const c of[ng,og])c.setTransform(NC.width/W,0,0,NC.height/H,0,0);U=Math.min(H/426,W/SPAN);{const x=view()/2-HX;HX+=x;for(const e of[...foes,...dead,...shots,...loot])e.x+=x}HUD=$('ctl').offsetTop+$('ctl').offsetHeight+8}
 
 const hash=(x,y)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 const mix=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
@@ -443,7 +443,7 @@ function monster(e){const p=e.sw>0?Math.sin(Math.PI*(1-e.sw/.25)):0;g.translate(
  const c=cells.get(e.key??e),air={wing:10,float:4}[MON[e.a]?.[2]];if(!c)return;if(!e.look&&air)g.translate(0,-air-air*.5*Math.sin(clock*4+e.n));drawPup(c,e.hit>0)}
 function shadow(x,r){if(MAP())return;g.fillStyle='#14061860';g.beginPath();g.ellipse(x-4,1.5,r,3.2,0,0,7);g.fill()}
 function bar(x,y,w,r,c){if(PASS==='ao')return;if(PASS==='normal'){g.clearRect(x-1,y-1,w+2,7);return}g.fillStyle='#2a1230';g.fillRect(x-1,y-1,w+2,7);g.fillStyle=c;g.fillRect(x,y,w*Math.max(0,r),5)}
-function text(s,x,y,z,c){if(PASS==='normal')return;z=Math.max(10,z*.84);g.font=z<15?`700 ${z}px sans-serif`:z+"px 'Black Han Sans',sans-serif"; // 작은 글자는 제목 글꼴로 읽기 어렵다
+function text(s,x,y,z,c){if(PASS==='normal')return;const k=g.getTransform().a*W/cv.width;z=Math.max(10/k,z*.84);g.font=z*k<15?`700 ${z}px sans-serif`:z+"px 'Black Han Sans',sans-serif"; // 작은 글자는 제목 글꼴로 읽기 어렵다
  g.textAlign='center';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#2a1230';g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
 function actors(){
  drawPets(false);for(const e of dead){g.save();g.globalAlpha=Math.min(1,e.t/.4);g.translate(e.x+(.7-e.t)*50*side(e),0);g.rotate(Math.min(1.3,(.7-e.t)*3)*side(e));monster({...e,sw:0,hit:0,walk:false,key:e});g.restore()}
@@ -471,7 +471,7 @@ function draw(){
  if(PASS!=='normal'){drawUltAura();drawHeroMarks()}drawCutin();
  bar(HX-24,-heroTop(),48,hp/D.maxHp,'#fff1dc');
  drawLoot();
- for(const n of nums){if(n.d>0)continue;g.globalAlpha=Math.min(1,n.t*3);text(n.s,n.x,-n.y-(.8-n.t)*36,(n.z??15)*1.25,n.c||'#fff')}
+ for(const n of nums){if(n.d>0)continue;g.globalAlpha=Math.min(1,n.t*3);text(n.s,n.x,-n.y-(.8-n.t)*36,(n.z??15)*SPAN/384,n.c||'#fff')}
  g.globalAlpha=1;g.restore();
  const b=foes.find(e=>e.boss),q=stageInfo(S.stage),w=Math.min(W-32,420);
  g.save();g.translate((W-w)/2,HUD);g.scale(1,b?2:1.4);bar(0,0,w,b?b.hp/b.max:dg?dg.total?dg.killed/dg.total:0:q.boss||dungeon?1:killed/q.plan.count,b||q.boss?'#e8433f':'#ffc861');if(b?.b?.barrier>0)bar(0,0,w*Math.min(1,b.b.barrier/b.max),1,'#7fd8ff');if(b?.b?.mana>0){g.translate(0,6);g.scale(1,.35);bar(0,0,w*Math.min(1,b.b.mana/b.max),1,'#5a8cff')}g.restore();text(hudText(),W/2,HUD+(b?26:22),14,'#fff1dc');
