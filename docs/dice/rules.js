@@ -19,7 +19,7 @@ function bestHand(d,m){
 
 /* ---------- 주사위 스킬 30종 ----------
    주사위 하나에 하나씩 붙고, 그 주사위가 족보에 들 때마다 발동한다. 그림은 ../skills/skill_번호.webp
-   d 공격력 배율, all 모든 적, hits 무작위 적을 여러 번, heal·shield 최대 체력 %, burn 3턴 동안 턴마다 공격력 배율, stun 기절 확률 %, atk 이번 전투 공격력 %, rr 다음 턴 다시 굴리기, echo 기본 공격의 % 만큼 한 번 더 */
+   d 공격력 배율, all 모든 적, hits 고른 적을 여러 번(쓰러지면 남은 적), heal·shield 최대 체력 %, burn 3턴 동안 턴마다 공격력 배율, stun 기절 확률 %, atk 이번 전투 공격력 %, rr 다음 턴 다시 굴리기, echo 기본 공격의 % 만큼 한 번 더 */
 const SK_=(n,r,e,fx,c)=>({n,r,e,fx,c});
 const DSK=Object.fromEntries([
 SK_('강타',0,{d:.5},'impact','#ffc83c'),SK_('회전 베기',0,{d:.3,all:1},'slash','#fff1dc'),SK_('방패 강타',0,{d:.25,shield:3},'impact','#9fc8ff'),SK_('응급 회복',0,{heal:3},'aura','#8af08a'),SK_('신속',0,{d:.15,rr:1},'tornado','#a8f0ff'),
@@ -30,21 +30,21 @@ SK_('화룡의 숨결',4,{d:.9,all:1,burn:.35},'flame','#ff6a1c'),SK_('절대영
 SK_('차원 붕괴',5,{d:2,all:1},'void','#c04aff'),SK_('고대 용의 강림',5,{d:1.5,all:1,burn:.5},'flame','#ff4a2a'),SK_('시간 지배',5,{d:.6,rr:1,atk:8,shield:6},'clock','#8affe0'),SK_('신의 각성',5,{d:.8,atk:12,heal:6},'rays','#fff6c8'),SK_('종말의 검',5,{d:5},'pillar','#ff5a7a')
 ].map((s,i)=>[i+1,s]));
 /* 발동 시점: 모든 스킬은 족보에 들어 공격하는 효과 말고도 셋 중 하나를 갖는다. 주사위에 붙었을 때와 가방에 있을 때의 효과가 다르다
-   re 다시 굴릴 때, bo 연속 타격 때(한 공격의 두 번째 타격부터 한 번마다), ki 적을 쓰러뜨렸을 때 */
+   re 리롤할 때, bo 연속 타격 때(한 공격의 두 번째 타격부터 한 번마다), ki 적을 쓰러뜨렸을 때 */
 for(const [k,l] of[['re',[4,5,6,9,12,14,18,21,22,28]],['bo',[2,8,10,11,16,17,19,25,26,27]],['ki',[1,3,7,13,15,20,23,24,29,30]]])for(const i of l)DSK[i].tr=k;
-const TRG={re:['다시 굴릴 때',p=>`독 +${p}`,p=>`최대 체력 +${+(p*.5).toFixed(1)}%`],bo:['연속 타격마다',p=>`이번 전투 공격력 +${p}%`,p=>`보호막 +${+(p*.5).toFixed(1)}%`],ki:['적을 쓰러뜨리면',p=>`다음 공격 배율 +${+(p*.2).toFixed(1)}`,p=>`이번 모험 공격력 +${p}%`]};
+const TRG={re:['리롤할 때',p=>`독 +${p}`,p=>`최대 체력 +${+(p*.5).toFixed(1)}%`],bo:['연속 타격마다',p=>`이번 전투 공격력 +${p}%`,p=>`보호막 +${+(p*.5).toFixed(1)}%`],ki:['적을 쓰러뜨리면',p=>`다음 공격 배율 +${+(p*.2).toFixed(1)}`,p=>`이번 모험 공격력 +${p}%`]};
 const trPow=s=>+((1+DSK[s.id].r*.3)*(1+.5*(s.lv-1))).toFixed(1),BAG=3;
 const SK_MAX=5,skPow=(lv,v=3.5)=>(1+.35*(lv-1))*(.65+.1*v); // 레벨과 주사위 눈이 클수록 세다(눈 3.5에서 1)
 /* 전술: 모험 내내 붙는 강화. [이름, 등급, 최대 장수, 설명, 바뀌는 값] */
 const PERKS={
  pair:['쌍둥이 전법',0,4,'페어와 투 페어 배율 +0.3',m=>m.hand.pair+=.3],three:['삼연격',1,4,'트리플 배율 +0.6',m=>m.hand.three+=.6],str:['행진 대열',1,4,'스트레이트 배율 +0.8',m=>m.hand.str+=.8],full:['만원 사례',1,4,'풀하우스 배율 +0.9',m=>m.hand.full+=.9],four:['운명의 정점',2,4,'포카드와 파이브 배율 +1.3',m=>m.hand.four+=1.3],
  atk:['예리한 칼날',0,6,'공격력 +12%',m=>m.atk+=.12],hp:['튼튼한 심장',0,6,'최대 체력 +15%, 늘어난 만큼 회복',m=>m.hp+=.15],crit:['급소 찌르기',1,5,'치명타 확률 +8%',m=>m.crit+=8],cd:['일격 필살',1,5,'치명타 피해 +30%',m=>m.cd+=30],
- skill:['마력 증폭',1,5,'주사위 스킬 피해 +20%',m=>m.skill+=.2],leech:['피의 계약',2,3,'가한 피해의 2%만큼 회복',m=>m.leech+=2],reroll:['다시 한 번',2,2,'다시 굴리기 +1',m=>m.rr+=1],low:['작은 눈의 반란',1,3,'1과 2를 3만큼 큰 눈으로 계산',m=>m.low+=3],six:['육의 축복',2,3,'족보에 든 6 하나마다 피해 +8%',m=>m.six+=.08],
+ skill:['마력 증폭',1,5,'주사위 스킬 피해 +20%',m=>m.skill+=.2],leech:['피의 계약',2,3,'가한 피해의 2%만큼 회복',m=>m.leech+=2],reroll:['다시 한 번',2,2,'리롤 +1',m=>m.rr+=1],low:['작은 눈의 반란',1,3,'1과 2를 3만큼 큰 눈으로 계산',m=>m.low+=3],six:['육의 축복',2,3,'족보에 든 6 하나마다 피해 +8%',m=>m.six+=.08],
  guard:['새벽의 갑주',1,4,'턴을 시작할 때 보호막 3%',m=>m.guard+=3],rest:['야영 솜씨',0,4,'전투를 이길 때마다 체력 6% 회복',m=>m.rest+=6],first:['선수 필승',1,3,'전투의 첫 턴 피해 +40%',m=>m.first+=.4]};
 
 /* ---------- 영웅 ----------
    종족마다 주사위 특성 하나. 남녀는 특성이 같고 궁극기가 다르다(../pet-data.js의 ULT) */
-const TRAIT={human:['모든 족보 배율 +0.2',m=>m.all+=.2],elf:['다시 굴리기 +1',m=>m.rr+=1],dwarf:['턴을 시작할 때 보호막 4%',m=>m.guard+=4],vampire:['가한 피해의 3%만큼 회복',m=>m.leech+=3],ogre:['트리플 이상이면 30% 확률로 기절',m=>m.bigStun+=30],orc:['잃은 체력만큼 공격력 증가(최대 +60%)',m=>m.rage+=.6],
+const TRAIT={human:['모든 족보 배율 +0.2',m=>m.all+=.2],elf:['리롤 +1',m=>m.rr+=1],dwarf:['턴을 시작할 때 보호막 4%',m=>m.guard+=4],vampire:['가한 피해의 3%만큼 회복',m=>m.leech+=3],ogre:['트리플 이상이면 30% 확률로 기절',m=>m.bigStun+=30],orc:['잃은 체력만큼 공격력 증가(최대 +60%)',m=>m.rage+=.6],
  darkelf:['치명타 확률 +15%, 피해 +30%',m=>{m.crit+=15;m.cd+=30}],dragon:['족보에 든 6마다 화상을 입힌다',m=>m.sixBurn+=.25],beast:['25% 확률로 기본 공격을 한 번 더',m=>m.twice+=25],angel:['턴을 시작할 때 체력 2% 회복',m=>m.regen+=2],demon:['주사위 스킬 피해 +35%',m=>m.skill+=.35],undead:['모험마다 한 번 체력 35%로 부활',m=>m.revive+=35]};
 const TIER=[1,1.25,1.6,2.1,2.8,3.8],TIER_NEED=[30,60,120,200,300];
 /* 원래 게임의 궁극기 수치를 턴 전투로 옮긴다: 공격 배율은 1/5, 강화는 3턴 */
@@ -72,10 +72,10 @@ const CHAPTERS=60,GROW_C=1.33,PATH=['b','b','b','box','b','mid','rest','b','b','
 const NODE_N={b:'전투',box:'보물 상자',mid:'중간 보스',rest:'쉼터',fate:'운명의 주사위',boss:'보스'};
 const chName=c=>`${WORLDS[(c-1)%20].n}${['',' 악몽',' 지옥'][Math.floor((c-1)/20)]}`;
 const chGold=c=>Math.round(420*1.255**(c-1));
-const FOE_HP=6.3,FOE_ATK=.08; // 1챕터 첫 칸 일반 몬스터: 영웅 공격력 100의 배수, 영웅 체력 1000의 비율
+const FOE_HP=7.5,FOE_ATK=.13; // 1챕터 첫 칸 일반 몬스터: 영웅 공격력 100의 배수, 영웅 체력 1000의 비율
 const newRun=(S,{ch=S.ch,dun=null}={})=>{const s=statsOf(S);return{ch,dun,node:-1,base:s,hero:S.hero.on,ult:0,pets:S.pet.on.filter(p=>S.pet.own[p]).map(p=>({sp:p,g:S.pet.own[p].g})),sk:[null,null,null,null,null],bag:Array(BAG).fill(null),poison:0,multB:0,atkB:0,hpB:0,kills:0,perks:{},hp:s.hp,shield:0,revived:false,dmg:0,t:0,path:dun?DUN_PATH[dun]:PATH,foes:[],phase:'path',buff:{atk:0,ult:0,ultT:0,leech:0},extraRR:0,cards:null}};
 /* 특성과 전술을 더한 이번 모험의 값 */
-function mods(R){const m={hand:{pair:0,three:0,str:0,full:0,four:0},all:0,atk:0,hp:0,crit:5,cd:150,skill:R.base.skill,leech:0,rr:2,low:0,six:0,guard:0,rest:0,first:0,regen:0,rage:0,bigStun:0,sixBurn:0,twice:0,revive:0};
+function mods(R){const m={hand:{pair:0,three:0,str:0,full:0,four:0},all:0,atk:0,hp:0,crit:5,cd:150,skill:R.base.skill,leech:0,rr:3,low:0,six:0,guard:0,rest:0,first:0,regen:0,rage:0,bigStun:0,sixBurn:0,twice:0,revive:0};
  TRAIT[HERO[R.hero].race][1](m);for(const k in R.perks)for(let i=0;i<R.perks[k];i++)PERKS[k][4](m);return m}
 const maxHp=(R,m=mods(R))=>Math.round(R.base.hp*(1+m.hp+R.hpB));
 const atkNow=(R,m=mods(R))=>R.base.atk*(1+m.atk+R.atkB+R.buff.atk+(R.buff.ultT>0?R.buff.ult:0)+m.rage*(1-R.hp/maxHp(R,m)));
@@ -85,48 +85,52 @@ const EASY=.32; // 첫 챕터를 이만큼 쉽게, 뒤로 갈수록 사라진다
 const chScale=L=>GROW_C**(Math.min(L,42)-1)*1.1**Math.max(0,L-42)*Math.exp(1.43*(1-.88**(L-1)))*(1-EASY*.6**(L-1));
 const runLevel=R=>R.dun?1+(R.ch-1)/4:R.ch;
 function makeFoes(R){const kind=R.path[R.node],w=(Math.ceil(runLevel(R))-1)%20,W=WORLDS[w],p=MON_PLACE[w],c=chScale(runLevel(R)),step=R.dun?R.node*1.6+1:R.node,hp=100*FOE_HP*c*(1+.24*step),atk=1000*FOE_ATK*c*(1+.095*step),dun=R.dun?DUNGEONS[R.dun]:null;
- const one=(a,n,H,A,boss)=>({a,n,hp:Math.round(hp*H),max:Math.round(hp*H),atk:atk*A,boss:!!boss,burn:[],stun:0,turn:0,id:newId()});
- if(kind==='b'){const n=R.node<1?1:pick1(R.node<4?[1,2,2]:[2,2,3]);return Array.from({length:n},()=>{const j=Math.floor(rnd()*4);return one(p[j],W.mobs[j][1],[1.25,.72,.55][n-1],[1.15,.68,.5][n-1])})}
- if(kind==='mid')return[one(p[4],W.mid[1],2.5,1.2,true)];
- if(dun){const look=R.dun==='hero'?{look:pick1(HERO_IDS)}:R.dun==='pet'?{pet:pick1(PET_IDS)}:{};return[{...one(R.dun==='gold'?27:p[5],look.look?HERO[look.look].n:look.pet?'거대 '+PETS[look.pet].n:R.dun==='gold'?'황금 골렘':'강철 골렘',4.2,1.35,true),...look}]}
- const fin=runLevel(R)%5===0;return[one(p[fin?6:5],fin?W.final[1]:W.boss[1],4.4,1.45,true)]}
+ const one=(a,n,H,A,every,boss)=>({a,n,hp:Math.round(hp*H),max:Math.round(hp*H),atk:atk*A*every**.9,every,cd:every,boss:!!boss,burn:[],stun:0,turn:0,id:newId()});
+ if(kind==='b'){const n=R.node<1?1:pick1(R.node<4?[1,2,2]:[2,2,3]);/* 한 스테이지의 네 종류는 공격 빈도가 모두 다르다: 작을수록 자주(1턴마다), 클수록 드물고 아프게(4턴마다). 한 전투에 같은 종류는 나오지 않는다 */
+  const slow=[0,1,2,3].sort((x,y)=>MON[p[x]][1]-MON[p[y]][1]),l=[0,1,2,3].sort(()=>rnd()-.5).slice(0,n);return l.map(j=>one(p[j],W.mobs[j][1],[1.25,.72,.55][n-1],[1.15,.68,.5][n-1],slow.indexOf(j)+1))}
+ if(kind==='mid')return[one(p[4],W.mid[1],2.5,1.2,2,true)];
+ if(dun){const look=R.dun==='hero'?{look:pick1(HERO_IDS)}:R.dun==='pet'?{pet:pick1(PET_IDS)}:{};return[{...one(R.dun==='gold'?27:p[5],look.look?HERO[look.look].n:look.pet?'거대 '+PETS[look.pet].n:R.dun==='gold'?'황금 골렘':'강철 골렘',4.2,1.35,2,true),...look}]}
+ const fin=runLevel(R)%5===0;return[one(p[fin?6:5],fin?W.final[1]:W.boss[1],4.4,1.45,fin?2:3,true)]}
 /* 다음 칸으로. 칸의 종류를 돌려준다 */
 function nextNode(R){R.node++;const k=R.path[R.node];R.foes=[];R.shield=0;R.buff={atk:0,ult:0,ultT:0,leech:0};R.extraRR=0;R.poison=0;R.turn=0;if(k==='b'||k==='mid'||k==='boss'){R.foes=makeFoes(R);startTurn(R);}else R.phase=k;return k}
 const foeStat=(e,t)=>!e.look&&!e.pet&&MON[e.a][4]===t?MON[e.a][5]:0;
-/* 적이 이번 턴에 할 일. 보스는 3턴마다 강한 공격을 한 턴 먼저 알려 준다 */
-const intent=e=>{if(e.stun>0)return{k:'stun',n:0};const big=e.boss&&e.turn%3===2,sup=foeStat(e,'support')&&e.turn%3===1;return sup?{k:'heal',n:0}:{k:big?'big':'hit',n:Math.round(e.atk*(big?2:1)*(foeStat(e,'rage')&&e.hp<e.max*.4?1.4:1))}};
-function startTurn(R){const m=mods(R),M=maxHp(R,m),ev=[];R.turn=(R.turn??0)+1;R.t++;R.dice=[0,0,0,0,0];R.hold=[false,false,false,false,false];R.rolls=1+m.rr+R.extraRR;R.extraRR=0;R.phase='roll';
+/* 적이 다음에 할 일과 남은 턴(in, 1이면 이번 턴). 적마다 every턴에 한 번 움직인다. 보스는 두 번에 한 번 강공격, 도우미는 두 번에 한 번 회복. e.turn은 움직인 횟수 */
+const intent=e=>{const odd=e.turn%2===1,big=e.boss&&odd,sup=foeStat(e,'support')&&odd;return{k:sup?'heal':big?'big':'hit',n:sup?0:Math.round(e.atk*(big?1.6:1)*(foeStat(e,'rage')&&e.hp<e.max*.4?1.4:1)),in:e.cd+(e.stun>0?1:0),stun:e.stun>0}};
+/* 턴이 시작되면 주사위는 이미 굴려져 있고, 그 뒤로 리롤을 rolls번 할 수 있다 */
+function startTurn(R){const m=mods(R),M=maxHp(R,m),ev=[];R.turn=(R.turn??0)+1;R.t++;R.dice=Array.from({length:5},()=>1+Math.floor(rnd()*6));R.hold=[false,false,false,false,false];R.rolls=m.rr+R.extraRR;R.extraRR=0;R.phase='roll';
+ const own=[0,1,2,3,4].filter(i=>R.sk[i]);R.boost=own.length&&rnd()<.5?pick1(own):-1; // 임시 강화: 이번 턴 그 주사위의 스킬이 BOOST배. 리롤하면 사라진다
  if(m.guard)R.shield=Math.min(M*.6,R.shield+M*m.guard/100);if(m.regen)healUp(R,M*m.regen/100,ev);return ev}
 function healUp(R,n,ev){const M=maxHp(R),a=Math.min(M-R.hp,Math.round(n));if(a>0){R.hp+=a;ev.push({t:'heal',n:a,hp:R.hp})}}
 /* 발동 시점이 k인 스킬을 모두 부른다. n: 타격이나 처치 수 */
+const BOOST=1.6;
 function trig(R,k,n,ev){for(const [l,bag] of[[R.sk,false],[R.bag,true]])l.forEach((s,i)=>{if(!s||DSK[s.id].tr!==k)return;const p=trPow(s)*n,M=maxHp(R);
   if(k==='re'){if(!bag)R.poison+=p;else{R.hpB=Math.min(1,R.hpB+p*.005);R.hp+=maxHp(R)-M}}else if(k==='bo'){if(!bag)R.buff.atk=Math.min(1.5,R.buff.atk+p/100);else R.shield=Math.min(M*.6,R.shield+M*p*.005)}else if(!bag)R.multB=Math.min(2,R.multB+p*.2);else R.atkB=Math.min(1,R.atkB+p/100);
   ev.push({t:'trig',k,i,bag,s:TRG[k][bag?2:1](+p.toFixed(1)),sh:Math.round(R.shield),hp:R.hp})})}
-/* 굴린다. 첫 굴리기가 아니면 '다시 굴릴 때' 스킬이 발동한다. 못 굴리면 false, 굴리면 기록 */
-function rollDice(R){if(R.phase!=='roll'||R.rolls<1||R.hold.every(Boolean))return false;const ev=[];R.rolls--;if(R.dice[0])trig(R,'re',1,ev);R.dice=R.dice.map((v,i)=>R.hold[i]&&v?v:1+Math.floor(rnd()*6));return ev}
+/* 리롤. '리롤할 때' 스킬이 발동한다. 못 굴리면 false, 굴리면 기록 */
+function rollDice(R){if(R.phase!=='roll'||R.rolls<1||R.hold.every(Boolean))return false;const ev=[];R.rolls--;R.boost=-1;trig(R,'re',1,ev);R.dice=R.dice.map((v,i)=>R.hold[i]?v:1+Math.floor(rnd()*6));return ev}
 const alive=R=>R.foes.filter(e=>e.hp>0);
 function hurtFoe(R,e,n,ev,o={}){if(!e||e.hp<=0)return 0;const m=o.m??mods(R),crit=!o.noCrit&&rnd()*100<m.crit;n=Math.max(1,Math.round(n*(crit?m.cd/100:1)*(foeStat(e,'armor')?.85:1)*(R.turn===1?1+m.first:1)*(.95+rnd()*.1)));e.hp=Math.max(0,e.hp-n);R.dmg+=n;R.best=Math.max(R.best??0,n);
  ev.push({t:'hit',id:e.id,n,crit,hp:e.hp,fx:o.fx,c:o.c,big:o.big});const l=m.leech+(R.buff.ultT>0?R.buff.leech:0);if(l&&!o.dot)healUp(R,Math.min(n*l/100,maxHp(R,m)*.06),ev);if(!e.hp){R.kills++;trig(R,'ki',1,ev)}return n}
 /* 스킬, 펫, 궁극기의 효과 한 벌을 적용한다. pow 세기, 피해가 아닌 효과는 절반만 커진다 */
 function useEffect(R,e,pow,ev,o){const m=o.m,M=maxHp(R,m),A=atkNow(R,m)*pow*(1+(o.skill?m.skill:0)),soft=1+(pow-1)*.5;
- if(e.d){const first=o.target&&o.target.hp>0?o.target:alive(R)[0],l=e.all?alive(R):e.hits?Array.from({length:e.hits},()=>null):[first];let hits=0;for(let q of l){q??=pick1(alive(R));if(!q)break;hits++;hurtFoe(R,q,A*e.d,ev,{m,fx:o.fx,c:o.c,big:o.big});if(q.hp>0){if(e.burn)q.burn.push({n:A*e.burn,t:3});if(e.stun&&rnd()*100<e.stun*soft*(q.boss?.5:1)){q.stun=1;ev.push({t:'say',id:q.id,s:'기절'})}}}if(hits>1)trig(R,'bo',hits-1,ev)}
+ if(e.d){const first=o.target&&o.target.hp>0?o.target:alive(R)[0],l=e.all?alive(R):e.hits?Array.from({length:e.hits},()=>null):[first];let hits=0;for(let q of l){q??=first?.hp>0?first:pick1(alive(R));if(!q)break;hits++;hurtFoe(R,q,A*e.d,ev,{m,fx:o.fx,c:o.c,big:o.big});if(q.hp>0){if(e.burn)q.burn.push({n:A*e.burn,t:3});if(e.stun&&rnd()*100<e.stun*soft*(q.boss?.5:1)){q.stun=1;ev.push({t:'say',id:q.id,s:'기절'})}}}if(hits>1)trig(R,'bo',hits-1,ev)}
  if(e.heal)healUp(R,M*e.heal*soft/100,ev);if(e.shield){R.shield=Math.min(M*.6,R.shield+Math.round(M*e.shield*soft/100));ev.push({t:'shield',n:Math.round(R.shield)})}
- if(e.atk){R.buff.atk=Math.min(1.5,R.buff.atk+e.atk*soft/100);ev.push({t:'buff',s:'공격력 +'+Math.round(e.atk*soft)+'%'})}if(e.rr){R.extraRR=Math.min(2,R.extraRR+e.rr);ev.push({t:'buff',s:'다음 턴 굴리기 +1'})}}
+ if(e.atk){R.buff.atk=Math.min(1.5,R.buff.atk+e.atk*soft/100);ev.push({t:'buff',s:'공격력 +'+Math.round(e.atk*soft)+'%'})}if(e.rr){R.extraRR=Math.min(2,R.extraRR+e.rr);ev.push({t:'buff',s:'다음 턴 리롤 +1'})}}
 /* 처치로 얻은 배율은 다음 공격 한 번에 쓰인다 */
 const bestNow=(R,m=mods(R))=>{m.all+=R.multB;return bestHand(R.dice,m)};
 /* 공격: 기본 공격 -> 족보에 든 주사위의 스킬 -> 펫 -> 화상 -> 적의 차례 -> 다음 턴. 화면은 돌려준 기록을 차례로 보여 준다 */
-function attack(R,target=0){if(R.phase!=='roll'||!R.dice[0])return[];const m=mods(R),ev=[],h=bestNow(R,m),tg=()=>R.foes[target]?.hp>0?R.foes[target]:alive(R)[0];
+function attack(R,target=0){if(R.phase!=='roll')return[];const m=mods(R),ev=[],h=bestNow(R,m),tg=()=>R.foes[target]?.hp>0?R.foes[target]:alive(R)[0];
  R.multB=0;ev.push({t:'hand',k:h.k,mult:h.mult,on:h.on});const hit=(p,o)=>hurtFoe(R,tg(),atkNow(R,m)*h.pow*p,ev,{m,...o}),big=HANDS[h.k][1]>=BIG;
  ev.push({t:'swing',big});hit(1,{fx:big?'blast':'slash',c:'#ffe9b0',big});
  if(m.sixBurn&&tg())for(const i of h.on)if(R.dice[i]===6)tg()?.burn.push({n:atkNow(R,m)*m.sixBurn,t:3});if(m.bigStun&&HANDS[h.k][1]>=1.8&&tg()&&rnd()*100<m.bigStun){tg().stun=1;ev.push({t:'say',id:tg().id,s:'기절'})}
  if(m.twice&&rnd()*100<m.twice&&tg()){ev.push({t:'swing'});hit(.6,{fx:'slash',c:'#ffc06a'})}
- for(const i of h.on){const s=R.sk[i];if(!s||!alive(R).length)continue;const q=DSK[s.id];ev.push({t:'skill',i,id:s.id});if(q.e.echo){ev.push({t:'swing'});hit(q.e.echo/100*skPow(s.lv,R.dice[i])*(1+m.skill),{fx:q.fx,c:q.c})}else useEffect(R,q.e,skPow(s.lv,R.dice[i]),ev,{m,skill:true,fx:q.fx,c:q.c,target:tg()})}
+ for(const i of h.on){const s=R.sk[i];if(!s||!alive(R).length)continue;const q=DSK[s.id];const bo=i===R.boost?BOOST:1;ev.push({t:'skill',i,id:s.id});if(q.e.echo){ev.push({t:'swing'});hit(q.e.echo/100*skPow(s.lv,R.dice[i])*bo*(1+m.skill),{fx:q.fx,c:q.c})}else useEffect(R,q.e,skPow(s.lv,R.dice[i])*bo,ev,{m,skill:true,fx:q.fx,c:q.c,target:tg()})}
  R.ult=Math.min(100,R.ult+8+h.on.length*3+(big?6:0));
  R.pets.forEach((p,i)=>{if((R.turn+i)%3||!alive(R).length)return;const q=PETS[p.sp],k=1+.35*p.g;ev.push({t:'pet',i});useEffect(R,q.type==='atk'?{d:.55,...(q.e.dmg&&(q.e.n??9)>2?{d:.35,all:1}:{})}:q.type==='def'?{shield:5}:q.e.act==='heal'||q.e.hot?{heal:4}:{atk:5},k,ev,{m,fx:'impact',c:q.e.fx?.[1]??'#ffe0a0',target:tg()})});
  for(const e of alive(R)){const n=e.burn.reduce((a,b)=>a+b.n,0)+atkNow(R,m)*R.poison*.02;if(n)hurtFoe(R,e,n,ev,{m,noCrit:true,dot:true,fx:e.burn.length?'flame':'smoke',c:e.burn.length?'#ff8a3c':'#9ae05a'});e.burn=e.burn.filter(b=>--b.t>0);const g=foeStat(e,'regen');if(g&&e.hp>0){e.hp=Math.min(e.max,e.hp+Math.round(e.max*.03));ev.push({t:'foeheal',id:e.id,hp:e.hp})}}
  if(!alive(R).length)return winBattle(R,m,ev);
  foesTurn(R,m,ev);if(R.phase==='dead')return ev;if(R.buff.ultT>0)R.buff.ultT--;ev.push(...startTurn(R));return ev}
-function foesTurn(R,m,ev){for(const e of alive(R)){const q=intent(e);e.turn++;if(q.k==='stun'){e.stun--;e.turn--;ev.push({t:'say',id:e.id,s:'기절'});continue}
+function foesTurn(R,m,ev){for(const e of alive(R)){if(e.stun>0){e.stun--;ev.push({t:'say',id:e.id,s:'기절'});continue}if(--e.cd>0)continue;const q=intent(e);e.cd=e.every;e.turn++;
   if(q.k==='heal'){for(const f of alive(R)){f.hp=Math.min(f.max,f.hp+Math.round(f.max*.08));ev.push({t:'foeheal',id:f.id,hp:f.hp})}continue}
   let n=Math.round(q.n*(.92+rnd()*.16)),cut=Math.min(n,Math.round(R.shield));R.shield-=cut;n-=cut;R.hp=Math.max(0,R.hp-n);ev.push({t:'foehit',id:e.id,n,cut,hp:R.hp,big:q.k==='big'});
   const s=foeStat(e,'steal');if(s&&n){e.hp=Math.min(e.max,e.hp+Math.round(e.max*.03));ev.push({t:'foeheal',id:e.id,hp:e.hp})}
@@ -154,7 +158,7 @@ function rest(R,k){R.phase='path';if(k==='heal')healUp(R,maxHp(R)*.4,[]);else{co
 /* ---------- 자동 ---------- */
 const handVal=(R,d,m,sk)=>{const h=bestHand(d,m);let v=h.pow;for(const i of h.on)if(sk[i])v+=sk[i]*(.65+.1*d[i]);return v};
 /* 어떤 주사위를 남기고 다시 굴릴지. 남길 조합 32가지마다 다시 굴린 평균을 견줘 보고, 지금이 가장 좋으면 null */
-function autoHold(R,tries=216){const m=mods(R);m.all+=R.multB;const n=alive(R).length,sk=R.sk.map(s=>{if(!s)return 0;const e=DSK[s.id].e;return(1+.35*(s.lv-1))*((e.d??0)*(1+m.skill)*(e.all?n:e.hits??1)*(1+(e.burn?1:0)*.4)+(e.heal??0)*.09*(R.hp<maxHp(R)*.75?1:.2)+(e.shield??0)*.06+(e.atk??0)*.06+(e.rr??0)*.3+(e.echo??0)*.02)}),now=handVal(R,R.dice,m,sk);
+function autoHold(R,tries=216){const m=mods(R);m.all+=R.multB;const n=alive(R).length,sk=R.sk.map(s=>{if(!s)return 0;const e=DSK[s.id].e;return(1+.35*(s.lv-1))*((e.d??0)*(1+m.skill)*(e.all?n:e.hits??1)*(1+(e.burn?1:0)*.4)+(e.heal??0)*.09*(R.hp<maxHp(R)*.75?1:.2)+(e.shield??0)*.06+(e.atk??0)*.06+(e.rr??0)*.3+(e.echo??0)*.02)}),now=handVal(R,R.dice,m,sk.map((v,i)=>i===R.boost?v*BOOST:v));
  let best=now*1.02,mask=null;for(let k=0;k<31;k++){const free=[0,1,2,3,4].filter(i=>!(k>>i&1)),N=6**free.length,S_=Math.min(N,tries);let a=0;for(let q=0;q<S_;q++){let x=S_<N?Math.floor(rnd()*N):q;const d=[...R.dice];for(const i of free){d[i]=1+x%6;x=Math.floor(x/6)}a+=handVal(R,d,m,sk)}if(a/S_>best){best=a/S_;mask=k}}
  return mask===null?null:[0,1,2,3,4].map(i=>!!(mask>>i&1))}
 const cardVal=(R,c)=>{if(c.k==='perk')return{pair:.9,three:1,str:.9,full:.9,four:1.1,atk:1.3,hp:1.2,crit:1,cd:.7,skill:R.sk.filter(Boolean).length*.35,leech:1.3,reroll:2,low:.7,six:.8,guard:1.2,rest:1,first:.7}[c.id];const own=R.sk.find(s=>s?.id===c.id);return own?1.1+DSK[c.id].r*.35:R.sk.includes(null)?1.6+DSK[c.id].r*.45:R.bag.some(s=>!s||s.id===c.id)?.9+DSK[c.id].r*.3:DSK[c.id].r*.4-.3};
@@ -163,7 +167,7 @@ function autoCard(R){const c=R.cards.reduce((a,b)=>cardVal(R,b)>cardVal(R,a)?b:a
 const autoTarget=R=>{let b=-1;R.foes.forEach((e,i)=>{if(e.hp>0&&(b<0||e.hp<R.foes[b].hp))b=i});return b};
 /* 화면 없이 모험 한 번을 끝까지 한다(시험, 소탕 판단) */
 function simRun(S,o){const R=newRun(S,o);R.cards=drawCards(R);for(let g=0;g<2000;g++){if(R.cards)autoCard(R);else if(R.phase==='path')nextNode(R);else if(R.phase==='box'){R.cards=drawCards(R,2.2)}else if(R.phase==='rest')rest(R,R.hp<maxHp(R)*.6?'heal':'up');else if(R.phase==='fate')fate(R);
-  else if(R.phase==='roll'){if(R.ult>=100)castUlt(R,autoTarget(R));if(R.phase!=='roll')continue;if(!R.dice[0])rollDice(R);while(R.rolls>0){const h=autoHold(R,24);if(!h)break;R.hold=h;rollDice(R)}attack(R,autoTarget(R))}else break}return R}
+  else if(R.phase==='roll'){if(R.ult>=100)castUlt(R,autoTarget(R));if(R.phase!=='roll')continue;while(R.rolls>0){const h=autoHold(R,24);if(!h)break;R.hold=h;rollDice(R)}attack(R,autoTarget(R))}else break}return R}
 
 /* ---------- 보상과 뽑기 ---------- */
 const addGear=(S,r)=>{const slot=pick1(Object.keys(GSLOT)),i={id:newId(),t:pick1(BY[slot][r]).id};S.gear.items.push(i);while(S.gear.items.length>GEAR_BAG){const used=Object.values(S.gear.on),k=S.gear.items.reduce((a,x,j)=>used.includes(x.id)||a>=0&&gearR(x)>=gearR(S.gear.items[a])?a:j,-1);if(k<0)break;S.gear.items.splice(k,1)}return i};
