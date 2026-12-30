@@ -2,7 +2,7 @@
    PET_VIS: [이동 유형, 걸음새, 본체 높이(그림 칸 = 1. 날개, 꼬리, 뿔, 더듬이 제외), 공격 방식, 늘 흘리는 입자, 뼈 [종류, 관절 x, y, 끝 x, y, 두께]...]
    유형: ground 땅, fly 비행, hover 부유, swim 유영. 걸음새: walk run hop waddle slide. 공격: dash 달려들기, cast 제자리 시전
    뼈: W 날개, T 꼬리, H 머리, E 귀, L 다리(번갈아), A 팔, F 지느러미, X 더듬이·촉수·깃 */
-const PETVIS={bodyScale:.7,maxCell:1.25,attack:.55,help:.7,helpGap:2.5}; // 본체 = 영웅 키의 70%. 날개나 꼬리가 아주 긴 펫은 그림 칸이 영웅 키의 1.25배와 150을 넘지 않게 한다
+const PETVIS={size:.15,attack:.55,help:.7,helpGap:2.5}; // size: 펫 30종 본체 높이의 평균 / 인간 남성 영웅의 키. 어떤 영웅을 쓰든 같다
 const PET_VIS=Object.fromEntries(Object.entries({
 P01:['ground','run',.78,'cast','bolt',['L',.17,.7,.18,.87,.06],['L',.42,.74,.46,.87,.07],['L',.57,.78,.63,.96,.08],['H',.55,.55,.85,.55,.2],['E',.57,.54,.56,.42,.05],['X',.3,.5,.05,.45,.2]],
 P02:['fly','',.38,'cast','flame',['W',.57,.55,.28,.2,.3],['T',.55,.62,.85,.95,.13],['H',.6,.55,.72,.56,.07],['X',.53,.72,.55,.88,.04]],
@@ -35,13 +35,14 @@ P28:['ground','slide',.95,'cast','bubble',['T',.58,.92,.88,.87,.06],['H',.35,.22
 P29:['ground','hop',.95,'cast','cross',['H',.62,.27,.72,.12,.15],['T',.5,.65,.24,.9,.12],['F',.62,.3,.4,.62,.1]],
 P30:['ground','hop',.93,'cast','cross',['H',.5,.48,.5,.15,.26],['E',.4,.2,.32,.06,.09],['E',.72,.2,.79,.07,.09],['T',.24,.88,.04,.9,.07],['A',.36,.68,.46,.8,.07],['A',.72,.68,.6,.8,.07]]
 }).map(([id,[mv,gait,body,atk,emit,...bones]],i)=>[id,{mv,gait,body,atk,emit,bones,phase:i*1.7,rate:.9+i*37%20/100}]));
-/* 펫 그림 칸 한 변의 크기 */
-const petCellSize=(sp,H=heroH(heroOn))=>Math.min(H*PETVIS.bodyScale/PET_VIS[sp].body,Math.max(H*PETVIS.bodyScale/.7,Math.min(150,H*PETVIS.maxCell)));
+/* 종마다의 몸집(P01부터). 평균이 1이 되게 나눠 쓴다 */
+const PET_BULK=[.8,1.1,1,.8,1.3,1,1.1,1.1,.7,.8,1.1,1.35,1.1,1,1.15,1.3,.75,1.1,.7,.95,.85,1.1,.7,1.25,1,.85,.95,.95,.9,.65],PET_MEAN=PET_BULK.reduce((a,x)=>a+x,0)/PET_BULK.length;
+const petBody=sp=>heroH('human_M')*PETVIS.size*PET_BULK[PETS[sp].no-1]/PET_MEAN,petCellSize=sp=>petBody(sp)/PET_VIS[sp].body; // 본체 높이, 그림 칸 한 변
 
 /* ---------- 자리 ----------
-   장착 순서대로, 유형에 맞는 후보 자리 중 이미 선 펫과 가장 덜 겹치는 곳에 선다. [영웅에서 x, 높이]. 땅의 높이는 화면 깊이(뒤로 물러선 정도)다 */
-const PET_SPOT={ground:[[-60,5],[60,5],[-126,10],[126,10],[-94,24],[94,24]],fly:[[-64,150],[64,150],[-126,196],[126,196],[0,226],[-128,92],[128,92]],hover:[[-126,84],[126,84],[-64,152],[64,152],[0,226],[-126,196],[126,196]],swim:[[126,92],[-126,92],[64,152],[-64,152],[0,226],[126,196],[-126,196]]};
-function petSpots(l){const V=view()/2,k=Math.max(.85,heroH(heroOn)/120),top=Math.min(1,(H*.88/U-HUD/U-90*k)/(230*k)),got=[];
+   장착 순서대로, 유형에 맞는 후보 자리 중 이미 선 펫과 가장 덜 겹치는 곳에 선다. [영웅에서 x, 높이]. 땅의 펫은 몬스터에 가리지 않게 한 걸음 앞(음수)에 선다 */
+const PET_SPOT={ground:[[-42,-9],[42,-9],[-72,-13],[72,-13],[-102,-9],[102,-9]],fly:[[-50,118],[50,118],[-88,132],[88,132],[0,168],[-118,112],[118,112]],hover:[[-64,86],[64,86],[-98,100],[98,100],[0,168]],swim:[[66,100],[-66,100],[106,116],[-106,116],[0,168],[36,146]]};
+function petSpots(l){const V=view()/2,k=Math.max(.85,heroH(heroOn)/120),top=Math.min(1,(H*.88/U-HUD/U-40)/(168*k)),got=[];
  for(const p of l){const v=PET_VIS[p.sp],Z=petCellSize(p.sp),c=PET_SPOT[v.mv].map(([x,y],i)=>{const X=Math.sign(x)*Math.min(Math.abs(x)*k,V-Z*.5),Y=v.mv==='ground'?y:Math.max(40,y*k*top);
    return{x:X,y:Y,Z,s:i*30+got.reduce((a,o)=>a+Math.max(0,(o.Z+Z)*.42-Math.abs(o.x-X))*Math.max(0,(o.Z+Z)*.42-Math.abs(o.y-Y)),0)}});got.push(c.sort((a,b)=>a.s-b.s)[0])}
  return got}
@@ -66,7 +67,7 @@ function petStep(dt){const l=deck(),d=dt/Math.sqrt(S.speed),key=[heroOn,W,H,...l
   if(!busy(a)){if(a.st!=='RETURN'||D_<6)a.st=air?BASE_ST[v.mv]:run?v.gait==='run'?'RUN':'WALK':far_?'WALK':'IDLE'}
   const want=a.st==='ATTACK'&&a.e?Math.sign(a.e.x-HX-a.x)||1:run?1:far_&&a.st!=='RETURN'?Math.sign(dx):foes.some(e=>side(e)===Math.sign(h.x))?Math.sign(h.x):face;
   if(want!==a.face&&(a.ft>.3||a.st==='ATTACK')){a.face=want;a.ft=0}
-  if(v.emit&&!calm&&parts.length<60&&Math.random()<d*1.6)parts.push({x:HX+a.x+(Math.random()-.5)*h.Z*.6,y:-a.y-h.Z*(.2+Math.random()*.6),vx:0,vy:-12,g:-14,t:0,l:.7,c:petColor(p.sp),s:v.emit,z:2.2,a:0})})}
+  if(v.emit&&!calm&&parts.length<60&&Math.random()<d*1.6)parts.push({x:HX+a.x+(Math.random()-.5)*h.Z*.6,y:-a.y-h.Z*(.2+Math.random()*.6),vx:0,vy:-12,g:-14,t:0,l:.7,c:petColor(p.sp),s:v.emit,z:1.3,a:0})})}
 const petColor=sp=>PETS[sp].e.fx?.[1]??PET_TYPE[PETS[sp].type].c;
 /* 늘 켜져 있는 효과(대기시간이 없는 펫)도 도움이 되는 순간에 몸짓과 빛으로 알려 준다. 보이는 것뿐이고 수치는 그대로다 */
 function petHelp(k){if(runT-helpAt<PETVIS.helpGap)return;const l=deck().filter(p=>{const q=PETS[p.sp],i=petInfo(p);return!i.cd&&PA[p.id]&&!busy(PA[p.id])&&(k==='def'?q.type==='def':k==='gold'?q.e.amp?.petGold:q.e.amp?.cooldownReduction)});
@@ -98,15 +99,15 @@ function petRank(r,Z,t){if(!r)return;const c=rcol(r),b=calm?1:.85+.15*Math.sin(t
  if(r!==3)spr('motes',c,0,-Z*(.3+(t*.22%1)*.35),Z*.8,undefined,t*.2,.45*Math.sin(t*.22%1*3.14))}
 /* 땅의 펫은 발밑에 진하게, 나는 펫은 높을수록 작고 옅게 */
 function petShade(x,y,Z,air){if(MAP())return;const k=air?Math.max(.25,1-y/330):1;g.save();g.globalAlpha=air?.42*k:.85;g.fillStyle='#14061880';g.beginPath();g.ellipse(x-3,air?2:2-y,Z*(air?.26:.33)*k,Z*(air?.03:.04)*k+1,0,0,7);g.fill();g.restore()}
-/* front: 달려드는 펫만 몬스터 앞에, 나머지는 뒤에 그린다. 영웅은 언제나 펫보다 앞이다 */
-function drawPets(front){const l=deck().map((p,i)=>({p,a:PA[p.id],h:petHome[i]})).filter(o=>o.a&&o.h&&(o.a.st==='ATTACK'&&PET_VIS[o.p.sp].atk==='dash')===front).sort((a,b)=>b.a.y-a.a.y);
- for(const {p,a,h} of l){const c=cells.get('pet'+p.id),v=PET_VIS[p.sp],air=v.mv!=='ground',t=a.ph,Z=h.Z,go=a.go,hit=strikeOf(a);if(!c)continue;let x=a.x,y=a.y,r=0;
+/* front: 땅의 펫과 달려드는 펫은 몬스터 앞에, 나머지는 뒤에 그린다. 영웅은 언제나 펫보다 앞이다 */
+function drawPets(front){const l=deck().map((p,i)=>({p,a:PA[p.id],h:petHome[i]})).filter(o=>o.a&&o.h&&(PET_VIS[o.p.sp].mv==='ground'||o.a.st==='ATTACK'&&PET_VIS[o.p.sp].atk==='dash')===front).sort((a,b)=>b.a.y-a.a.y);
+ for(const {p,a,h} of l){const c=cells.get('pet'+p.id),v=PET_VIS[p.sp],air=v.mv!=='ground',t=a.ph,Z=h.Z,go=a.go,hit=strikeOf(a);if(!c)continue;const m=Math.max(.35,Z/100);let x=a.x,y=a.y,r=0;
   petShade(HX+x,y,Z,air);
-  if(v.mv==='fly'){y+=5*Math.sin(t*2.1)-4*Math.cos(t*7.5);x+=3*Math.sin(t*.9)}else if(v.mv==='hover'){y+=6*Math.sin(t*1.7);r=.05*Math.sin(t*1.1);if(p.sp==='P04')r*=2}else if(v.mv==='swim'){y+=7*Math.sin(t*1.4);x+=4*Math.sin(t*.8);r=.05*Math.cos(t*1.4)}
-  else{if(v.gait==='hop')y+=go>.1?13*go*Math.abs(Math.sin(t*5.5)):9*Math.max(0,Math.sin(t*1.2))**10;else if(go>.1)y+=2.5*Math.abs(Math.sin(t*(v.gait==='run'?14:9)));if(v.gait==='waddle')r=.08*go*Math.sin(t*9);if(a.st==='ATTACK'&&v.atk==='dash')y+=26*Math.sin(Math.PI*Math.min(1,a.t/PETVIS.attack/.7))}
+  if(v.mv==='fly'){y+=5*Math.sin(t*2.1)-4*m*Math.cos(t*7.5);x+=3*Math.sin(t*.9)}else if(v.mv==='hover'){y+=6*Math.sin(t*1.7);r=.05*Math.sin(t*1.1);if(p.sp==='P04')r*=2}else if(v.mv==='swim'){y+=7*Math.sin(t*1.4);x+=4*Math.sin(t*.8);r=.05*Math.cos(t*1.4)}
+  else{if(v.gait==='hop')y+=go>.1?13*m*go*Math.abs(Math.sin(t*5.5)):9*m*Math.max(0,Math.sin(t*1.2))**10;else if(go>.1)y+=2.5*m*Math.abs(Math.sin(t*(v.gait==='run'?14:9)));if(v.gait==='waddle')r=.08*go*Math.sin(t*9);if(a.st==='ATTACK'&&v.atk==='dash')y+=14*Math.sin(Math.PI*Math.min(1,a.t/PETVIS.attack/.7))}
   r+=.14*hit;
   g.save();g.translate(HX+x,-y+Z*.02);
-  if(PASS!=='normal'&&PASS!=='ao'){petRank(p.r,Z,t);if(a.st==='ATTACK'&&v.atk==='cast'||upOf(a)){g.save();g.globalAlpha=.75*Math.max(upOf(a),Math.abs(hit));glow(0,-Z*.5,Z*.8,petColor(p.sp));g.restore()}}
+  if(PASS!=='normal'&&PASS!=='ao'){petRank(p.r,Z,t);if(a.st==='ATTACK'&&v.atk==='cast'||upOf(a)){g.save();g.globalAlpha=.75*Math.max(upOf(a),Math.abs(hit));glow(0,-Z*.5,Z*1.1,petColor(p.sp));g.restore()}}
   g.rotate(r*a.face);drawPup(c);g.restore();
   if(!MAP()&&(a.st==='DEFEND'||a.st==='BUFF'&&!petInfo(p).cd)){const u=upOf(a);a.st==='DEFEND'?spr('dome',petColor(p.sp),HX,-heroH(heroOn)*.5,heroH(heroOn)*1.3,undefined,0,.4*u):spr('motes',petColor(p.sp),HX,-heroH(heroOn)*(.3+.4*u),heroH(heroOn),undefined,0,.6*u)}}}
 /* 펫 던전의 보스: 같은 뼈대를 크게 */
