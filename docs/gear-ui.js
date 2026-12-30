@@ -66,64 +66,9 @@ function drawFoeMarks(e){
 }
 function drawHeroMarks(){
  if(mana>0&&manaMax())bar(HX-24,-heroTop()+7,48,mana/manaMax(),'#5a8cff');
- if(barrier>0||inv>0||nul>0){g.save();g.globalAlpha=inv>0?.85:nul>0?.6:.2+.4*Math.min(1,barrier/D.maxHp*2);g.strokeStyle=inv>0||nul>0?'#fff3a0':'#7fd8ff';g.lineWidth=3;g.beginPath();g.ellipse(HX+4,-46,46,54,0,0,7);g.stroke();g.restore()}
- let i=0;for(const k in hst){g.fillStyle=STATUS[k].color;g.beginPath();g.arc(HX-20+i++*9,-120,3.5,0,7);g.fill()}
+ if(barrier>0||inv>0||nul>0){g.save();g.globalAlpha=inv>0?.85:nul>0?.6:.2+.4*Math.min(1,barrier/D.maxHp*2);g.strokeStyle=inv>0||nul>0?'#fff3a0':'#7fd8ff';g.lineWidth=3;g.beginPath();g.ellipse(HX+4,-heroH(heroOn)*.47,46,heroH(heroOn)*.55,0,0,7);g.stroke();g.restore()}
+ let i=0;for(const k in hst){g.fillStyle=STATUS[k].color;g.beginPath();g.arc(HX-20+i++*9,-heroTop()-12,3.5,0,7);g.fill()}
 }
-
-/* ---------- 착용 모습: 원래 그림의 장비를 지우고 새 장비를 그려 동작마다 한 장씩 만들어 둔다 ----------
-   좌표는 atlas 그림 안의 픽셀. weapon [손x,손y,크기,회전], 나머지 [가운데x,가운데y,크기,회전]. cut은 지울 다각형 */
-const POSE={},PAD=70;
-const WEAR={
- idle:{weapon:[274,192,205,.1],shield:[134,197,128,0],helmet:[192,86,172,0],armor:[208,198,112,0],
-  cut:{weapon:[250,195,268,222,248,226,238,206,250,196,276,166,268,152,284,138,300,146,372,54,429,40,429,74,416,108,334,176,340,192,320,204,304,196,300,180,282,170],helmet:[34,72,34,0,190,0,270,40,270,106,250,108,244,96,184,94,160,100,166,130,150,132,122,116,118,76,130,48]},eye:[180,98,30,1]},
- jump:{weapon:[132,88,104,-1.28],helmet:[78,74,86,0],armor:[88,122,52,0],
-  cut:{weapon:[34,0,64,0,124,50,130,66,144,68,146,80,116,88,116,76,110,76,92,68,34,20],helmet:[0,88,0,44,80,40,114,60,112,88,102,90,78,89,68,92,68,96,58,98,48,84,48,72]},eye:[78,90,15,.9]},
- slash:{weapon:[106,110,96,.62],helmet:[82,62,86,0],armor:[72,114,54,0],
-  cut:{weapon:[0,0,183,0,183,130,98,124,98,114,112,112,114,96,122,88,122,56,104,44,84,38,60,30,20,40,0,56],helmet:[2,68,2,40,40,28,82,38,120,56,118,84,108,84,100,78,80,77,72,82,72,90,60,88,48,76]},eye:[80,79,15,1]},
- run:{weapon:[34,56,92,-2.35],helmet:[116,40,86,.12],armor:[84,86,52,.25],
-  cut:{weapon:[0,38,30,38,44,50,38,62,20,60,0,56],helmet:[28,30,28,0,124,0,148,38,146,62,138,66,132,58,112,52,106,62,96,62,78,48,80,30,100,22]},eye:[111,55,15,1.1]},
- block:{shield:[117,84,88,0],helmet:[70,50,84,0],armor:[72,102,50,0],
-  cut:{helmet:[0,54,0,16,84,14,104,34,104,46,92,50,90,66,72,64,68,68,58,70,44,62,42,50]},eye:[69,64,14,1]}};
-const FLAT='rgb(128,128,120)';
-function dress(){
- if(!SHEET.i)return;const by={};for(const i of worn())by[T(i).slot]=i;
- for(const name in WEAR){const p=makePose(HERO[S.hero.on],name,by);if(p)POSE[name]=p;else delete POSE[name]}
-}
-/* 인간 남성은 원래 그림을 쓰므로 장비가 없으면 만들 것이 없다. 다른 영웅은 얼굴이 보이도록 투구를 그리지 않는다(능력치는 그대로) */
-function makePose(H,name,worn_,maps=['c','n','o']){
-  const by={...worn_},plain=H.id==='human_M';if(!plain)delete by.helmet;
-  const q=WEAR[name],[ax,ay,w,h]=ATLAS[name],on=['weapon','armor','shield','helmet'].filter(k=>by[k]&&(q[k])),L=plain?null:lookOf(H);
-  if(!on.length&&plain)return null;
-  const mk=()=>{const c=document.createElement('canvas');c.width=w+PAD*2;c.height=h+PAD*2;const x=c.getContext('2d');x.translate(PAD,PAD);return x};
-  const poly=(x,p)=>{x.beginPath();for(let i=0;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.closePath();x.fill()};
-  const layer=(k,x,flat)=>{const t=T(by[k]),[px,py,z,a]=q[k],ic=iconCanvas(t),b=ICONS.box[t.art];x.save();x.translate(px,py);x.rotate(a);
-   const src=flat?silhouette(ic,flat):ic;
-   if(!flat&&k==='weapon'){const e=by[k].enhancement;if(e||t.r>2){x.shadowColor=ELEMENT[t.el].color;x.shadowBlur=(t.r*2+e*.8)*z/130}}
-   if(k==='weapon')x.drawImage(src,-.24*z,-.78*z,z,z);
-   else{const s=z/Math.max(b[2],b[3]);x.drawImage(src,-(b[0]+b[2]/2)*s,-(b[1]+b[3]/2)*s,ICONS.cell*s,ICONS.cell*s)}
-   x.restore()};
-  /* 영웅마다 다른 부분. 재질 맵에는 같은 모양을 단색으로 넣는다 */
-  const art=(x,flat,[px,py,z,a],unit,f)=>{const t=mk();t.save();t.translate(px,py);t.rotate(a);t.scale(z/unit,z/unit);f(t);t.restore();x.drawImage(flat?silhouette(t.canvas,flat):t.canvas,-PAD,-PAD)};
-  const at=q.helmet,fem=H.sex==='F',face=[at[0]+2*at[2]/172,at[1]+(fem?14:8)*at[2]/172,at[2]*(fem?.88:1),at[3]]; // 여성은 머리를 줄여 성인 비율로
-  const out={};
-  for(const m of maps){const x=mk(),base=mk(),flat=m==='n'?FLAT:m==='o'?'#fff':0;
-   if(L&&m==='c')base.drawImage(bodyOf(H,name),0,0);else base.drawImage(SHEET[m],ax,ay,w,h,0,0,w,h);base.globalCompositeOperation='destination-out';for(const k of L?[...on,'helmet']:on)if(q.cut[k])poly(base,q.cut[k]);
-   if(L){art(x,flat,q.armor,112,t=>bodyBack(t,L));art(x,flat,face,172,t=>headBack(t,L))}
-   if(name==='idle'&&by.shield){base.globalCompositeOperation='source-atop';base.fillStyle=m==='c'?L?mixc(L.cape,'#1a0c1c',.45):'#6e1219':flat;poly(base,[94,152,126,140,176,152,174,214,146,264,106,240,92,200])}
-   if(by.weapon&&q.weapon)layer('weapon',x,flat);
-   if(name==='slash'&&by.weapon&&!flat)slashArc(x,ELEMENT[T(by.weapon).el].color);
-   x.drawImage(base.canvas,-PAD,-PAD);if(L)art(x,flat,q.armor,112,t=>bodyFront(t,L,H));
-   if(by.helmet){const [ex,ey,ez]=q.eye;x.fillStyle=flat||'#0b0a0c';x.beginPath();x.ellipse(ex+ez*.55,ey-ez*.1,ez*2,ez*1.65,0,0,7);x.fill()}
-   if(by.armor)layer('armor',x,flat);
-   if(L)art(x,flat,face,172,t=>head(t,L,H));if(L&&FRONT[name]&&!by.shield){x.save();x.beginPath();FRONT[name].forEach((v,i,a)=>i%2||x.lineTo(v,a[i+1]));x.clip();x.drawImage(base.canvas,-PAD,-PAD);x.restore()}
-   if(by.shield&&q.shield)layer('shield',x,flat);
-   if(by.helmet){layer('helmet',x,flat);if(!flat&&!CLOSED_HELMET.includes(T(by.helmet).artNo))eyes(x,q.eye)}
-   out[m]=x.canvas}
-  out.w=silhouette(out.c,'#fff');return out}
-function silhouette(c,col){const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');x.drawImage(c,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,o.width,o.height);return o}
-function eyes(x,[ex,ey,z,k]){x.fillStyle='#fff';x.beginPath();x.moveTo(ex,ey);x.lineTo(ex+z,ey+z*.55);x.quadraticCurveTo(ex+z*.4,ey+z*1.1,ex,ey);x.fill();x.beginPath();x.moveTo(ex+z*1.5,ey+z*.65);x.lineTo(ex+z*2.1*k,ey+z*.15);x.quadraticCurveTo(ex+z*2.1*k,ey+z*1,ex+z*1.5,ey+z*.65);x.fill()}
-function slashArc(x,c){const q=x.createLinearGradient(8,20,180,80);q.addColorStop(0,c+'00');q.addColorStop(.45,c);q.addColorStop(1,'#fff');
- x.fillStyle=q;x.beginPath();x.moveTo(8,22);x.bezierCurveTo(70,-12,176,-8,182,60);x.quadraticCurveTo(182,82,172,94);x.quadraticCurveTo(154,92,142,84);x.bezierCurveTo(152,40,96,10,8,22);x.fill()}
 
 /* ---------- 소리와 알림 ---------- */
 let ac;addEventListener('pointerdown',()=>{try{ac??=new(window.AudioContext||webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch{}});
@@ -149,7 +94,7 @@ function bagUI(){
  $('boxbtn').hidden=!S.box.length;put($('boxbtn'),`임시 보관함 ${S.box.length}개 가져오기`);
  const n=shown().filter(i=>canDump(i)&&T(i).r<=view_.max).length;
  for(const [id,w] of[['sellall','판매'],['breakall','분해']]){put($(id),`${n}개 ${w}`);$(id).disabled=!n;$(id).dataset.ask=''}
- $('sound').checked=S.sound;$('music').checked=S.music;$('gearlook').checked=S.gearLook;$('trash').querySelectorAll('input').forEach(c=>c.checked=!!S.trash[c.value]);
+ $('sound').checked=S.sound;$('music').checked=S.music;$('trash').querySelectorAll('input').forEach(c=>c.checked=!!S.trash[c.value]);
  unseen=0;
 }
 /* 되돌릴 수 없는 버튼: 한 번 누르면 묻고, 3초 안에 다시 누르면 실행한다 */
@@ -281,7 +226,7 @@ function gearUI(){
  $('fmax').innerHTML=RARITIES.slice(0,5).map((r,i)=>`<option value="${i}" ${i===view_.max?'selected':''}>${RARITY[r].n}${i?' 이하':''}</option>`).join('');
  $('trash').innerHTML=RARITIES.slice(0,5).map(r=>`<label><input type="checkbox" value="${r}">${RARITY[r].n}</label>`).join('');
  for(const [id,k] of[['fslot','slot'],['frar','rarity'],['fsort','sort'],['fmax','max']])$(id).onchange=e=>{view_[k]=k==='max'?+e.target.value:e.target.value;bagUI()};
- $('trash').onchange=e=>{S.trash[e.target.value]=e.target.checked;save()};for(const [k,s] of[['sound','sound'],['music','music'],['gearlook','gearLook']])$(k).onchange=e=>{S[s]=e.target.checked;save()};
+ $('trash').onchange=e=>{S.trash[e.target.value]=e.target.checked;save()};for(const [k,s] of[['sound','sound'],['music','music']])$(k).onchange=e=>{S[s]=e.target.checked;save()};
  const act=f=>()=>{f();save();bagUI();ui()};
  $('bagbtn').onclick=()=>{bagUI();ui();$('bag').showModal()};
  $('growbtn').onclick=()=>twice($('growbtn'),`${fmt(bagCost())} 골드로 늘리기, 한 번 더`,act(()=>toast(growBag()?`가방이 ${bagSize()}칸이 됐어요`:'가방을 늘리지 못했어요')));

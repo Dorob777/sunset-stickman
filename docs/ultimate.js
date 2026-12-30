@@ -25,7 +25,7 @@ function castUlt(){if(!ultReady())return false;const id=S.hero.on,old=S.ult;
 function startUlt(id,left){
  const u=ultInfo(id),T=u.t??1.4,again=left!=null;ult={id,u,t:left??T,T,amp:u.amp,q:[]};
  if(!again){const F=u.fx,see=()=>foes.filter(e=>e.x<view()+10);
-  if(u.clean)hst={};if(u.heal)heal(u.heal);noteT=0;shake=.6;for(const f of F)addVfx(f,see(),1.6);addVfx(['ult',F[0][1]],[],1);ultSound(id);voice('skill');
+  if(u.clean)hst={};if(u.heal)heal(u.heal);noteT=0;shake=.6;play('ultimate');for(const f of F)addVfx(f,see(),1.6);addVfx(['ult',F[0][1]],[],1);ultSound(id);voice('skill');
   /* 타격은 짧은 간격으로 나눠 넣는다. 적 하나를 노리는 궁극기는 보스를 먼저, 쓰러지면 다음 적을 친다 */
   if(u.dmg)for(let i=0;i<u.hits;i++)ult.q.push({at:T-.3-i*.07,f:()=>{const l=see();if(!l.length)return;const a=u.all||u.last&&i===u.hits-1?l:[l.find(e=>e.boss)??l.reduce((a,b)=>b.x<a.x?b:a)];if(i&&i%3===0||a.length>1)addVfx(F[i%F.length],a,1.3);
    for(const e of a){strike(e,u.dmg,{ult:true,proc:true,el:ULT_EL[id]??D.weapon,pen:u.pen,flat:true,nocrit:!u.crit});if(u.st)inflict(e,u.st[0],u.st[1]);for(const d of[u.dot,u.dot2])if(d)inflict(e,d[0],d[2],d[1]/STATUS[d[0]].dps,true)}shake=.3}});

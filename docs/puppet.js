@@ -1,29 +1,23 @@
-/* 그림 한 장을 뼈대로 움직인다. 매 화면 한 번, 나와 있는 인물을 모두 WebGL 캔버스(PC)의 칸에 그려 두고 2D 그림(색, 재질, 차폐)이 그 칸을 가져다 쓴다.
-   영웅 그림은 왼쪽 절반이 몸, 오른쪽 절반이 무기를 든 팔이다. 뼈대: [몸 너비, 높이, 어깨x, 어깨y, 골반y, 다리 사이x], 단위는 그림 픽셀
-   그림을 바꾸려면 heroes/종족_성별.webp를 같은 배치로 넣고 HERO_RIG에 한 줄을 더하면 된다. 줄이 없는 영웅은 hero-art.js의 그림으로 나온다 */
-const HERO_RIG={human_M:[301,866,75,178,443,185],elf_M:[275,864,82,191,441,132],dwarf_M:[330,795,50,183,433,150],vampire_M:[290,870,25,279,459,145],ogre_M:[337,869,58,213,463,178],orc_M:[349,873,60,227,457,170],darkelf_M:[288,869,50,208,408,140],dragon_M:[390,881,75,208,448,195],beast_M:[310,872,46,199,539,176],angel_M:[338,888,40,225,425,130],demon_M:[385,893,115,220,450,205],undead_M:[315,854,37,191,481,157]};
-const HERO_TALL={human:100,elf:105,dwarf:78,vampire:105,ogre:145,orc:120,darkelf:105,dragon:115,beast:110,angel:112,demon:118,undead:105}; // 인간 남성 = 100
+/* 인물 그리기. 매 화면 한 번, 나와 있는 인물을 모두 WebGL 캔버스(PC)의 칸에 그려 두고 2D 그림(색, 재질, 차폐)이 그 칸을 가져다 쓴다.
+   영웅은 heroes/종족_성별.webp 안의 한 장(hero-anim.js가 고른다)을 그대로 쓰고, 몬스터는 그림 한 장의 다리, 몸, 날개를 휘어 움직인다 */
 const PUP={},PC=document.createElement('canvas'),PB=document.createElement('canvas'),pbx=PB.getContext('2d'); // PB: PC를 한 번만 옮겨 둔 사본. 2D 그림은 여기서 가져간다
 let pg=null,puni;
-const PVS=`attribute vec2 q;varying vec2 uv;uniform vec2 S,O,C,F;uniform vec4 J,L,B;uniform vec3 M;uniform float K,D,A,W,N;
+const PVS=`attribute vec2 q;varying vec2 uv;uniform vec2 S,C,F;uniform vec4 O,J,L,B;uniform vec3 M;uniform float K,D,W,N;
 vec2 rot(vec2 p,vec2 c,float a){p-=c;float s=sin(a),k=cos(a);return c+vec2(p.x*k-p.y*s,p.x*s+p.y*k);}
-void main(){vec2 p=q*S;uv=vec2((q.x+O.x)*O.y,q.y);float hip=J.z,sx=J.w,t=M.x,h=S.y,tw,s=clamp((h-p.y)/h,0.,1.);
- if(A>.5){p=rot(p,J.xy,L.w);tw=1.;}else{
-  float lw=smoothstep(hip-.04*h,hip+.12*h,p.y),r=smoothstep(sx-.04*h,sx+.04*h,p.x),px=sx+mix(-.05,.05,r)*h,ky=hip+(h-hip)*.5;
+void main(){vec2 p=q*S;uv=O.xy+q*O.zw;float hip=J.z,sx=J.w,t=M.x,h=S.y,s=clamp((h-p.y)/h,0.,1.);
+ if(N>=0.){float lw=smoothstep(hip-.04*h,hip+.12*h,p.y),r=smoothstep(sx-.04*h,sx+.04*h,p.x),px=sx+mix(-.05,.05,r)*h,ky=hip+(h-hip)*.5;
   p=rot(p,vec2(px,ky),mix(L.y,L.z,r)*smoothstep(ky-.05*h,ky+.05*h,p.y));p=rot(p,vec2(px,hip),mix(B.x,B.y,r)*lw);
-  tw=smoothstep(hip+.05*h,hip-.25*h,p.y);
-  p=rot(p,vec2(sx,.17*h),B.w*smoothstep(.2*h,.13*h,p.y));}
- p=rot(p,vec2(sx,hip),L.x*tw);
+  p=rot(p,vec2(sx,hip),L.x*smoothstep(hip+.05*h,hip-.25*h,p.y));}
  float d=(p.x-sx)/h;
- if(N<.5)p.x+=M.y*h*sin(t*2.2+s*7.)*smoothstep(.1,.24,abs(d))*(A>.5?0.:1.);               // 망토와 옷자락
+ if(N<0.){}else if(N<.5)p.x+=M.y*h*sin(t*2.2+s*7.)*smoothstep(.1,.24,abs(d));               // 옷자락
  else if(N<1.5){p.x=sx+(p.x-sx)*(1.+.07*sin(t*5.)*(1.-s));p.x+=M.y*h*2.*sin(t*3.+s*4.)*s;}   // 젤리
  else if(N<2.5)p.y-=M.y*h*3.*sin(t*6.)*smoothstep(.16,.6,abs(d))*s*1.6;                      // 날갯짓
  else if(N<3.5)p.y-=max(0.,sin(t*9.+d*26.))*.05*h*smoothstep(.15,.4,abs(d))*(1.-s)*M.z;      // 여러 다리
  else p.x+=M.y*h*2.5*sin(t*2.+s*5.+d*4.)*s;                                                 // 나무와 여러 머리
  p.y=h-(h-p.y)*(1.+B.z);p.x=sx+(p.x-sx)*W;
  vec2 o=C+vec2((p.x-sx)*D,p.y-h)*K;gl_Position=vec4(o.x/F.x*2.-1.,1.-o.y/F.y*2.,0.,1.);}`;
-const PFS=`precision mediump float;varying vec2 uv;uniform sampler2D T;uniform vec2 O2,P2;uniform vec4 G;uniform float Z,Y;
-vec4 at(vec2 d){vec2 u=uv+d;if(u.x<O2.x||u.x>O2.y||u.y<0.||u.y>1.)return vec4(0.);return texture2D(T,u,-.6);}
+const PFS=`precision mediump float;varying vec2 uv;uniform sampler2D T;uniform vec2 P2;uniform vec4 G,O2;uniform float Z,Y;
+vec4 at(vec2 d){vec2 u=uv+d;if(u.x<O2.x||u.x>O2.z||u.y<O2.y||u.y>O2.w)return vec4(0.);return texture2D(T,u,-.6);}
 void main(){vec4 c=at(vec2(0.));
  if(Z<.5){gl_FragColor=c;return;}
  if(Z<1.5){vec2 r=P2*2.;vec2 n=vec2(at(vec2(-r.x,0.)).a-at(vec2(r.x,0.)).a,at(vec2(0.,-r.y)).a-at(vec2(0.,r.y)).a)*.3;n.x*=Y;gl_FragColor=vec4(.5+n.x,.5+n.y,.8,1.)*c.a*.3;return;} // 그림에 이미 명암이 있으므로 지역의 빛은 30%만 받는다
@@ -38,8 +32,8 @@ function initPup(){
  pg.enable(pg.BLEND);pg.blendFunc(pg.ONE,pg.ONE_MINUS_SRC_ALPHA);pg.enable(pg.SCISSOR_TEST);pg.pixelStorei(pg.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
  puni=new Proxy({},{get:(o,k)=>k in o?o[k]:o[k]=pg.getUniformLocation(p,k)});for(const k in PUP)PUP[k].tex=null}
 PC.addEventListener('webglcontextlost',e=>e.preventDefault());PC.addEventListener('webglcontextrestored',initPup);initPup();
-/* 그림을 받아 둔다. 준비되기 전에는 null이라 부르는 쪽이 예전 그림을 쓴다 */
-function pupImg(id){const o=PUP[id]??=(()=>{const i=new Image(),o={i,at:0,p:null};o.p=new Promise(r=>{i.onload=()=>{o.ok=true;r()};i.onerror=r});i.src=isNaN(id)?`heroes/${id}.webp`:`monsters/${id}.webp`;return o})();o.at=performance.now();return o.ok?o:null}
+/* 그림을 받아 둔다. 준비되기 전에는 null이고, 영웅은 새 그림이 올 때까지 앞 영웅을 보여 준다 */
+function pupImg(id){const o=PUP[id]??=(()=>{const i=new Image(),o={i,at:0,p:null};o.p=new Promise(r=>{const ok=()=>{o.ok=true;r()};i.onload=()=>i.decode().then(ok,ok);i.onerror=r});i.src=isNaN(id)?`heroes/${id}.webp`:`monsters/${id}.webp`;return o})();o.at=performance.now();return o.ok?o:null}
 function pupTex(o){if(o.tex)return pg.bindTexture(pg.TEXTURE_2D,o.tex);
  // 오래 안 쓴 그림은 그래픽 메모리에서 내린다
  const on=Object.values(PUP).filter(x=>x.tex);if(on.length>18){const x=on.sort((a,b)=>a.at-b.at)[0];pg.deleteTexture(x.tex);x.tex=null}
@@ -47,67 +41,60 @@ function pupTex(o){if(o.tex)return pg.bindTexture(pg.TEXTURE_2D,o.tex);
  pg.texImage2D(pg.TEXTURE_2D,0,pg.RGBA,pg.RGBA,pg.UNSIGNED_BYTE,o.i);
  if(pg.generateMipmap&&pg.getParameter(pg.VERSION).startsWith('WebGL 2')){pg.generateMipmap(pg.TEXTURE_2D);pg.texParameteri(pg.TEXTURE_2D,pg.TEXTURE_MIN_FILTER,pg.LINEAR_MIPMAP_LINEAR)}} // 작게 그려도 거칠지 않게
 const MOVE={blob:1,wing:2,crawl:3,tree:4,heads:4};
-/* 자세 하나를 칸 셋(색, 재질, 흰 실루엣)에 그린다. s: {id, h 화면 키(게임 단위), pose, glow:[색, 세기]} */
+/* 칸의 크기와 발 위치. 영웅은 고른 장의 네모에 빛이 번질 자리(12픽셀)를 더하고, 몬스터는 움직일 자리를 넉넉히 둔다. z: 그림 1픽셀의 게임 단위 */
+function pupBox(s){const i=PUP[s.id].i;if(s.f){const [,,w,h,ax,ay]=s.f,W=w+24,H=h+24;return{z:s.z,W,H,fx:(s.flip?w-ax+12:ax+12)/W,fy:(ay+12)/H}}return{z:s.h/i.height,W:i.width*1.5,H:i.height*1.32,fx:.5,fy:.93}}
+/* 자세 하나를 칸 셋(색, 재질, 흰 실루엣)에 그린다. s: {id, pose, glow:[색, 세기]} + 몬스터는 h(화면 키), 영웅은 f(그림 속 칸)와 z(배율) */
 function pupCell(s,place,px){
- const o=PUP[s.id],rig=HERO_RIG[s.id],w=rig?rig[0]:o.i.width,h=rig?rig[1]:o.i.height,m=rig?null:MON[s.id],[,,shx,shy,hip,sx]=rig??[0,0,w/2,h*.3,h*.6,w/2],P=s.pose,D_=(m?.[3]?-1:1)*(s.flip?-1:1),bw=rig?1.75*h:w*1.5,bh=rig?1.6*h:h*1.32;
- s.W=bw*s.h/h;s.H=bh*s.h/h;s.fx=.5;s.fy=rig?.965:.93;s.c=[];pupTex(o);const u=puni;
- pg.uniform2f(u.S,w,h);pg.uniform2f(u.F,PC.width,PC.height);pg.uniform4f(u.J,shx,shy,hip,sx);pg.uniform4f(u.L,P.lean*(rig?1:D_),P.kL,P.kR,P.arm);pg.uniform4f(u.B,P.aL,P.aR,P.sq,P.nod);pg.uniform3f(u.M,P.t,P.sway,P.walk??0);pg.uniform1f(u.D,D_);pg.uniform1f(u.W,P.turn??1);pg.uniform1f(u.N,m?MOVE[m[2]]??0:0);pg.uniform1f(u.Y,D_);
- for(const z of[0,1,2]){const k=px*s.h/h*(z?.5:1),cw=Math.ceil(bw*k),ch=Math.ceil(bh*k),[x,y]=place(cw,ch);s.c.push([x,y,cw,ch]);
-  pg.viewport(0,0,PC.width,PC.height);pg.scissor(x,PC.height-y-ch,cw,ch);pg.uniform2f(u.C,x+cw*s.fx,y+ch*s.fy);pg.uniform1f(u.K,k);
-  const go=Z=>{pg.uniform1f(u.Z,Z);for(const a of rig?[0,1]:[0]){pg.uniform1f(u.A,a);pg.uniform2f(u.O,a,rig?.5:1);pg.uniform2f(u.O2,rig?a*.5:0,rig?a*.5+.5:1);pg.drawArrays(pg.TRIANGLES,0,pg.N)}};
-  const e=(z?1:1.6)*(rig?h/130:h/75);pg.uniform2f(u.P2,e/o.i.width,e/o.i.height);
+ const {i}=PUP[s.id],f=s.f,m=f?null:MON[s.id],[x0,y0,w,h,ax,ay]=f??[0,0,i.width,i.height,i.width/2,i.height],P=s.pose,D_=(m?.[3]?-1:1)*(s.flip?-1:1),{z:Z_,W:bw,H:bh,fx,fy}=pupBox(s),R=[x0/i.width,y0/i.height,w/i.width,h/i.height];
+ s.W=bw*Z_;s.H=bh*Z_;s.fx=fx;s.fy=fy;s.c=[];pupTex(PUP[s.id]);const u=puni;
+ pg.uniform2f(u.S,w,h);pg.uniform2f(u.F,PC.width,PC.height);pg.uniform4f(u.O,...R);pg.uniform4f(u.O2,R[0],R[1],R[0]+R[2],R[1]+R[3]);pg.uniform4f(u.J,ax,h*.3,h*.6,ax);pg.uniform4f(u.L,P.lean*D_,P.kL,P.kR,0);pg.uniform4f(u.B,P.aL,P.aR,P.sq,0);pg.uniform3f(u.M,P.t,P.sway,P.walk??0);pg.uniform1f(u.D,D_);pg.uniform1f(u.W,1);pg.uniform1f(u.N,m?MOVE[m[2]]??0:-1);pg.uniform1f(u.Y,D_);
+ for(const z of[0,1,2]){const k=px*Z_*(z?.5:1),cw=Math.ceil(bw*k),ch=Math.ceil(bh*k),[x,y]=place(cw,ch);s.c.push([x,y,cw,ch]);
+  pg.viewport(0,0,PC.width,PC.height);pg.scissor(x,PC.height-y-ch,cw,ch);pg.uniform2f(u.C,x+cw*fx,y+ch*fy+(h-ay)*k);pg.uniform1f(u.K,k);
+  const go=Z=>{pg.uniform1f(u.Z,Z);pg.drawArrays(pg.TRIANGLES,0,pg.N)},e=(z?1:1.6)*(f?1.9:h/75);pg.uniform2f(u.P2,e/i.width,e/i.height);
   if(!z&&s.glow?.[1]){pg.uniform4f(u.G,...rgb(s.glow[0]),s.glow[1]);go(3)}go(z)}}
+/* 지금 안 쓰는 영웅 그림은 메모리에서 내린다(한 장이 수십 MB다) */
+function dropHeroes(){const t=performance.now();for(const k in PUP)if(HERO_FRAMES[k]&&k!==heroOn&&k!==S.hero.on&&t-PUP[k].at>4000){if(PUP[k].tex)pg?.deleteTexture(PUP[k].tex);delete PUP[k]}}
 let cells=new Map(),skipN=0;
 /* 화면을 그리기 전에 한 번: 나와 있는 인물의 자세를 정해 모두 그려 둔다 */
 function stagePups(){
- if(sharp===1&&++skipN%2&&heroPup()&&cells.has('hero')&&[...foes,...dead].every(e=>cells.has(e)))return; // 느린 기기에서는 자세를 두 화면에 한 번만 새로 그린다
- cells=new Map();if(!pg||pg.isContextLost())return;const px=U*Math.min(sharp,devicePixelRatio||1),list=[];
+ if(sharp===1&&++skipN%2&&cells.has('hero')&&[...foes,...dead].every(e=>cells.has(e)))return; // 느린 기기에서는 자세를 두 화면에 한 번만 새로 그린다
+ cells=new Map();const px=U*Math.min(sharp,devicePixelRatio||1),list=[];
  const add=(key,s)=>{if(pupImg(s.id)){list.push(s);cells.set(key,s)}};
- pupImg(S.hero.on+'_p');if(heroPup())add('hero',{id:S.hero.on,h:heroH(S.hero.on),pose:heroPose(),glow:heroGlow()});
- for(const e of[...foes,...dead]){if(e.look){if(HERO_RIG[e.look.id])add(e,{id:e.look.id,h:heroH(e.look.id)*1.22,flip:true,pose:lookPose(e),glow:[KIND.boss.color,.7]})}else if(e.a&&!e.pet)add(e,{id:e.a,h:e.h,pose:foePose(e),glow:[KIND[e.kind].color??'#ffffff',{strong:.45,elite:.75,mid:.7,boss:.8,world:1}[e.kind]??0]})}
- if(!list.length)return;
+ pupImg(S.hero.on+'_p');if(pupImg(S.hero.on)&&heroOn!==S.hero.on)heroOn=S.hero.on;dropHeroes();
+ {const o=heroNow(heroOn);add('hero',{id:heroOn,...o,pose:{...POSE0,sq:o.sq,t:clock},glow:heroGlow()})}
+ for(const e of[...foes,...dead]){if(e.look)add(e,{id:e.look.id,...(o=>({f:o.f,z:o.z*1.15,pose:{...POSE0,sq:o.sq,t:clock}}))(lookNow(e)),flip:true,glow:[KIND.boss.color,.7]});else if(e.a&&!e.pet)add(e,{id:e.a,h:e.h,pose:foePose(e),glow:[KIND[e.kind].color??'#ffffff',{strong:.45,elite:.75,mid:.7,boss:.8,world:1}[e.kind]??0]})}
+ for(const a of allies){const q=ALLY[a.k];if(q)add(a,{id:q[0],h:q[1],flip:!MON[q[0]][3],pose:foePose({a:q[0],k:'skeleton',n:a.i,sw:a.sw,walk:!foes.length,hit:0}),glow:['#8affb0',.4]})}
+ if(!list.length||!pg||pg.isContextLost())return;
  const W_=1536;let need=0;for(let k=1;;k*=.8){let x=0,y=0,r=0;const put=(w,h)=>{if(x+w>W_){x=0;y+=r;r=0}const o=[x,y];x+=w+1;r=Math.max(r,h+1);return o};
-  for(const s of list){const b=HERO_RIG[s.id],i=PUP[s.id].i,a=b?[1.75,1.6]:[i.width/i.height*1.5,1.32];for(const z of[1,.5,.5])put(Math.ceil(a[0]*s.h*px*k*z)+1,Math.ceil(a[1]*s.h*px*k*z)+1)}
+  for(const s of list){const b=pupBox(s);for(const z of[1,.5,.5])put(Math.ceil(b.W*b.z*px*k*z)+1,Math.ceil(b.H*b.z*px*k*z)+1)}
   if(y+r<=2048){need=y+r;const H_=Math.ceil(need/256)*256;if(PC.width!==W_||PC.height<H_||PC.height>H_+512){PC.width=PB.width=W_;PC.height=PB.height=H_}
    x=y=r=0;pg.scissor(0,0,PC.width,PC.height);pg.clearColor(0,0,0,0);pg.clear(pg.COLOR_BUFFER_BIT);for(const s of list)pupCell(s,put,px*k);pbx.clearRect(0,0,W_,PB.height);pbx.drawImage(PC,0,0);return}}}
 /* 칸을 지금 화면(색, 재질, 차폐)에 찍는다. 발밑 가운데가 원점 */
-function drawPup(s,flash){const put=n=>{const [x,y,w,h]=s.c[n];g.drawImage(PB,x,y,w,h,-s.W*s.fx,-s.H*s.fy,s.W,s.H)};
+function drawPup(s,flash){if(!s.c)return flat(s);const put=n=>{const [x,y,w,h]=s.c[n];g.drawImage(PB,x,y,w,h,-s.W*s.fx,-s.H*s.fy,s.W,s.H)};
  if(PASS==='ao')return put(2);if(PASS==='normal'){g.save();g.globalCompositeOperation='destination-out';put(2);g.restore();return put(1)}
  put(0);if(flash){g.save();g.globalAlpha*=.38;put(2);g.restore()}}
 
+/* WebGL을 못 쓰는 기기: 그림을 그대로 찍는다 */
+function flat(s){if(PASS==='ao')return;const {i}=PUP[s.id],[x,y,w,h,ax,ay]=s.f??[0,0,i.width,i.height,i.width/2,i.height],z=s.z??s.h/i.height;g.save();if(PASS==='normal')g.globalCompositeOperation='destination-out';if(!!s.flip!==!!(!s.f&&MON[s.id][3]))g.scale(-1,1);g.drawImage(i,x,y,w,h,-ax*z,-ay*z,w*z,h*z);g.restore()}
+
 /* ---------- 자세 ---------- */
-const heroPup=()=>pg&&!S.gearLook&&HERO_RIG[S.hero.on],heroH=id=>98*HERO_TALL[HERO[id].race]/100;
-const heroGlow=()=>{const o=S.hero.own[S.hero.on];return ult?[ult.u.fx[0][1],1]:[rcol(o?.g??0),[0,.35,.5,.65,.8,1][o?.g??0]]};
-const POSE0={lean:0,aL:0,aR:0,kL:0,kR:0,arm:0,sq:0,nod:0,sway:.008,turn:1};let hpose={...POSE0},hposeT=0,combo=0,swingWas=0;
+const heroGlow=()=>{const o=S.hero.own[S.hero.on];return ult?[ult.u.fx[0][1],1]:[rcol(o?.g??0),[0,.3,.4,.5,.6,.75][o?.g??0]]};
+/* 스킬로 부르는 병사: [몬스터 번호, 키] */
+const ALLY={bone:[14,62],knight:[48,78]};
+const POSE0={lean:0,aL:0,aR:0,kL:0,kR:0,sq:0,sway:.008};
 /* 걷기: 두 다리를 엇갈려 젓고 뒤로 가는 다리의 무릎을 굽힌다 */
 const stride=(q,a)=>({aL:a*Math.sin(q),aR:-a*Math.sin(q),kL:a*1.3*Math.max(0,Math.cos(q)),kR:a*1.3*Math.max(0,-Math.cos(q))});
-/* 베기 네 가지. p는 0~1 */
-const arcs_=[p=>p<.3?mix(0,.9,p/.3):p<.65?mix(.9,-1.9,ease((p-.3)/.35)):mix(-1.9,-.3,(p-.65)/.35),p=>p<.35?mix(-.6,-2.9,ease(p/.35)):p<.7?mix(-2.9,-.7,ease((p-.35)/.35)):mix(-.7,-.1,(p-.7)/.3),p=>mix(.5,-1.5,ease(Math.min(1,p*1.7)))*(p<.6?1:1-(p-.6)*1.6),p=>mix(0,-6.283,ease(p))];
-function heroPose(){
- const [tempo]=GAIT[HERO[S.hero.on].race],q=clock*11*tempo,b=Math.sin(clock*3*tempo),T={...POSE0};let hard=false;
- if(swing>swingWas+.05)combo++;swingWas=swing;
- if(down>0){const p=Math.min(1,(1.8-down)*2.5);Object.assign(T,{lean:-.35*p,kL:.5*p,kR:.5*p,arm:.9*p,nod:-.2*p})}
- else if(fx?.k==='spin'){const p=1-fx.t/fx.T;Object.assign(T,{turn:Math.cos(p*12.57),arm:-1.6,lean:.08});hard=true}
- else if(fx?.k==='bolt'){const p=1-fx.t/fx.T;Object.assign(T,{arm:arcs_[1](p),lean:mix(-.2,.35,p),aL:-.5*(1-p),kL:.8*(1-p),aR:.2,kR:.3*(1-p)});hard=true}
- else if(fx?.k==='slash'||swing>0){const p=fx?.k==='slash'?1-fx.t/fx.T:1-swing/.2,n=fx?.k==='slash'?1:combo%3;Object.assign(T,{arm:arcs_[n](p),lean:.22*Math.sin(Math.PI*p)-.05,aL:.14,aR:-.24*Math.sin(Math.PI*p),nod:.05});hard=true}
- else if(fx?.k==='heal'||castT>0)Object.assign(T,{arm:-2.5,lean:-.06,nod:-.12,sway:.02});
- else if(!foes.length)Object.assign(T,stride(q,.24),{lean:.1,arm:.3*Math.sin(q)-.1,sway:.022,sq:.012*Math.abs(Math.sin(q))});
- else Object.assign(T,{sq:.008*b,arm:.03*b,nod:.02*b,lean:.01*b});
- if(heroHit>0){T.lean-=.16;T.nod-=.1}
- if(HERO[S.hero.on].race==='vampire')T.arm*=-.55; // 잔을 든 손은 위를 향한다
- const now=performance.now(),k=1-Math.exp(-(now-hposeT)/(hard?14:55));hposeT=now;if(T.turn!==1)hpose.turn=T.turn;for(const i in T)hpose[i]=i==='turn'?T.turn:mix(hpose[i],T[i],Math.min(1,k));return{...hpose,t:clock}}
 function foePose(e){
  const m=MON[e.a],v=MOB[e.k].v/9+3,q=clock*v+e.n*1.7,p=e.sw>0?Math.sin(Math.PI*(1-e.sw/.25)):0,P={...POSE0,t:clock+e.n*1.3,walk:e.walk?1:.25,sway:.012,lean:-.26*p,sq:.012*Math.sin(clock*3+e.n)};
  if(e.walk&&['biped','quad','tree'].includes(m[2]))Object.assign(P,stride(q,m[2]==='tree'?.1:.2));
  if(m[2]==='blob')P.sq=(e.walk?.14:.05)*Math.sin(q)-.15*p;if(m[2]==='wing')P.sway=.03;if(m[2]==='heads')P.lean*=1.4;
  if(e.hit>0)P.lean+=.1;return P}
-function lookPose(e){const q=clock*8,p=1-e.sw/.25,P={...POSE0,t:clock};if(e.sw>0)Object.assign(P,{arm:arcs_[e.n%2](Math.max(0,p)),lean:.2*Math.sin(Math.PI*Math.max(0,p))});else if(e.walk)Object.assign(P,stride(q,.22),{lean:.08,arm:.25*Math.sin(q)});else Object.assign(P,{sq:.008*Math.sin(clock*3),arm:.03*Math.sin(clock*3)});return P}
 
 /* ---------- 초월 오오라 ---------- */
 const AURA={human:['ring','#ffd24a'],elf:['mote','#9af07a'],dwarf:['rock','#d8a04a'],vampire:['moon','#ff2a4a'],ogre:['wave','#ff8a3a'],orc:['flame','#ff6a2a'],darkelf:['mote','#a95aff'],dragon:['flame','#ff5a1a'],beast:['claw','#fff0c8'],angel:['ring','#fff3b0'],demon:['flame','#ff2a3a'],undead:['mote','#7ad8ff']};
 /* 발밑 빛과 떠오르는 조각은 마법부터, 종족마다 다른 모양은 유니크부터 나오고 유물에서 가장 크다 */
 function drawAura(){
- const n=S.hero.own[S.hero.on]?.g??0;if(!n||PASS==='ao'||PASS==='normal'||!heroPup())return;const [kind,c]=AURA[HERO[S.hero.on].race],h=heroH(S.hero.on),r=rcol(n),k=n<3?0:(n-2)/3;
+ const n=S.hero.own[S.hero.on]?.g??0;if(!n||PASS==='ao'||PASS==='normal'||!cells.has('hero'))return;const [kind,c]=AURA[HERO[S.hero.on].race],h=heroH(S.hero.on),r=rcol(n),k=n<3?0:(n-2)/3;
  g.save();g.globalAlpha=.1+.05*n;glow(0,-h*.4,h*(.4+.05*n),r);g.fillStyle=n>2?c:r;
  for(let i=0;i<n*(calm?1:2);i++){const y=(clock*26+i*23)%h;g.globalAlpha=(1-y/h)*.8;g.fillRect(-h*.35+hash(i,3)*h*.7,-y,2,2+n*.5)}
  if(k){g.strokeStyle=g.fillStyle=c;g.globalAlpha=.35+.3*k;g.lineWidth=1.5+k*1.5;const b=Math.sin(clock*3);

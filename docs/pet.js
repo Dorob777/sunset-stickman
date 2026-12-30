@@ -122,7 +122,7 @@ function petDraw(sp,frame,z){const i=petImg(sp);
 const PET_AT=[[-40,50],[-40,0],[-70,72],[-70,3],[-82,38]]; // 칸마다 주인공에서 떨어진 자리 [x, 높이]
 function petFrame(mv,q,sw,walk){return sw>.2?5:sw>0?4:mv==='fly'?2+(Math.sin(q*9)>0):walk&&mv!=='float'?2+(Math.sin(q*(mv==='run'?15:10))>0):(q*.35)%1<.06?1:0}
 function drawPets(){
- if(PASS==='ao')return;const z=90*sizeOf(HERO[S.hero.on])[1]*PETCFG.size*1.32; // 그림 칸의 여백만큼 키운다
+ if(PASS==='ao')return;const z=90*PETCFG.size*1.32; // 그림 칸의 여백만큼 키운다
  S.pet.slots.forEach((id,i)=>{const p=id&&petById(id);if(!p)return;const q=PETS[p.sp],[dx,dy]=PET_AT[i],k=clock+i*.7,sw=down>0?0:petSw[id]??0,air=q.mv==='fly'||q.mv==='float',walk=!foes.length,jump=q.type==='atk'&&sw?16*Math.sin(Math.PI*(1-sw/.4)):0;
   const y=-dy-(air?6+5*Math.sin(k*(q.mv==='fly'?4:2)):walk?2*Math.abs(Math.sin(k*10)):0);g.save();g.translate(HX+dx+jump,y);
   if(PASS!=='normal'){if(p.r){const R=z*(.5+p.r*.05)*(1+.05*Math.sin(k*4));g.globalAlpha=.35+p.r*.11;g.drawImage(glowOf(p.r),-R,-z*.42-R,R*2,R*2);g.globalAlpha=1}

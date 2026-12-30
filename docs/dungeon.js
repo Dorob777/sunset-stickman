@@ -53,7 +53,7 @@ function enterDun(k){
  dg={k,G,d,id,day:S.dun.day,back,world:q.world[d],eq:dLevel(G),time:DUN[q.time],killed:0,total:q.waves?.[d][0]??0,scale:dScale(k,G),boss:null};
  if(k==='hero')dg.hero=HERO_IDS[Math.floor(Math.random()*HERO_IDS.length)];
  else if(k==='pet'){dg.pet=PET_IDS[Math.floor(Math.random()*PET_IDS.length)];petImg(dg.pet);dg.pick=petBoss(dg.pet)}else dg.pick=k==='gold'?q.boss[0]:pick(q.boss.filter(b=>b.d.includes(d)),()=>1);
- const h=dg.hero??dg.pick.hero;if(h)dg.look=dunLook(h,dg.pick); // 그림 만들기는 버튼을 누른 순간에 끝내 전투가 끊기지 않게 한다
+ const h=dg.hero??dg.pick.hero;if(h)pupImg(h); // 보스 그림을 미리 받는다
  dunArt(k,d);note=q.n;noteT=1.6;return{ok:true}}
 /* 던전을 끝내고 일반 사냥으로 돌아온다. 사냥하던 스테이지와 처치 수는 그대로다 */
 function leaveDun(won){const o=dg;ultLeave(won);dg=null;dungeon=false;moveTo(S.stage);killed=o.back;down=0;hp=D.maxHp;hst={};barrier=0;allies=[];note='';noteT=0;return o}
@@ -67,7 +67,7 @@ function spawnDun(){
  const q=DUNGEONS[dg.k],left=dg.total-dg.killed;
  if(left>0){const mix=q.waves[dg.d][1];foes=Array.from({length:Math.min(PACK,left)},(_,i)=>{const m=pick(q.mobs,()=>1);return scaled(m[0],pick(Object.keys(mix),k=>mix[k]),i,(dg.d?DUN_DIFF[dg.d].ko:'')+m[1])})}
  else{const h=dg.hero??dg.pick.hero,p=dg.pick,name=dg.hero?heroName(h):(dg.k==='gold'?DUN_DIFF[dg.d].ko:'')+(p.n??p[1]);
-  const e=scaled(h?'orc':p.mob??p[0],'boss',0,name);if(h){const [sx,sy]=sizeOf(HERO[h]);e.h=122*sy;e.w=66*sx;e.el=dg.world.el;e.look=dg.look}if(dg.pet){e.pet=dg.pet;e.h=112+dg.d*10;e.w=e.h*.8;e.el=PETS[dg.pet].el==='physical'?null:PETS[dg.pet].el??dg.world.el}
+  const e=scaled(h?'orc':p.mob??p[0],'boss',0,name);if(h){e.h=heroH(h)*1.15;e.w=e.h*.95;e.el=dg.world.el;e.look={id:h}}if(dg.pet){e.pet=dg.pet;e.h=112+dg.d*10;e.w=e.h*.8;e.el=PETS[dg.pet].el==='physical'?null:PETS[dg.pet].el??dg.world.el}
   foes=[makeBoss(e,dg.hero?heroTrait(dg.hero,{lv:1,g:dTier(dg.G)}):null,p)];dg.boss=e;note=name;noteT=1.6}
  if(D.shield)barrier=Math.max(barrier,D.maxHp*GEAR.waveBarrier/100*D.barrier)}
 /* 펫 보스: 그 펫의 기술 이름과 속성으로 싸운다. 공격형은 특수 공격이 잦고, 방어형은 보호막이 두껍고, 버프형은 상태이상을 건다 */
@@ -118,10 +118,6 @@ function dunLayers(x,img,w,gy,u,off){for(const [y,h,zh,dy,sp] of[[0,320,gy+2,0,.
 const dgHaze=i=>/hell/.test(i.src)?'#5a1410':/nightmare/.test(i.src)?'#2a1a4a':'#4a3420';
 const dunPics={};
 function dunPic(k,d){const i=dunArt(k,d);if(!i)return'';return dunPics[k+d]??=(()=>{const c=document.createElement('canvas');c.width=720;c.height=200;dunLayers(c.getContext('2d'),i,720,196,1.05,260);return c.toDataURL('image/jpeg',.85)})()}
-/* 영웅 모습의 보스: 플레이어 영웅과 같은 방법으로 자세마다 한 장씩 만든다 */
-function dunLook(id,p){const by={};for(const s of['weapon','armor'])if(p?.[s])by[s]={templateId:p[s],enhancement:0};return{id,pose:Object.fromEntries(['idle','run','slash'].map(n=>[n,makePose(HERO[id],n,by)]))}}
-function drawLook(e){const n=e.sw>0?'slash':e.walk?'run':'idle',[sx,sy]=sizeOf(HERO[e.look.id]),q=clock*8,z=1.35;g.scale(-sx*z,sy*z);if(n==='run'){g.translate(0,-3*Math.abs(Math.sin(q)));g.rotate(.04*Math.sin(q))}else if(n==='idle')g.scale(1,1+.012*Math.sin(clock*3));sprite(n,n==='idle'?HEROK:SMALL,e.hit>0,e.look.pose[n])}
-
 /* ---------- 화면 ---------- */
 let dunK='gold',dunD=0,dunAt=0; // dunAt: 결과 창이 뜬 시각. 빠르게 두 번 눌러 다음 버튼까지 눌리지 않게 한다
 const dgBoss=()=>dg&&foes.find(e=>e.b);

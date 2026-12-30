@@ -3,7 +3,7 @@
 자동으로 싸우는 방치형 RPG. 아이폰 홈 화면에 추가해 오프라인으로 즐긴다.
 
 - `docs/`: 게임 (GitHub Pages로 공개되는 폴더)
-- `art/`: 원본 시안과, 시안을 잘라 `docs/sprites-*`를 만드는 `cut.py` (numpy, scipy, pillow 필요)
+- `art/`: 원본 시안과 그림을 만드는 도구
 - `docs/gear-data.js`, `docs/skill-data.js`: 장비와 스킬의 모든 수치(확률, 가격, 능력치, 비용, 난이도)
 - `docs/stage-data.js`: 월드 20개, 소스테이지 구성, 성장률, 월드별 난이도(`HARD`), 최초 클리어 보상. `docs/stage.js`: 스테이지 진행, 배경, 음악, 선택 화면
 - `docs/dungeon-data.js`: 던전 4종의 모든 수치(하루 횟수, 성장률, 난이도 배율, 보상, 장비 확률, 제한 시간, 보스). `docs/dungeon.js`: 하루 횟수, 도전, 소탕, 보상, 보스, 화면. `docs/dungeons/dungeon_{gold,equipment,hero}_{normal,nightmare,hell}.png`: 배경 9장(1024x768. 위에서부터 후경 320, 중경 256, 전경 192px이고 좌우로 이어진다). 같은 이름과 크기의 그림으로 바꾸면 교체된다. 지금 그림은 `art/dungeons.js`가 그린다
@@ -19,8 +19,10 @@
 - `test.js`: `node test.js` (playwright 필요)
 
 ## 새 그림(원본 시안)과 넣는 곳
-- `docs/puppet.js`: 그림 한 장을 뼈대로 움직이는 엔진. 영웅은 몸과 무기 든 팔 두 겹, 몬스터는 한 겹. `HERO_RIG`에 줄이 있는 영웅만 새 그림으로 싸운다
+- 영웅 24명: `art/heroes/sheets/종족_성별.webp`가 원본 시트, `docs/heroes/종족_성별.webp`가 동작 프레임을 모은 시트, `종족_성별_p.webp`가 초상화 256x256
+- `docs/hero-frames.js`: 프레임 좌표, 발 위치, 타격 프레임, 섬광 색. `docs/hero-anim.js`: 동작별 초당 장 수, 우선순위, 종족 키, 빠진 동작의 대체(`HERO_ALT`)
+- 프레임을 다시 만들기: `HERO_WORK` 폴더의 `sh/00.png`~`23.png`에 원본을 두고 `art/heroes`의 `lb.py`(이름표 찾기) → `seg.py`(자르기) → `up.py`(선명하게, Real-ESRGAN 가중치 필요) → `pack.py`(묶기) → `frames_js.py`
+- `docs/puppet.js`: 인물을 그리는 엔진. 영웅은 프레임 한 장, 몬스터는 그림 한 장을 휘어 움직인다
 - `docs/monster-data.js`: 몬스터 50종의 이름, 키, 움직임, 고유 특성, 월드별 배치. 그림은 `docs/monsters/번호.webp`
-- `docs/heroes/종족_성별.webp`: 전투용 그림(왼쪽 절반 몸, 오른쪽 절반 팔과 무기, 투명 배경). `종족_성별_p.webp`: 초상화 256x256
 - `docs/scene.js`: 배경. `docs/backgrounds/이름.webp`를 넣고 `SCENE.files`와 `sw.js`의 `FILES`에 이름을 더하면 적용된다
-- 아직 필요한 그림: 여성 영웅 12명 전신(몸통과 다리가 덮인 전투복, 한 명씩, 투명 또는 단색 배경, 높이 2048 이상), 배경 32장(1920x1080 이상, 인물과 글자 없음, 땅이 시작되는 선은 위에서 78%). 배경 이름은 `ch01`~`ch20`, `gold_normal`, `gold_nightmare`, `gold_hell`, `equipment_*`, `hero_*`, `pet_*`
+- 아직 필요한 그림: 인간 남성의 피격, 회피, 방어, 스킬 시전, 궁극기, 사망과 초상화. 배경 32장(1920x1080 이상, 인물과 글자 없음, 땅이 시작되는 선은 위에서 78%). 배경 이름은 `ch01`~`ch20`, `gold_normal`, `gold_nightmare`, `gold_hell`, `equipment_*`, `hero_*`, `pet_*`

@@ -28,7 +28,7 @@ function setHero(id){
  if(id===S.hero.on)return{error:'이미 출전 중이에요'};if(ult)return{error:'궁극기를 쓰는 동안에는 영웅을 바꿀 수 없어요'};const keep=buffs;
  const r=heroDo(id,(h,o)=>{if(!o?.open)return false;h.on=id;buffs=buffs.filter(b=>!b.id.startsWith('H_'));return true});
  if(r.error){buffs=keep;recalc();return r}
- barrier=mana=0;nextHit=false;for(const f of D.fx)if(f.hero&&f.on!=='fatal')fxcd[f.id]=Math.max(fxcd[f.id]||0,f.cd);voice('skill');return r}
+ act=next=null;barrier=mana=0;nextHit=false;for(const f of D.fx)if(f.hero&&f.on!=='fatal')fxcd[f.id]=Math.max(fxcd[f.id]||0,f.cd);voice('skill');return r}
 
 /* ---------- 소환 ---------- */
 function rollHero(rnd=Math.random){const i=HERO_CFG.summon.indexOf(pick(HERO_CFG.summon,x=>x[0],rnd));return{hero:HERO_IDS[Math.floor(rnd()*HERO_IDS.length)],p:HERO_CFG.summon[i][1],r:i===4?5:i}}
@@ -74,10 +74,11 @@ const EFF={extra:v=>Object.entries(v).map(([k,x])=>`기본 공격에 공격력 $
 const manaUp=v=>`마나 실드 용량 +${pc(v.cap)}p${v.take?`, 흡수 +${pc(v.take)}p`:''}, 초당 회복 +${pc(v.regen)}p`;
 function passText(e,up){return[...Object.entries(e.stat??{}).map(([k,v])=>v<0?`받는 회복량 ${v}%`:statText(k,v)),...Object.entries(e.perk??{}).map(([k,v])=>up&&k==='mana'?manaUp(v):up&&k==='rage'?`광폭화 최대치 +${v}%p`:EFF[k](v)),...(e.fx?[fxText(e.fx)]:[]),
  ...(e.mod?[[e.mod.revive&&`부활 체력 +${e.mod.revive}%p`,e.mod.cd&&`부활 재사용 ${e.mod.cd}초`,e.mod.buff&&`부활 뒤 ${e.mod.t}초 동안 ${Object.entries(e.mod.buff).map(([k,v])=>statText(k,v)).join(', ')}`].filter(Boolean).join(', ')]:[])].join(' · ')}
-/* 전신: 원본 그림이 있는 영웅은 머리부터 발끝까지, 없으면 원본 얼굴을 크게 보여 준다 */
-function heroBody(){const id=curHero,c=$('hbody'),r=HERO_RIG[id],o=PUP[r?id:id+'_p'];if(!pupImg(r?id:id+'_p')){PUP[r?id:id+'_p'].p.then(()=>curHero===id&&PUP[r?id:id+'_p'].ok&&heroBody());return}
- const x=c.getContext('2d'),i=(o??PUP[r?id:id+'_p']).i;if(!r){c.width=c.height=256;x.beginPath();x.roundRect(0,0,256,256,28);x.clip();return x.drawImage(i,0,0)}
- const [w,h]=r;c.width=w+20;c.height=h+10;for(const k of[0,1])x.drawImage(i,k*w,0,w,h,10,5,w,h)}
+/* 전신: 서 있는 동작을 그대로 움직여 보여 준다. 그림은 창이 열린 동안만 가지고 있는다 */
+let bodyT=0;
+function heroBody(){clearInterval(bodyT);const id=curHero,F=HERO_FRAMES[id].f.idle,W=Math.max(...F.map(f=>Math.max(f[4],f[2]-f[4])))*2+8,H=Math.max(...F.map(f=>f[5]))+12;let n=0;
+ const go=()=>{const c=$('hbody');if(!c||curHero!==id||!$('hd').open)return clearInterval(bodyT);const o=pupImg(id);if(!o)return;if(c.width!==W){c.width=W;c.height=H}const f=F[IDLE[n++%4]%F.length],x=c.getContext('2d');x.clearRect(0,0,W,H);x.drawImage(o.i,f[0],f[1],f[2],f[3],W/2-f[4],H-6-f[5],f[2],f[3])};
+ pupImg(id);PUP[id].p.then(go);bodyT=setInterval(go,1e3/HERO_ANIM.idle[0])}
 function heroDetail(){
  const id=curHero,h=HERO[id],q=HERO_RACE[h.race],o=heroOf(id),on=S.hero.on===id,st=heroStats(id),nx=o.lv<HERO_CFG.max,next=nx&&heroStats(id,{...o,lv:o.lv+1}),need=heroNeed(o.lv),tn=HERO_CFG.trans[o.g];
  const vals=(d,n)=>n===2?d.toFixed(2):n?pc(d):fmt(Math.round(d)),tbl=(a,b,A,B)=>`<table class="cmp"><tr><th></th><td>${A}</td>${b?`<td>${B}</td>`:''}</tr>${[['p','전투력',''],...ROWS].map(([k,n,u,must])=>{const x=k==='p'?power(a,S.stage):a[k],y=b&&(k==='p'?power(b,S.stage):b[k]);if(!must&&k!=='p'&&Math.abs(x)<.005&&!(Math.abs(y)>.005))return'';const s=vals(x,u),t=b&&vals(y,u);return`<tr><th>${n}</th><td>${s}</td>${b?`<td class="${s===t?'same':y>x?'up':'dn'}">${t}</td>`:''}</tr>`}).join('')}</table>`;
@@ -90,7 +91,7 @@ function heroDetail(){
  <h3>기본 패시브</h3><p>${q.base[0]}: ${passText(q.base[1])}</p>
  <h3>초월 효과</h3><ul class="ms">${q.up.map(([n,e],i)=>`<li class="${o.open&&o.g>i?'on':''}"><b>${tierName(i+1)}</b> ${n}: ${passText(e,true)}</li>`).join('')}</ul>${q.tier?`<p><small>초월할 때마다 ${manaUp(q.tier.mana)}</small></p>`:''}
  <h3>전체 능력치${nx?`와 다음 레벨`:''}</h3>${tbl(st,next,'Lv.'+o.lv,'Lv.'+(o.lv+1))}<p><small>지금 착용한 장비를 끼운 값이에요. 레벨마다 체력 ${q.grow[0]}%, 공격력 ${q.grow[1]}%, 방어력 ${q.grow[2]}%, 공격속도 ${q.grow[3]}% 올라요. 같은 종족의 남녀는 능력이 같아요.</small></p>`;heroBody()}
-function openHeroInfo(id){curHero=id;heroCmp=false;heroDetail();if(!$('hd').open)$('hd').showModal();$('hd').scrollTop=0}
+function openHeroInfo(id){curHero=id;heroCmp=false;if(!$('hd').open)$('hd').showModal();heroDetail();$('hd').scrollTop=0}
 function heroInit(){
  const o=(l,f)=>`<option value="">${f}</option>`+l.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
  $('hown').innerHTML=o([['1','보유'],['0','미해금']],'전체');$('hrace').innerHTML=o(Object.entries(HERO_RACE).map(([k,q])=>[k,q.n]),'모든 종족');$('hgrade').innerHTML=o(RARITIES.map((r,i)=>[i,RARITY[r].n]),'모든 등급');

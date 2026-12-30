@@ -144,7 +144,7 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <div id="list"></div>
 <h3>한 번에 정리</h3><p><small>위에 보이는 장비 중 고른 등급까지만 정리해요. 착용, 잠금, 즐겨찾기 장비는 남아요.</small></p>
 <div class="act"><select id="fmax" aria-label="정리할 등급"></select><button id="sellall" class="alt">판매</button><button id="breakall" class="alt">분해</button></div>
-<h3>새로 주운 장비 자동 분해</h3><div id="trash" class="act wrap"></div><label><input type="checkbox" id="sound">효과음</label> <label><input type="checkbox" id="music">배경 음악</label> <label><input type="checkbox" id="gearlook">영웅에게 장비 모습 입히기(예전 그림)</label></dialog>
+<h3>새로 주운 장비 자동 분해</h3><div id="trash" class="act wrap"></div><label><input type="checkbox" id="sound">효과음</label> <label><input type="checkbox" id="music">배경 음악</label></dialog>
 <dialog id="plan" class="sheet" aria-labelledby="plant"><header><h2 id="plant">자동 장착</h2><button data-close class="alt">취소</button></header><div id="planb"></div><div class="act bar"><button id="planok">이대로 장착</button></div></dialog>
 <dialog id="fuse" class="sheet" aria-labelledby="fust"><header><h2 id="fust">장비 합성</h2><button data-close class="alt">닫기</button></header>
 <canvas id="fucv" aria-hidden="true" hidden></canvas><button id="fuskip" class="alt" hidden>연출 건너뛰기</button><div id="fuout" hidden></div>
@@ -182,7 +182,6 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <dialog id="dund" class="sheet" aria-labelledby="dundn"><header><h2 id="dundn"></h2><button data-close class="alt">닫기</button></header><div id="dundb"></div></dialog>
 <dialog id="dunres" class="sheet" aria-labelledby="dunrt"><div id="dunrb"></div></dialog>
 <div id="toast" role="status"></div>
-<script src="sprites.js"></script>
 <script src="stage-data.js"></script>
 <script src="monster-data.js"></script>
 <script src="items.js"></script>
@@ -192,7 +191,6 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <script src="skill-data.js"></script>
 <script src="skill.js"></script>
 <script src="hero-data.js"></script>
-<script src="hero-art.js"></script>
 <script src="hero.js"></script>
 <script src="stage.js"></script>
 <script src="pet-data.js"></script>
@@ -205,6 +203,8 @@ dialog button{background:var(--red);color:#fff;width:100%;font-weight:700}
 <script src="ultimate.js"></script>
 <script src="gear-ui.js"></script>
 <script src="puppet.js"></script>
+<script src="hero-frames.js"></script>
+<script src="hero-anim.js"></script>
 <script src="scene.js"></script>
 <script>
 const $=i=>document.getElementById(i), KEY='sunset-stickman-1';
@@ -216,9 +216,10 @@ const UPS=[
  {k:'cri',s:'criticalChance',n:'치명타 확률',base:120,at:5,max:127,v:l=>Math.min(100,5+.75*l),f:v=>v.toFixed(1)+'%'},
  {k:'cd',s:'criticalDamage',n:'치명타 피해',base:200,at:8,v:l=>150+5*l,f:v=>v+'%'}];
 // hp, atk: 1스테이지 일반 몬스터 기준, h: 화면 키, air: 떠 있는 높이. 어디에 나오는지는 stage-data.js
-const MOB={goblin:{hp:20,atk:4,v:45,h:62},slime:{hp:30,atk:3,v:34,h:50},bat:{hp:12,atk:3,v:80,h:56,air:34},skeleton:{hp:26,atk:4,v:40,h:68},
- wolf:{hp:16,atk:4,v:85,h:60},mage:{hp:18,atk:6,v:38,h:78},boar:{hp:32,atk:5,v:42,h:68},
- golem:{hp:26,atk:3.5,v:28,h:138},orc:{hp:22,atk:4.5,v:32,h:138},spider:{hp:18,atk:4,v:44,h:112},demon:{hp:24,atk:4.5,v:32,h:142}};
+/* r: 판정 너비 / 키 */
+const MOB={goblin:{r:1.2647,hp:20,atk:4,v:45,h:62},slime:{r:1.7162,hp:30,atk:3,v:34,h:50},bat:{r:1.9244,hp:12,atk:3,v:80,h:56,air:34},skeleton:{r:1.1484,hp:26,atk:4,v:40,h:68},
+ wolf:{r:1.5707,hp:16,atk:4,v:85,h:60},mage:{r:0.9087,hp:18,atk:6,v:38,h:78},boar:{r:1.3769,hp:32,atk:5,v:42,h:68},
+ golem:{r:1.2816,hp:26,atk:3.5,v:28,h:138},orc:{r:1.3137,hp:22,atk:4.5,v:32,h:138},spider:{r:1.4779,hp:18,atk:4,v:44,h:112},demon:{r:1.4519,hp:24,atk:4.5,v:32,h:142}};
 const MOB_NAME={goblin:'고블린',slime:'슬라임',bat:'박쥐',skeleton:'해골 병사',wolf:'늑대',mage:'마법사',boar:'멧돼지',golem:'골렘',orc:'오크 대장',spider:'거대 거미',demon:'악마'};
 const reach=e=>HX+24+e.w*.36; // 맞붙는 거리
 const HX=100, OFFMAX=8*3600;
@@ -231,7 +232,7 @@ function fmt(n){
  const i=Math.floor(Math.log10(n)/3+1e-9),x=n/1e3**i,d=x<10?100:x<100?10:1;
  return i<UNITS.length?Math.floor(x*d+1e-6)/d+UNITS[i]:n.toExponential(2);
 }
-const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,goal:'power',fuseTop:4,bagUp:0,auto:true,sound:true,music:true,gearLook:false,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),hero:freshHero(),dun:freshDun(),pet:freshPet(),ult:freshUlt(),bal:COMBAT_BALANCE_VERSION,paid:{gear:0,skill:0,hero:0,pet:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),open:{},qty:1,lv:Object.fromEntries([...UPS,...ADV].map(u=>[u.k,0]))});
+const fresh=()=>({v:2,gold:0,stone:0,stage:1,best:0,safe:1,wall:null,go:true,retry:true,speed:4,goal:'power',fuseTop:4,bagUp:0,auto:true,sound:true,music:true,t:Date.now(),level:1,exp:0,keys:DUNGEON.keys,keyT:Date.now(),items:[],gear:{},box:[],trash:{},pend:null,skill:freshSkill(),hero:freshHero(),dun:freshDun(),pet:freshPet(),ult:freshUlt(),bal:COMBAT_BALANCE_VERSION,paid:{gear:0,skill:0,hero:0,pet:0},income:freshIncome(),hunt:OFFLINE.startRate,stats:freshStats(),open:{},qty:1,lv:Object.fromEntries([...UPS,...ADV].map(u=>[u.k,0]))});
 function load(){
  const s=fresh();
  try{
@@ -254,12 +255,12 @@ const goldBase=()=>D.goldGain-buffs.reduce((a,b)=>a+(b.s.goldGain||0),0); // 일
 const offlineGold=sec=>Math.floor((oldRate??goldAt(S.safe)*S.hunt*S.speed)*(1+goldBase()/100)*(1+D.petGold/100)*OFFLINE.efficiency*Math.min(OFFMAX,Math.max(0,sec))*(1+D.offlineReward/100));
 
 let unseen=0; // 아직 보지 않은 새 장비 수
-let S=load(), hp=1, foes=[], dead=[], shots=[], nums=[], fx=null, cds={};
+let S=load(), hp=1, foes=[], dead=[], shots=[], nums=[], cds={};
 let atkT=0, swing=0, run=1.2, down=0, scroll=0, clock=0, shake=0, note='', noteT=0;
 let barrier=0, inv=0, nul=0, hst={}, fxcd={}, dungeon=false, lastSkill=null, huntN=0, huntT=0; // 보호막, 무적(초), 피해 무효(회), 주인공 상태이상, 장비 효과 대기시간
 
 const mob=(k,kind,i,name=MOB_NAME[k],g=S.stage)=>{const a=monOf(name,k),t=MOB[k],q=KIND[kind],z=GEAR.heroScale,boss=['mid','boss','world'].includes(kind),h=(boss?Math.max(t.h,130):t.h)*q.size,s=g-1,c=stageInfo(g).ch-1,[tH,tA,tD]=stageTune(g),m=z*q.hp*tH*HARD.hp[c]*GROW.hp**s*(dungeon?DUNGEON.hp:1);
- return{k,a,kind,name,boss,el:world().el??FOE.el[k],def:BASE.def*tD*GROW.def**s*(boss?FOE.bossDef:1),hp:t.hp*m,max:t.hp*m,atk:t.atk*z*q.atk*tA*HARD.atk[c]*GROW.atk**s*(dungeon?DUNGEON.atk:1),v:t.v,h:monH(a,kind),w:h*ATLAS[k][2]/ATLAS[k][3],x:view()+40+i*46,cd:.5,sw:0,hit:0,n:i,st:{}}};
+ return{k,a,kind,name,boss,el:world().el??FOE.el[k],def:BASE.def*tD*GROW.def**s*(boss?FOE.bossDef:1),hp:t.hp*m,max:t.hp*m,atk:t.atk*z*q.atk*tA*HARD.atk[c]*GROW.atk**s*(dungeon?DUNGEON.atk:1),v:t.v,h:monH(a,kind),w:h*MOB[k].r,x:view()+40+i*46,cd:.5,sw:0,hit:0,n:i,st:{}}};
 function spawn(){
  if(dg)return spawnDun();
  const q=stageInfo(S.stage),w=q.world,one=(m,kind,i)=>mob(m[0],kind,i,m[1]),any=()=>pick(w.mobs,()=>1);
@@ -275,9 +276,9 @@ function hurt(e,dmg,{crit,proc,el='physical',dot,ult:byUlt}={}){
  if(e.hp<=0)return;
  if(e.b&&!(dmg=bossGuard(e,dmg,dot)))return;
  e.hp-=dmg;if(!dot)e.hit=.12;
- if(nums.length<45)nums.push({x:e.x+Math.random()*16-8,y:e.h+(MOB[e.k].air||0)+4,t:.8,s:fmt(dmg),c:byUlt&&!dot?'#ffd23c':crit===2?'#ff4b6e':crit?'#ffc861':dot?ELEMENT[el].color:'#fff',z:byUlt&&!dot?36:crit===2?31:crit?24:dot?12:15});
+ if(nums.length<45)nums.push({d:numD,x:e.x+Math.random()*16-8,y:e.h+(MOB[e.k].air||0)+4,t:.8,s:fmt(dmg),c:byUlt&&!dot?'#ffd23c':crit===2?'#ff4b6e':crit?'#ffc861':dot?ELEMENT[el].color:'#fff',z:byUlt&&!dot?36:crit===2?31:crit?24:dot?12:15});
  if(!dot)spark(e,el,crit);
- if(crit){critSound(crit===2);if(crit===2&&!nums.some(n=>n.sup&&n.t>.4))nums.push({x:e.x,y:e.h+(MOB[e.k].air||0)+30,t:1,s:'SUPER CRITICAL',c:'#ff4b6e',z:19,sup:true})}
+ if(crit){critSound(crit===2);if(crit===2&&!nums.some(n=>n.sup&&n.t>.4))nums.push({x:e.x,y:e.h+(MOB[e.k].air||0)+30,t:1,d:numD,s:'SUPER CRITICAL',c:'#ff4b6e',z:19,sup:true})}
  if(e.b){bossAfter(e,dot);chargeBoss(e,byUlt)}
  if(e.hp<=0){
   const q=KIND[e.kind];if(!e.b)chargeUlt(ULTCFG.charge[e.kind],byUlt);
@@ -291,10 +292,11 @@ function hurt(e,dmg,{crit,proc,el='physical',dot,ult:byUlt}={}){
 }
 const boost=x=>1+x/100;
 /* 공격 한 번. proc이면 장비 효과나 추가 공격을 다시 부르지 않으므로 끝없이 이어지지 않는다 */
-function strike(e,mult,{skill,proc,el=D.weapon,pet,ult:byUlt,pen=0,more=0,flat,nocrit}={}){
+const rollCrit=()=>Math.random()*100<D.criticalChance?D.superRate&&Math.random()<D.superRate?2:1:0;
+function strike(e,mult,{skill,proc,el=D.weapon,pet,ult:byUlt,pen=0,more=0,flat,nocrit,crit:set}={}){
  if(e.hp<=0)return;
  const all=el==='chaos';if(all)el=pick(ELEMS,()=>1);
- const crit=!nocrit&&!(pet&&!PETCFG.crit)&&Math.random()*100<D.criticalChance?D.superRate&&Math.random()<D.superRate?2:1:0,big=e.boss,def=e.def*(trait(e,'armor')||1)*Math.max(0,1-(D.armorPenetration+pen)/100),dr=def/(def+D.attack);
+ const crit=nocrit||pet&&!PETCFG.crit?0:set??rollCrit(),big=e.boss,def=e.def*(trait(e,'armor')||1)*Math.max(0,1-(D.armorPenetration+pen)/100),dr=def/(def+D.attack);
  let d=D.attack*mult*elementMult(D,all||D.weapon==='chaos'?'chaos':el)*(crit?D.criticalDamage/100:1)*(crit===2?D.superMult:1)*boost(pet||flat?0:skill?D.skillDamage:D.basicDamage);
  d*=boost(big?D.bossDamage:e.kind==='elite'?D.eliteDamage:D.normalDamage)*(e.hp<e.max*.3?boost(D.executeDamage):1)*(1-dr)*(e.st.curse?1+STATUS.curse.v:1);
  d*=boost(D.perk.rage*(1-Math.max(0,hp)/D.maxHp))*(e.st.stun?boost(D.perk.stunDamage):1);
@@ -309,12 +311,13 @@ function inflict(e,k,t,w=1,byUlt){const q=STATUS[k];if(!q||e.hp<=0||e.b&&Math.ra
 const roll=p=>Math.random()*100<p,weaponEl=()=>D.weapon==='chaos'?pick(ELEMS,()=>1):D.weapon;
 /* 기본 공격 한 번. 트리플, 더블 순서로 한 번만 정하고, 타격마다 치명타, 흡혈, 속성, 상태이상을 따로 굴린다. 앞 타격에 쓰러지면 다음 타격은 옆의 적에게 간다 */
 function basicHit(e){
- const n=D.triple&&Math.random()<D.triple?UPGRADE.tripleSlashHitCount:D.double&&Math.random()<D.double?UPGRADE.doubleSlashHitCount:1,el=weaponEl();if(n>1)slashFx(e,n);
- for(let i=0,t=e;i<n;i++){if(t.hp<=0)t=foes.filter(f=>f.x<reach(f)+34).sort((a,b)=>a.x-b.x)[0];if(!t)break;oneHit(t,i?weaponEl():el)}
+ const s=next??rollSwing(),n=s.n,el=weaponEl();next=null;landSwing(s);
+ for(let i=0,t=e;i<n;i++){if(t.hp<=0)t=foes.filter(f=>f.x<reach(f)+34).sort((a,b)=>a.x-b.x)[0];if(!t)break;numD=s.d(i);oneHit(t,i?weaponEl():el,s.crit)}
+ numD=0;
  basicProc(e,el)}
-function oneHit(e,el){
+function oneHit(e,el,crit){
  const q=ELEMENT[el];
- strike(e,UPGRADE.slashDamagePerHit*(nextHit?boost(D.perk.nextHit):1),{el});nextHit=false;for(const k in D.perk.extra)strike(e,D.perk.extra[k],{proc:true,el:k});
+ strike(e,UPGRADE.slashDamagePerHit*(nextHit?boost(D.perk.nextHit):1),{el,crit});nextHit=false;for(const k in D.perk.extra)strike(e,D.perk.extra[k],{proc:true,el:k});
  if(q.status&&roll(q.status[1]))inflict(e,q.status[0]);if(q.also&&roll(q.also[1]))inflict(e,q.also[0]);if(q.healOnHit)heal(q.healOnHit);
  for(const [k,s] of[['burnChance','burn'],['freezeChance','freeze'],['stunChance','stun'],['poisonChance','poison'],['bleedChance','bleed']])if(D[k]&&roll(D[k]))inflict(e,s);
 }
@@ -344,10 +347,10 @@ function runFx(f,e){
 function takeHit(raw,e){
  if(inv>0)return say2('무적','#fff3a0');
  if(nul>0){nul--;return say2('무효','#fff3a0')}
- if(Math.random()*100<D.dodgeChance){say2('회피','#a8f0dc');nextHit=D.perk.nextHit>0;fire('dodge',e);return}
+ if(Math.random()*100<D.dodgeChance){say2('회피','#a8f0dc');nextHit=D.perk.nextHit>0;react('dodge');fire('dodge',e);return}
  const block=Math.random()*100<D.blockChance,big=e.boss;
  let d=raw*(1-totalCut([defenseCut(D.defense,dg?dg.eq:S.stage),D.damageReduction/100,big?D.bossDamageReduction/100:0,e.el?Math.min(.8,D.elementResistance/100):0,block?D.blockReduction/100:0,e.el?0:D.physCut/100,e.el==='fire'?D.perk.fireResist/100:0]));
- d*=boost(D.taken);const a=Math.min(barrier,d);barrier-=a;d-=a;const m=Math.min(mana,d*D.perk.mana.take/100);mana-=m;d-=m;hp-=d;heroHit=.16;voice('hit');
+ d*=boost(D.taken);const a=Math.min(barrier,d);barrier-=a;d-=a;const m=Math.min(mana,d*D.perk.mana.take/100);mana-=m;d-=m;hp-=d;heroHit=.16;react(block?'block':'hit',block||d>D.maxHp*.08);voice('hit');
  if(D.damageReflect&&e.hp>0)hurt(e,raw*D.damageReflect/100,{proc:true});
  if(block){say2('방어','#7fd8ff');heal(D.blockHeal);fire('block',e)}
  if(hp<=0){if(fire('fatal',e))return;hp=0;return}
@@ -362,8 +365,8 @@ function step(dt){
  clock+=dt/2;noteT-=dt/S.speed;shake-=dt;swing-=dt;inv-=dt;
  castT-=dt;for(const k in cds)cds[k]=Math.max(0,cds[k]-dt);for(const k in fxcd)fxcd[k]-=dt;
  if(buffs.length){buffs.forEach(b=>b.t-=dt);if(buffs.some(b=>b.t<=0)){buffs=buffs.filter(b=>b.t>0);recalc()}}
- if(fx&&(fx.t-=dt)<=0)fx=null;
- nums=nums.filter(n=>(n.t-=dt/2)>0);dead=dead.filter(e=>(e.t-=dt)>0);
+ 
+ animStep(dt);nums=nums.filter(n=>n.d>0?(n.d-=dt,true):(n.t-=dt/2)>0);dead=dead.filter(e=>(e.t-=dt)>0);
  if(down>0){if((down-=dt)<=0){if(dg)return failDun('쓰러졌어요');if(dungeon){dungeon=false;ultLeave();moveTo(S.stage)}else failStage();hp=D.maxHp}return}
  if(dg&&(dg.time-=dt)<=0)return failDun('제한 시간이 지났어요');
  ultTick(dt);petTick(dt);heal(0,D.regen/D.heal*dt);heroHit-=dt;mana=Math.min(manaMax(),mana+manaMax()*D.perk.mana.regen/100*dt);
@@ -381,6 +384,7 @@ function step(dt){
  for(const e of foes.slice())for(const k in e.st){const s=e.st[k];if((s.t-=dt)<=0)delete e.st[k];if(s.d&&(s.a+=dt)>=.5){s.a-=.5;hurt(e,s.d*s.n*.5,{proc:true,dot:true,el:STATUS[k].el,ult:s.ult})}}
  atkT-=dt*(hst.stun?0:hst.slow?.7:1);
  const near=foes.reduce((a,b)=>!a||b.x-reach(b)<a.x-reach(a)?b:a,null);
+ if(near)windUp(near,reach(near)+18);
  if(near&&near.x<reach(near)+18){fire('tick',near);if(atkT<=0&&near.hp>0){atkT=1/D.attackSpeed;swing=.2;voice('attack');basicHit(near)}}
  foes.slice().forEach((e,i)=>{
   if(e.hp<=0)return;
@@ -392,7 +396,7 @@ function step(dt){
  });
  if(!foes.length)return stageCheck();
  shots=shots.filter(o=>{o.x-=dt*230;if(o.x>HX+10)return true;foeHit(o.e);return false});
- if(hp<=0&&!fire('fatal',near)){hp=0;shots=[];hst={};barrier=0;allies=[];petRest();stopUlt();down=1.8;voice('die');note=dg?'쓰러졌다!':dungeon?'던전 실패. 열쇠는 그대로예요':'쓰러졌다! 강화하고 다시 도전';noteT=1.8;return}
+ if(hp<=0&&!fire('fatal',near)){hp=0;shots=[];hst={};barrier=0;allies=[];petRest();stopUlt();act=next=null;down=1.8;voice('die');note=dg?'쓰러졌다!':dungeon?'던전 실패. 열쇠는 그대로예요':'쓰러졌다! 강화하고 다시 도전';noteT=1.8;return}
  if(!foes.length)stageCheck();
 }
 /* 나온 몬스터를 다 잡았을 때 */
@@ -452,50 +456,10 @@ function line(...p){g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=
 /* ---------- 인물: art/sheet.png에서 잘라 낸 그림 ---------- */
 function tone(c,k){return'#'+[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16);return Math.round(k<0?v*(1+k):v+(255-v)*k).toString(16).padStart(2,'0')}).join('')}
 const SHEET={};
-const ready=Promise.all(['c','n','o'].map(async k=>{const i=new Image();i.src=`sprites-${k}.webp`;await i.decode();SHEET[k]=i}).concat((async()=>{const i=new Image();i.src='items.webp';await i.decode();SHEET.i=i})(),(async()=>{if(HERO_RIG[S.hero.on]){pupImg(S.hero.on);await PUP[S.hero.on].p}})())).then(()=>{
- const c=SHEET.w=document.createElement('canvas'),i=SHEET.c;c.width=i.width;c.height=i.height; // 맞았을 때 쓰는 흰 실루엣
- const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);dress()});
-/* 발밑 가운데가 원점. k = 원본 1px의 화면 크기 */
-function sprite(name,k,flash,P=POSE[name]){
- const c=!MOB[name]&&P===POSE[name]&&cells.get('hero');if(c)return drawPup(c,flash);
- const [x,y,w,h,ax]=ATLAS[name],s=P??SHEET,put=P?i=>g.drawImage(i,(-w*ax-PAD)*k,(-h-PAD)*k,(w+PAD*2)*k,(h+PAD*2)*k):i=>g.drawImage(i,x,y,w,h,-w*k*ax,-h*k,w*k,h*k);
- if(PASS==='ao')return put(s.o);
- if(PASS==='normal'){g.save();g.globalCompositeOperation='destination-out';put(s.c);g.restore();return put(s.n)}
- put(flash?s.w:MOB[name]?monsterSheet():s.c);
-}
-const HEROK=.292, SMALL=HEROK*1.87; // 작은 동작 그림은 머리 크기가 같아지게 키운다
-const heroTop=()=>{if(heroPup())return heroH(S.hero.on)+14;const L=lookOf(HERO[S.hero.on]);return 90*sizeOf(HERO[S.hero.on])[1]+16+(L.halo||L.horn||['top','mohawk','helm','crown','flame'].includes(L.front)?20:0)};
-function hero(){
- const c=cells.get('hero');if(c)return heroDraw(c);
- const {race,sex}=HERO[S.hero.on],[tempo,lift]=GAIT[race],fem=sex==='F',spin=fx?.k==='spin',b=Math.sin(clock*3*tempo),q=1.8-down;
- // 쓰러짐: 남성은 뒤로 넘어가고 여성은 앞으로 무너진다. 언데드는 흩어진다
- if(down>0){if(fem){g.translate(0,Math.min(6,q*14));g.rotate(Math.min(1.35,q*3.4))}else g.rotate(-Math.min(1.45,q*5));if(race==='undead')g.globalAlpha=Math.max(.25,1-q*.9);return sprite('idle',HEROK)}
- const hit=heroHit>0;if(hit){g.translate(-5*heroHit/.16,0);g.rotate(-.08*heroHit/.16)}
- if(fx?.k==='bolt'){g.translate(0,-34*Math.sin(Math.PI*(1-fx.t/fx.T)));return sprite('jump',SMALL)}
- if(spin||fx?.k==='slash'||swing>0){const p=fx?1-fx.t/fx.T:1-swing/.2;g.translate(8*Math.sin(Math.PI*p),0);g.rotate((fem?.05:.12)*p);if(fem)g.translate(0,-5*Math.sin(Math.PI*p));return sprite('slash',SMALL,hit)}
- if(fx?.k==='heal')return sprite('block',SMALL,hit);
- if(!foes.length){const q=clock*11*tempo;g.translate(0,-lift*Math.abs(Math.sin(q)));g.rotate(.05*Math.sin(q));return sprite('run',SMALL)}
- g.scale(1-b*.008,1+b*.015);if(fem)g.rotate(.015*Math.sin(clock*1.7));sprite('idle',HEROK,hit);
-}
-/* 새 그림의 영웅: 몸이 휘는 것은 puppet.js가 하고, 여기서는 자리만 옮긴다 */
-function heroDraw(c){
- const lift=GAIT[HERO[S.hero.on].race][1],q=1.8-down;
- if(down>0)g.rotate(-Math.min(1.45,q*q*4));
- else if(fx?.k==='bolt')g.translate(0,-34*Math.sin(Math.PI*(1-fx.t/fx.T)));
- else if(fx||swing>0)g.translate(10*Math.sin(Math.PI*(fx?1-fx.t/fx.T:1-swing/.2)),0);
- else if(!foes.length)g.translate(0,-lift*Math.abs(Math.sin(clock*11*GAIT[HERO[S.hero.on].race][0])));
- drawPup(c,heroHit>0)}
-function monster(e){
- const m=MOB[e.k],[, , ,H]=ATLAS[e.k],q=clock*(m.v/9+3)+e.n*1.7,s=Math.sin(q),p=e.sw>0?Math.sin(Math.PI*(1-e.sw/.25)):0;
- const c=cells.get(e.key??e);if(c){const air={wing:10,float:4}[MON[e.a]?.[2]];g.translate(-p*(e.boss?20:15),e.look||!air?0:-air-air*.5*Math.sin(clock*4+e.n));return drawPup(c,e.hit>0)}
- g.translate(-p*(e.boss?20:15),0);if(e.look)return drawLook(e);if(e.pet)return drawPetBoss(e);
- if(e.k==='bat'){g.translate(0,-m.air-6*Math.sin(clock*5+e.n));g.scale(1+.07*s,1-.16*s)}           // 날갯짓
- else if(e.k==='slime'){const j=e.walk?s:s*.35;g.translate(0,-7*Math.max(0,j));g.scale(1-.1*j,1+.14*j)} // 통통 튀기
- else if(e.walk){g.translate(0,-(e.boss?3:4)*Math.abs(s));g.rotate(.05*s)}
- else g.scale(1-s*.006,1+s*.014);
- g.rotate(-p*(e.boss?.1:.2));
- sprite(e.k,e.h/H,e.hit>0);
-}
+const ready=Promise.all([(async()=>{const i=new Image();i.src='items.webp';await i.decode();SHEET.i=i})(),(async()=>{pupImg(S.hero.on);await PUP[S.hero.on].p;heroOn=S.hero.on})()]);
+const heroTop=()=>heroH(heroOn)+14;
+function monster(e){const p=e.sw>0?Math.sin(Math.PI*(1-e.sw/.25)):0;g.translate(-p*(e.boss?20:15),0);if(e.pet)return drawPetBoss(e);
+ const c=cells.get(e.key??e),air={wing:10,float:4}[MON[e.a]?.[2]];if(!c)return;if(!e.look&&air)g.translate(0,-air-air*.5*Math.sin(clock*4+e.n));drawPup(c,e.hit>0)}
 function shadow(x,r){if(MAP())return;g.fillStyle='#14061860';g.beginPath();g.ellipse(x-4,1.5,r,3.2,0,0,7);g.fill()}
 function bar(x,y,w,r,c){if(PASS==='ao')return;if(PASS==='normal'){g.clearRect(x-1,y-1,w+2,7);return}g.fillStyle='#2a1230';g.fillRect(x-1,y-1,w+2,7);g.fillStyle=c;g.fillRect(x,y,w*Math.max(0,r),5)}
 function text(s,x,y,z,c){if(PASS==='normal')return;z=Math.max(10,z*.84);g.font=z<15?`700 ${z}px sans-serif`:z+"px 'Black Han Sans',sans-serif"; // 작은 글자는 제목 글꼴로 읽기 어렵다
@@ -509,7 +473,7 @@ function actors(){
   if(PASS==='albedo'||PASS==='bake')drawFoeMarks(e);
  }
  drawAllies(true);drawPets();shadow(HX,26);
- g.save();g.translate(HX,0);drawAura();const [sx,sy]=cells.has('hero')?[1,1]:sizeOf(HERO[S.hero.on]);g.scale(sx,sy);hero();g.restore();
+ g.save();g.translate(HX,0);const c=cells.get('hero');if(c){drawAura();g.translate(c.x,0);g.rotate(c.r);drawPup(c,heroHit>0)}g.restore();
  drawAllies(false);
  if(PASS!=='ao')for(const o of shots){if(PASS==='normal'){g.clearRect(o.x-9,-51,18,18);continue}
   if(trait(o.e,'shoot')==='arrow'){g.strokeStyle='#f0e0c0';g.lineWidth=2.5;line(o.x-10,-42,o.x+10,-42);g.fillStyle='#d8d8e0';g.beginPath();g.moveTo(o.x-15,-42);g.lineTo(o.x-8,-46);g.lineTo(o.x-8,-38);g.fill();continue}
@@ -540,7 +504,7 @@ function draw(){
  if(PASS!=='normal'){drawUltAura();drawHeroMarks()}drawCutin();
  bar(HX-24,-heroTop(),48,hp/D.maxHp,'#fff1dc');
  drawLoot();
- for(const n of nums){g.globalAlpha=Math.min(1,n.t*3);text(n.s,n.x,-n.y-(.8-n.t)*36,n.z??15,n.c||'#fff')}
+ for(const n of nums){if(n.d>0)continue;g.globalAlpha=Math.min(1,n.t*3);text(n.s,n.x,-n.y-(.8-n.t)*36,n.z??15,n.c||'#fff')}
  g.globalAlpha=1;g.restore();
  const b=foes.find(e=>e.boss),q=stageInfo(S.stage),w=Math.min(W-32,420);
  g.save();g.translate((W-w)/2,HUD);g.scale(1,b?2:1.4);bar(0,0,w,b?b.hp/b.max:dg?dg.total?dg.killed/dg.total:0:q.boss||dungeon?1:killed/q.plan.count,b||q.boss?'#e8433f':'#ffc861');if(b?.b?.barrier>0)bar(0,0,w*Math.min(1,b.b.barrier/b.max),1,'#7fd8ff');if(b?.b?.mana>0){g.translate(0,6);g.scale(1,.35);bar(0,0,w*Math.min(1,b.b.mana/b.max),1,'#5a8cff')}g.restore();text(hudText(),W/2,HUD+(b?26:22),14,'#fff1dc');
@@ -608,9 +572,9 @@ function render(){
  const [sun,amb]=worldLight(),gy=H*.88;
  // 움직이는 빛 하나: 번개 > 회전 베기 > 회복 > 칼 휘두르기
  let P=[0,0,1,0],C=[1,1,1];const at=(x,y,r,i)=>[x*U,gy+y*U,r*U,i];
- const v=vfx.findLast(v=>!SLASH[v.k]);
+ const v=vfx.at(-1);
  if(v){P=at(v.xs[0]?.[0]??HX,-50,200,calm?1:2.2*(1-v.t/v.T));C=rgb(v.c)}
- else if(swing>0){P=at(HX+45,-45,90,swing/.2*1.1);C=rgb(ELEMENT[D.weapon].color)}
+ else if(swing>0){P=at(HX+45,-45,90,swing/.2*1.1);C=rgb(HERO_FRAMES[heroOn].c)}
  gl.uniform2f(loc.R,W,H);gl.uniform3fv(loc.sun,sun);gl.uniform3fv(loc.amb,amb);gl.uniform4fv(loc.pl,P);gl.uniform3fv(loc.pc,C);
  gl.drawArrays(gl.TRIANGLES,0,3);
 }

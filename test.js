@@ -101,7 +101,7 @@ function engine(){
    reset();S.dun.gold.best=S.dun.equipment.best=S.dun.hero.best=S.dun.pet.best=50;const b0=JSON.stringify({...S,t:0});save=()=>false;for(const k of K)A(sweep(k,1).error,'저장 실패');A(enterDun('gold').error&&!dungeon,'입장 저장 실패');eq(JSON.stringify({...S,t:0}),b0,'되돌리기');save=realSave;
    A(!dunPay('gold',51,1,'same',{hero:''}).error&&dunPay('gold',51,1,'same',{hero:''}).error,'중복 지급');eq([S.gold,S.dun.gold.left],[dGold(51),4],'한 번만');
    // 영웅 보스: 24명이 같은 확률, 같은 종족의 남녀는 능력치가 같고, 플레이어의 성장과 관계없다
-   reset();save=()=>true;dunLook=()=>null;S.dun.hero.best=2999;const cnt={};for(let i=0;i<4800;i++){enterDun('hero');cnt[dg.hero]=(cnt[dg.hero]??0)+1;leaveDun()}A(Object.keys(cnt).length===24&&Object.values(cnt).every(n=>n>130&&n<275),'영웅 확률');
+   reset();save=()=>true;S.dun.hero.best=2999;const cnt={};for(let i=0;i<4800;i++){enterDun('hero');cnt[dg.hero]=(cnt[dg.hero]??0)+1;leaveDun()}A(Object.keys(cnt).length===24&&Object.values(cnt).every(n=>n>130&&n<275),'영웅 확률');
    const mk=(h,G)=>{S.dun.hero.best=G-1;enterDun('hero');dg.hero=h;spawnDun();const e=dg.boss,o=[e.max,e.atk,e.def,e.b.dodge,e.b.s.fx.length,e.b.s.criticalChance];leaveDun();return o};for(const c of Object.keys(HERO_RACE)){eq(mk(c+'_M',2700),mk(c+'_F',2700),'남녀 '+c)}const h0=mk('ogre_M',500);S.hero.own.ogre_M={lv:100,g:5,p:0,open:true};S.hero.on='ogre_M';recalc();eq(mk('ogre_M',500),h0,'내 성장과 무관');A(mk('ogre_M',2700)[0]>h0[0]*1e3,'지옥 보스');
    // 모든 보스가 수치 오류 없이 싸운다
    for(const id of HERO_IDS)for(const G of[900,1900,2900]){reset();save=()=>true;strong();S.level=1;S.lv.atk=1;recalc();S.dun.hero.best=G-1;enterDun('hero');dg.hero=id;for(let i=0;i<400&&dg;i++){step(.05);if(dg&&dg.boss){hp=D.maxHp;dg.boss.hp=Math.max(dg.boss.hp,dg.boss.max*(i%80<40?.9:.2));A([dg.boss.hp,dg.boss.b.barrier,dg.boss.b.mana,hp].every(Number.isFinite),'보스 수치 '+id)}}A(dg,'전투 유지 '+id+down);leaveDun()}save=realSave;
@@ -119,12 +119,12 @@ function engine(){
   assert(await p.evaluate(async()=>(await Promise.all(DUN_KEYS.flatMap(k=>[0,1,2].map(async d=>{const i=new Image;i.src=dunArtURL(k,d);await i.decode();return i.width===1024&&i.height===768})))).every(Boolean)));await p.close();
  }
 
- async function monsters(){ // 몬스터 50종의 배치, 그림, 고유 특성과 영웅 인형
+ async function monsters(){ // 몬스터 50종의 배치, 그림, 고유 특성과 영웅 동작
   const p=await open(PHONE);await p.waitForTimeout(300);
   console.log(await p.evaluate(async()=>{
    window.requestAnimationFrame=()=>0;const A=(c,m)=>{if(!c)throw new Error('실패: '+m)},rnd=Math.random,ids=Object.keys(MON).map(Number);
    A(ids.length===50&&new Set(ids.map(i=>MON[i][0])).size===50,'50종');const used=new Set(MON_PLACE.flat());A(ids.every(i=>used.has(i)),'안 나오는 몬스터: '+ids.filter(i=>!used.has(i)));
-   for(const i of ids){pupImg(i);await PUP[i].p;A(PUP[i].ok,'그림 '+i)}for(const id of HERO_IDS){pupImg(id+'_p');await PUP[id+'_p'].p;A(PUP[id+'_p'].ok,'초상화 '+id);if(HERO_RIG[id]){pupImg(id);await PUP[id].p;const o=PUP[id];A(o.ok&&o.i.width===HERO_RIG[id][0]*2&&o.i.height===HERO_RIG[id][1],'뼈대 '+id)}}
+   for(const i of ids){pupImg(i);await PUP[i].p;A(PUP[i].ok,'그림 '+i)}for(const id of HERO_IDS){pupImg(id+'_p');await PUP[id+'_p'].p;A(PUP[id+'_p'].ok,'초상화 '+id);pupImg(id);await PUP[id].p;const o=PUP[id],F=HERO_FRAMES[id];A(o.ok,'시트 '+id);for(const k in F.f)for(const [x,y,w,h,ax,ay] of F.f[k])A(x>=0&&y>=0&&x+w<=o.i.width&&y+h<=o.i.height&&ax>0&&ax<w&&ay>0&&F.k[k]>=1,'장 좌표 '+id+' '+k);for(const k in HERO_ANIM)A(F.f[k]||HERO_ALT[id]?.[k],'없는 동작 '+id+' '+k)}
    WORLDS.forEach((w,c)=>[...w.mobs,w.mid,w.boss,w.final].forEach((m,j)=>A(mob(m[0],'normal',0,m[1]).a===MON_PLACE[c][j],'배치 '+c+' '+m[1])));
    const base=()=>{S=fresh();D=null;recalc();D.dodgeChance=D.blockChance=0;D.maxHp=hp=1e30;hst={};foes=[];dead=[];dg=null;inv=nul=barrier=mana=0},foe=a=>{const e={...mob('goblin','boss',0,MON[a][0]),x:HX+60,hp:100,max:100};foes=[e];return e};
    // 평균 피해는 기본 공격과 5% 안에서 같다(기습의 첫 공격 제외)
@@ -135,9 +135,18 @@ function engine(){
    const dmg=(i,on)=>{e=foe(i);if(!on)e.a=0;e.hp=e.max=1e9;e.def=D.attack;return strike(e,1,{proc:true,flat:true,nocrit:true})};D.armorPenetration=0;
    for(const i of[7,26,27])A(Math.abs(dmg(i,1)/dmg(i,0)-2/(1+MON[i][5]))<1e-9,'갑옷 '+i);
    Math.random=()=>0;for(const a of[2,19,35]){hst={};foeHit(foe(a));A(hst[MON[a][5]],'상태이상 '+a)}Math.random=rnd;
-   // 인형: 모든 원본 영웅과 화면의 몬스터가 칸에 그려진다. 장비 모습을 켜면 예전 그림
-   for(const id in HERO_RIG){base();S.hero.on=id;S.hero.own[id]={lv:1,g:5,p:0,open:true};dress();foe(50);render();if(pg){const c=cells.get('hero');A(c&&c.c.length===3&&cells.size===2,'칸 '+id);const [x,y,w,h]=c.c[2],t=document.createElement('canvas');t.width=w;t.height=h;const q=t.getContext('2d');q.drawImage(PB,x,y,w,h,0,0,w,h);const d=q.getImageData(0,0,w,h).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>128;A(n>w*h*.04,'빈 칸 '+id)}}
-   S.gearLook=true;render();A(!cells.has('hero'),'예전 그림');save();A(load().gearLook===true,'설정 저장');S=fresh();save();return'몬스터 50종과 영웅 인형 통과'}));await p.close();
+   // 영웅: 24명 모두 어떤 동작에서도 몸은 한 칸뿐이고 비어 있지 않다
+   for(const id of HERO_IDS){base();S.hero.on=id;S.hero.own[id]={lv:1,g:5,p:0,open:true};pupImg(id);await PUP[id].p;foe(50);for(const k of Object.keys(HERO_ANIM)){act=null;down=k==='death'?.5:0;if(k==='run'){dead=[];foes=[]}else foe(50);if(!['idle','run','death'].includes(k)){A(play(k),'시작 '+k);act.t=act.T*.6}render();if(!pg)continue;
+    const c=cells.get('hero');A(c&&c.c.length===3&&c.k===k&&cells.size===(k==='run'?1:2),'칸 '+id+' '+k);if(k!=='idle'&&k!=='ultimate')continue;const [x,y,w,h]=c.c[2],t=document.createElement('canvas');t.width=w;t.height=h;const q=t.getContext('2d');q.drawImage(PB,x,y,w,h,0,0,w,h);const d=q.getImageData(0,0,w,h).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>128;A(n>w*h*.12,'빈 칸 '+id+' '+k+' '+n/w/h)}}
+   // 우선순위: 궁극기 중에는 공격과 피격이 끼어들지 못하고, 스킬은 공격을 덮는다
+   base();down=0;act=null;foe(50);play('attack');A(play('cast')&&act.k==='cast'&&!play('attack')&&!play('hit')&&play('ultimate')&&!play('cast')&&act.k==='ultimate','우선순위');act=null;
+   // 공격 속도와 피해량은 동작 전과 같다: 닿는 장에서 숫자가 뜨고, 더블은 2번, 트리플은 3번
+   for(const [n,k] of[[1,'attack'],[2,'double'],[3,'triple']])for(const sp of[1,2,4]){base();S.speed=sp;S.auto=false;e=foe(50);e.hp=e.max=1e30;e.v=0;e.x=reach(e);D.fx=[];D.criticalChance=D.comboChance=D.extraHitChance=D.areaRange=0;D.weapon='physical';D.perk.extra={};D.triple=n===3?1:0;D.double=n===2?1:0;next=act=null;nums=[];atkT=1/D.attackSpeed;let hits=0,seen=0;const st=strike;strike=(...a)=>{hits++;A(act?.k===k&&Math.floor(act.t/act.T*act.n)===HERO_FRAMES[S.hero.on].hit[k][0],'닿는 장 '+k+' '+sp+'배 '+act?.k);return st(...a)};
+    try{for(let i=0;i<Math.round(10/D.attackSpeed/.01)-1;i++){step(.01);for(const m of nums)if(!(m.d>0)&&!m.z0&&/^\D*\d/.test(m.s)&&m.c==='#fff'){m.z0=1;seen++}}}finally{strike=st}A(hits===9*n||hits===10*n,'타격 수 '+k+' '+hits);A(seen>=hits-n&&seen<=hits,'숫자 수 '+seen+'/'+hits)}
+   // 출전을 바꾸면 새 그림이 올 때까지 앞 영웅 하나만 보이고, 온 뒤에는 새 영웅 하나만 보인다
+   base();down=0;act=next=null;S.hero.own.elf_M={lv:1,g:0,p:0,open:true};pupImg('human_M');await PUP.human_M.p;foe(50);render();delete PUP.elf_M;S.ult.gauge=33;const keep=[S.stage,S.gold,S.level,JSON.stringify(S.gear)];A(setHero('elf_M').ok,'교체');render();A(cells.get('hero').id==='human_M','기다리는 동안');await PUP.elf_M.p;render();A(cells.get('hero').id==='elf_M'&&cells.size===2&&S.ult.gauge===33&&JSON.stringify(keep)===JSON.stringify([S.stage,S.gold,S.level,JSON.stringify(S.gear)]),'교체 뒤');
+   for(const k in PUP)PUP[k].at-=9e3;dropHeroes();A(Object.keys(PUP).filter(k=>HERO_FRAMES[k]).join()==='elf_M','안 쓰는 그림 내리기');
+   S=fresh();save();return'몬스터 50종과 영웅 24명 동작 통과'}));await p.close();
  }
 
  async function pets(){ // 펫: 30종 x 6등급, 효과, 상한, 전투, 소환, 합성, 자동 장착, 던전 보상, 난이도 보정, 저장
@@ -322,7 +331,7 @@ function engine(){
    {on('angel_M');fxcd={};hp=D.maxHp/2;fire('tick',foes[0]);near(hp/D.maxHp,.55,'천족 5%');A(D.statusResistance===20&&fxcd.H_angel_0===10,'천족')}
    Math.random=rnd;
    // 24명 x 두 등급이 실제 전투를 오류 없이 하고, 상한을 넘지 않는다. 오프라인 보상은 마지막 출전 영웅을 따른다
-   const off=new Set;for(const id of HERO_IDS)for(const g of[0,5]){reset();S.hero.own[id]={lv:g?100:1,g,p:0,open:true};setHero(id);if(id!=='human_M')A(S.hero.on===id&&POSE.idle?.w&&POSE.run?.n,'그림 '+id);S.go=false;for(let t=0;t<1200;t++)step(.05);
+   const off=new Set;for(const id of HERO_IDS)for(const g of[0,5]){reset();S.hero.own[id]={lv:g?100:1,g,p:0,open:true};setHero(id);if(id!=='human_M')A(S.hero.on===id,'출전 '+id);S.go=false;for(let t=0;t<1200;t++)step(.05);
     A([hp,mana,barrier,S.gold,D.attack].every(Number.isFinite)&&S.income.monster>0,'전투 '+id);A(D.dodgeChance<=85&&D.criticalChance<=100&&D.cooldownReduction<=50&&D.damageReduction<=90&&totalCut([.8,.9])<=.9,'상한');if(g)off.add(Math.round(S.hunt*1e6));A(offlineGold(3600)>0,'오프라인')}
    A(off.size>10,'영웅별 사냥 속도');const [a,b]=[skillJudge('all'),(setHero('human_M'),0)];A(a.score(['S02'])>0,'스킬 평가');
    // 영웅이 없던 저장과 잘못된 값
@@ -345,7 +354,7 @@ function engine(){
    const set=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new Error('full')};S.items.splice(0,30);const n=S.items.length,pd=JSON.stringify(S.paid);A(summon(10).error&&S.gold===1e6&&S.items.length===n&&JSON.stringify(S.paid)===pd,'저장 실패 되돌리기');
    const sk=JSON.stringify(S.skill);A(summonSkill(10).error&&S.gold===1e6&&JSON.stringify(S.skill)===sk&&JSON.stringify(S.paid)===pd,'스킬 저장 실패 되돌리기');Storage.prototype.setItem=set;
    // 장착, 잠금, 판매, 강화, 재련
-   reset();const w=makeItem({slot:'weapon',rarity:4,level:3}),a0=D.attack;S.items.push(w);equip(w);A(D.attack>a0+500&&POSE.idle,'장착 반영');A(dump([w],'sell').n===0,'착용 장비 판매 금지');
+   reset();const w=makeItem({slot:'weapon',rarity:4,level:3}),a0=D.attack;S.items.push(w);equip(w);A(D.attack>a0+500,'장착 반영');A(dump([w],'sell').n===0,'착용 장비 판매 금지');
    const g=makeItem({slot:'armor',rarity:5,level:3});S.items.push(g);g.isLocked=true;A(dump([g],'salvage').n===0,'잠금');g.isLocked=false;g.isFavorite=true;A(dump([g],'sell').n===0,'즐겨찾기');g.isFavorite=false;
    A(!enhance(w),'재료 없는 강화');S.gold=S.stone=1e9;const op=JSON.stringify(w.randomOptions),a1=D.attack;A(enhance(w)&&w.enhancement===1&&D.attack>a1&&JSON.stringify(w.randomOptions)===op,'강화');
    A(refineRoll(w,'all')&&S.pend&&JSON.stringify(w.randomOptions)===op&&!refineRoll(w,'all'),'재련 비교');save();const again=load();A(JSON.stringify(again.pend)===JSON.stringify(S.pend),'재련 결과 저장');const want=JSON.stringify(S.pend.options);refinePick(true);A(JSON.stringify(w.randomOptions)===want&&!S.pend,'재련 적용');
@@ -432,7 +441,7 @@ function engine(){
    // 던전은 스테이지 진행을 건드리지 않고, 실패하면 열쇠를 돌려준다
    reset();S.best=5;moveTo(6);A(enterDungeon()&&S.stage===6,'던전');die();A(!dungeon&&S.stage===6&&S.keys===DUNGEON.keys&&!S.wall,'던전 실패');
    // 배속: 같은 게임 시간이면 결과가 같다. 프레임 수는 그대로이고 한 프레임에 나눠 돌린다
-   const real=Math.random,run1=sp=>{let q=7;Math.random=()=>(q=q*16807%2147483647)/2147483647;reset();S.speed=sp;S.lv.atk=S.lv.hp=S.lv.reg=20;recalc();hp=D.maxHp;S.trash=Object.fromEntries(RARITIES.map(r=>[r,true]));kills=0;const dt=1/60;for(let f=0;f<60*240/sp;f++){for(let i=0;i<S.speed;i++)step(dt);loot=[]}Math.random=real;return[S.best,S.income.monster,S.exp,S.level,D.attack].join()};const sp1=run1(1);const sp2=run1(2),sp4=run1(4);A(sp1===sp2&&sp1===sp4&&S.best>=4,'배속 결과 '+[sp1,sp2,sp4].join(' / '));o.speed=sp1;
+   const real=Math.random,run1=sp=>{let q=7;act=next=null;Math.random=()=>(q=q*16807%2147483647)/2147483647;reset();S.speed=sp;S.lv.atk=S.lv.hp=S.lv.reg=20;recalc();hp=D.maxHp;S.trash=Object.fromEntries(RARITIES.map(r=>[r,true]));kills=0;const dt=1/60;for(let f=0;f<60*240/sp;f++){for(let i=0;i<S.speed;i++)step(dt);loot=[]}Math.random=real;return[S.best,S.income.monster,S.exp,S.level,D.attack].join()};const sp1=run1(1);const sp2=run1(2),sp4=run1(4);A(sp1===sp2&&sp1===sp4&&S.best>=4,'배속 결과 '+[sp1,sp2,sp4].join(' / '));o.speed=sp1;
    S.safe=3;S.hunt=1;const of=S.speed=1,o1=offlineGold(3600);S.speed=4;A(Math.abs(offlineGold(3600)/o1-4)<.001&&Math.abs(o1-BASE.gold*GROW.gold**2*3600*.9*(1+goldBase()/100)*(1+D.offlineReward/100))<=1,'오프라인: 배속 한 번, 90%');const b4=S.best;S.stage=9;A(offlineGold(3600)===Math.floor(offlineGold(3600))&&S.best===b4,'오프라인은 돌파하지 않음');hurt=h0;
    // 드롭률과 부위
    reset();S.stage=5;S.best=4;const c={};for(const k in KIND){let n=0;for(let i=0;i<40000;i++){if(dropFrom({k:'orc',kind:k,x:100,h:50}))n++;S.items=[];S.box=[]}c[k]=n/400;A(Math.abs(c[k]-KIND[k].drop)<1,'드롭률 '+k+c[k])}loot=[];o.drop=c;
@@ -522,7 +531,7 @@ function engine(){
   const c=await b.newContext({viewport:PHONE}),o=await c.newPage();await o.goto(url);await o.evaluate(()=>navigator.serviceWorker.ready);await o.waitForTimeout(300);assert(await o.evaluate(()=>note==='오프라인 준비 완료'));
   await o.evaluate(()=>{S.gold=777;save()});await o.reload();await o.evaluate(()=>ready);await o.close();
   const o2=await c.newPage();o2.on('pageerror',e=>errs.push(e.stack));await c.setOffline(true);await o2.route('**/*',r=>r.continue());await o2.goto(url);await o2.evaluate(()=>ready);const c0=await o2.evaluate(()=>clock);await o2.waitForTimeout(4000);
-  assert(await o2.evaluate(c0=>['c','n','o'].every(k=>SHEET[k].width>1000)&&SHEET.i.width>1000&&DRAGON.width===128&&clock>c0+1&&S.gold>=777&&document.fonts.check("20px 'Black Han Sans'"),c0));
+  assert(await o2.evaluate(c0=>PUP[S.hero.on].ok&&PUP[S.hero.on].i.width===2048&&SHEET.i.width>1000&&DRAGON.width===128&&clock>c0+1&&S.gold>=777&&document.fonts.check("20px 'Black Han Sans'"),c0));
   assert(await o2.evaluate(async()=>{for(let i=1;i<31;i++){const r=await fetch(`skills/skill_${String(i).padStart(3,'0')}.png`),q=await fetch(`pets/pet_${String(i).padStart(3,'0')}.png`);if(!r.ok||!q.ok)return false}return true}));await c.close();
  }
  const only=process.env.ONLY?.split(',');

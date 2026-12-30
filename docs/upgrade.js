@@ -46,11 +46,7 @@ function buy(u){const q=deal(u);if(!isOpen(u)||!q.n||S.gold<q.c)return false;
 function loadUp(s,d,ok){for(const u of[...UPS,...ADV])if(ok(d.lv?.[u.k])){const l=Math.floor(d.lv[u.k]);s.lv[u.k]=Math.min(maxLv(u),u.fine&&!d.open?toFine(l):l)} // open이 없으면 레벨을 나누기 전의 저장
  for(const k in UNLOCK)if(d.open?.[k]===true)s.open[k]=true;if(QTY.includes(d.qty))s.qty=d.qty}
 
-/* ---------- 타격 표현 ---------- */
-const SLASH={double:['double','#4aa8ff'],triple:['triple','#b061ff']};
-VFX.double=(v,p)=>slashes(v,p,2);VFX.triple=(v,p)=>slashes(v,p,3);
-function slashes(v,p,n){for(const [x,y] of v.xs)for(let i=0;i<n;i++)if(p>i*.22){const a=-.95+i*.75;crescent(x-6+i*4,y-8+i*7,42,a,v.c);crescent(x-6+i*4,y-8+i*7,27,a,'#fff')}}
-function slashFx(e,n){const q=n>2?SLASH.triple:SLASH.double;if(!vfx.some(v=>v.k===q[0]&&v.t<.15))addVfx(q,[e],1)}
+/* ---------- 타격 소리 ---------- */
 let critAt=0;
 /* 치명타는 짧고 높은 소리, 극 치명타는 낮게 깔리는 폭발음 */
 function critSound(big){if(!S.sound||!ac||ac.state!=='running'||ac.currentTime<critAt)return;const t=ac.currentTime;critAt=t+(big?.3:.16);

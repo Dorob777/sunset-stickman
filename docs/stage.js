@@ -38,9 +38,6 @@ function failStage(){
 
 /* ---------- 배경: 월드 색으로 물들인 몬스터, 배경 물체, 날리는 것 ---------- */
 const world=()=>dg?.world??stageInfo(S.stage).world;
-let tinted=null;
-function monsterSheet(){const w=world();if(!w.tint)return SHEET.c;if(tinted===w)return SHEET.t;tinted=w;
- const c=SHEET.t??=document.createElement('canvas'),i=SHEET.c;c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='color';x.globalAlpha=.55;x.fillStyle=w.tint;x.fillRect(0,0,c.width,c.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(i,0,0);return c}
 const poly=(...p)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.fill()};
 const rod=(w,...p)=>{g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()};
 const ball=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()};
