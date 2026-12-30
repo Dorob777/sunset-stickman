@@ -83,7 +83,7 @@ function addVfx([k,c],hit,z){if(vfx.length>13)vfx.shift();vfx.push({k,c,z,xs:hit
 /* 효과 그림: fx.webp의 256px 칸을 밝기만 쓰고 스킬 색으로 물들인다. 밝은 곳은 흰색으로 남아 빛나 보인다 */
 const FXN=['slash','impact','ring','bolt','ice','flame','pillar','tornado','dome','aura','smoke','void','clock','rays','blast','motes','rune'],FXI=new Image,fxC=new Map;FXI.src='fx.webp';
 function fxTint(n,c){const k=n+c,o=fxC.get(k);if(o)return o;const q=FXN.indexOf(n),t=document.createElement('canvas');t.width=t.height=256;const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(FXI,q%5*256,(q/5|0)*256,256,256,0,0,256,256);
- const d=x.getImageData(0,0,256,256),a=d.data,C=rgb(c);for(let i=0;i<a.length;i+=4){const l=a[i]/255,w=Math.max(0,l*2-1)**1.5;a[i+3]=255*Math.min(1,l*1.5);for(let m=0;m<3;m++)a[i+m]=255*(C[m]+(1-C[m])*w)}
+ const d=x.getImageData(0,0,256,256),a=d.data,C=rgb(c);for(let i=0;i<a.length;i+=4){const l=a[i]/255,w=Math.max(0,l*2.2-1.2)**1.5;a[i+3]=255*Math.min(1,l*1.3);for(let m=0;m<3;m++)a[i+m]=255*(C[m]+(1-C[m])*w)}
  x.putImageData(d,0,0);if(fxC.size>39)fxC.delete(fxC.keys().next().value);fxC.set(k,t);return t}
 /* x, y가 그림 가운데. h를 빼면 정사각형, r은 회전 */
 function spr(n,c,x,y,w,h=w,r=0,a=1){if(!FXI.width||w<=0||h<=0)return;g.save();g.globalAlpha*=a;g.translate(x,y);if(r)g.rotate(r);g.drawImage(fxTint(n,c),-w/2,-h/2,w,h);g.restore()}
@@ -93,7 +93,7 @@ const VFX={
  slash(v,p){for(const [x,y] of v.xs){spr('slash',v.c,x-4,y,(105+p*30)*v.z,undefined,-.6+p*.5);spr('impact',v.c,x-4,y,70*v.z*(1-p))}},
  flurry(v,p){for(const [x,y] of v.xs)for(let i=0;i<4;i++)if(p>i*.18)spr('slash',i%2?'#9fd0ff':v.c,x-6+i*5,y-14+i*9,92*v.z,undefined,-.9+i*1.3)},
  blood(v,p){VFX.slash(v,p);for(const [x,y] of v.xs)for(let i=0;i<5;i++){const q=Math.min(1,Math.max(0,p*1.4-i*.07));spr('smoke',v.c,mix(x,HX,q),mix(y,-45,q)-Math.sin(q*3.14)*(16+i*5),24)}},
- spin(v,p){spr('ring',v.c,HX,-40,(90+p*160)*v.z,(34+p*44)*v.z);spr('slash',v.c,HX,-44,(120+p*70)*v.z,(60+p*30)*v.z,p*5)},
+ spin(v,p){spr('ring',v.c,HX,-40,(90+p*160)*v.z,(34+p*44)*v.z);g.translate(HX,-44);g.scale(1,.36);for(const k of[0,3.14])spr('slash',v.c,0,0,(150+p*110)*v.z,undefined,p*7+k)},
  storm(v,p){const x=HX+40+p*110;spr('tornado',v.c,x,-80*v.z,130*v.z,160*v.z);const ic=iconCanvas(BY.weapon[1][2]);for(let i=0;i<5;i++){const a=p*9+i*1.257,r=70*v.z;g.save();g.translate(x+Math.cos(a)*r,-60+Math.sin(a)*r*.35);g.rotate(a*2.5);g.drawImage(ic,-17,-17,34,34);g.restore()}},
  nova(v,p){const x=v.xs[0]?.[0]??HX+90,R=(60+p*170)*v.z;spr('ring',v.c,x,-4,R*1.6,R*.45);spr('blast',v.c,x,-46,R,undefined,p*.4)},
  bolt(v,p){for(const [x] of v.xs){spr('bolt',v.c,x,-128,((p*8|0)%2?100:70)*v.z,262);spr('impact',v.c,x,-8,90*v.z,60*v.z)}},
@@ -104,7 +104,7 @@ const VFX={
  breath(v,p){const L=(80+250*Math.min(1,p*2.5))*Math.min(1.3,v.z);spr('flame',v.c,HX+26+L/2,-54+Math.sin(p*20)*4,L,120*Math.min(1.3,v.z))},
  pillar(v,p){for(const [x] of v.xs.length?v.xs:[[HX+90]]){spr('pillar',v.c,x,-150,130*v.z*Math.sin(Math.min(1,p*1.3)*3.14),310);spr('ring',v.c,x,0,(60+p*110)*v.z,(18+p*30)*v.z)}VFX.cross(v,p)},
  dome(v,p){spr('dome',v.c,HX,-62,165*v.z*Math.min(1,.7+p*2),undefined,0,.85)},
- aura(v,p){spr('aura',v.c,HX,-82*v.z,125*v.z,170*v.z,0,.8);spr('motes',v.c,HX,-50-p*50,110*v.z)},
+ aura(v,p){spr('aura',v.c,HX,-82*v.z,125*v.z,170*v.z,0,.7);spr('motes',v.c,HX,-50-p*50,110*v.z)},
  divine(v,p){spr('rays',v.c,HX,-66,(230+p*90)*v.z,undefined,p*.8,.75);spr('rune',v.c,HX,0,150*v.z,40*v.z);VFX.aura(v,p)},
  cross(v,p){for(const k of[0,1])spr('motes',v.c,HX+k*16-8,-36-p*50-k*30,90,undefined,k*2)},
  shout(v,p){for(let i=0;i<3;i++)spr('ring',v.c,HX+14,-60,(60+i*46+p*150)*v.z,undefined,i,1-i*.25)},

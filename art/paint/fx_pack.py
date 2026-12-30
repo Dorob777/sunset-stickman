@@ -6,10 +6,12 @@ N='slash impact ring bolt ice flame pillar tornado dome aura smoke void clock ra
 S=Image.new('L',(1280,1024))
 for i,n in enumerate(N):
     a=np.asarray(Image.open(f'work/out/fx_{n}.png').convert('L')).astype(float);b=np.percentile(np.r_[a[0],a[-1],a[:,0],a[:,-1]],60)+8;a=np.clip((a-b)*255/max(1,np.percentile(a,99.7)-b),0,255) # 바탕을 완전한 검정으로
-    m=a>40;r=np.where(m.sum(1)>4)[0];c=np.where(m.sum(0)>4)[0];im=Image.fromarray(a.astype('uint8')).crop((c[0],r[0],c[-1]+1,r[-1]+1)).resize((256,256),Image.LANCZOS);a=np.asarray(im).astype(float)
-    y,x=np.mgrid[-1:1:256j,-1:1:256j];e=np.clip((1-np.maximum(abs(x),abs(y)))/.12,0,1) # 칸 가장자리는 부드럽게 사라진다
-    if n in('ice','aura'):e=np.clip((1-np.maximum(abs(x),-y))/.12,0,1)
+    im=Image.fromarray(a.astype('uint8')).resize((256,256),Image.LANCZOS);a=np.asarray(im).astype(float)
+    y,x=np.mgrid[-1:1:256j,-1:1:256j];e=np.clip((1-np.hypot(x,y))/.15,0,1) # 둥글게, 칸 가장자리는 부드럽게 사라진다
+    if n in('slash','flame','tornado','clock','dome'):e=np.clip((1-np.maximum(abs(x),abs(y)))/.05,0,1)
+    if n in('ice','aura'):e=np.clip((1-np.maximum(abs(x),-y))/.05,0,1)
     if n in('bolt','pillar'):e=np.clip((1-abs(x))/.2,0,1)
+    if n=='ring':e=e*np.clip((np.hypot(x,y)-.35)/.08,0,1)
     S.paste(Image.fromarray((a*e).astype('uint8')),(i%5*256,i//5*256))
 S.convert('RGB').save(H+'fx.webp',quality=88,method=6);os.makedirs(H+'ults',exist_ok=True)
 for f in glob.glob('work/out/ult_*.png'):Image.open(f).convert('RGB').resize((192,192),Image.LANCZOS).save(H+'ults/'+os.path.basename(f)[4:-4]+'.webp',quality=86,method=6)
