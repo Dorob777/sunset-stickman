@@ -25,7 +25,7 @@ const swingKind=s=>s.n>2?'triple':s.n>1?'double':s.crit?'critical':'attack';
 /* 피해가 들어가는 순간에 칼이 닿는 장이 나오도록 미리 휘두르기 시작한다 */
 function windUp(near,gap){
  next??=rollSwing();if(next.on||hst.stun)return;const k=swingKind(next),id=S.hero.on,n=bodyN(id,k),T=Math.min(n/HERO_ANIM[k][0]*S.speed,.92/D.attackSpeed),w=T*hitAt(id,k);
- if(atkT<=w&&near.x-gap<=near.v*1.6*w){unhurt();next.a=play(k,{T,wait:true});next.on=!!next.a;if(next.a&&atkT>0)next.a.t=Math.max(0,w-atkT)}}
+ if(atkT<=w&&far(near)-gap<=near.v*1.6*w){unhurt();next.a=play(k,{T,wait:true});next.on=!!next.a;if(next.a&&atkT>0)next.a.t=Math.max(0,w-atkT)}}
 /* 짧은 피격 자세가 공격 동작을 가리지 않게 한다 */
 const unhurt=()=>{if(act?.k==='hit')act=null};
 /* 피해가 들어간 순간. 준비 동작이 덜 끝났으면 닿는 장으로 맞춘다. 두 번째, 세 번째 숫자는 그 장에 맞춰 늦게 뜬다 */
@@ -39,7 +39,7 @@ function heroNow(id){
  const P={x:0,y:0,r:0,sq:0};let k='idle',n=0;
  if(down>0){const q=1.8-down,m=frameN(id,'death');if(q<.2){k='hit'}else{k='death';n=Math.floor((q-.2)/1.1*m)}const o=heroFrame(id,k,n);if(k==='death'&&o.alt)P.r=-Math.min(1.35,(q-.2)*3);return{...o,...P,k}}
  if(act){k=act.k;const p=act.t/act.T,s=Math.sin(Math.PI*Math.min(1,p));n=Math.floor(p*act.n);
-  if(k==='dodge')P.x=-20*s;else if(k==='hit')P.x=-7*s;else if(k==='block')P.x=-4*s;else if(k==='cast')P.sq=.03*s;else if(k==='ultimate')P.sq=.04*s;else P.x=12*s}
+  if(k==='dodge')P.x=-20*s;else if(k==='hit')P.x=-7*s;else if(k==='block')P.x=-4*s;else if(k==='cast')P.sq=.03*s;else if(k==='ultimate')P.sq=.04*s;else P.x=(12+(tgt&&['attack','critical','double','triple','heavy'].includes(k)&&far(tgt)<reach(tgt)+18&&shooter(tgt)?SHOOT_GAP:0))*s}
  else if(!foes.length){k='run';n=Math.floor(runT*HERO_ANIM.run[0]*HERO_SIZE[HERO[id].race][1])%frameN(id,'run')}
  else{const q=runT*HERO_ANIM.idle[0];n=IDLE[Math.floor(q)%4]%frameN(id,'idle');P.sq=.006*Math.sin(q*1.2)}
  return{...heroFrame(id,k,n),...P,k}}
@@ -50,5 +50,5 @@ function lookNow(e){const id=e.look.id,P={x:0,y:0,r:0,sq:0};
  if(e.walk)return{...heroFrame(id,'run',Math.floor(runT*HERO_ANIM.run[0])%frameN(id,'run')),...P};
  return{...heroFrame(id,'idle',IDLE[Math.floor(runT*HERO_ANIM.idle[0])%4]%frameN(id,'idle')),...P,sq:.006*Math.sin(runT*6)}}
 /* 세게 치기의 폭발을 맞은 자리에 한 번 그린다. 피해는 더하지 않는다 */
-function boom(e){e??=foes.reduce((a,b)=>!a||b.x<a.x?b:a,null);if(e&&vfx.filter(v=>v.k==='boom').length<2)addVfx(['boom',HERO_FRAMES[S.hero.on].c],[e],1)}
+function boom(e){e??=tgt;if(e&&vfx.filter(v=>v.k==='boom').length<2)addVfx(['boom',HERO_FRAMES[S.hero.on].c],[e],1)}
 VFX.boom=(v,p)=>{const o=PUP[heroOn];if(!o?.ok||!v.xs[0])return;const {f,z}=heroFrame(heroOn,'heavy',6),k=z*(.7+.35*Math.min(1,p*3))*.85;g.globalAlpha*=.9;g.drawImage(o.i,f[0],f[1],f[2],f[3],v.xs[0][0]-f[4]*k,-f[5]*k,f[2]*k,f[3]*k)};

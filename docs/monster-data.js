@@ -38,4 +38,4 @@ function foeTick(e,dt){
  const g=trait(e,'regen'),p=trait(e,'support'),s=trait(e,'summon');
  if(g)e.hp=Math.min(e.max,e.hp+e.max*g/100*dt);
  if(p&&(e.aid=(e.aid??3)-dt)<=0){e.aid=3;for(const f of foes)if(f!==e&&f.hp>0)f.hp=Math.min(f.max,f.hp+f.max*p/100)}
- if(s&&e.boss&&!e.first&&e.hp<e.max*.6){e.first=true;for(let i=1;i<3;i++)foes.push({...mob(e.k,'normal',i,MON[s][0]),x:e.x+30+i*34})}}
+ if(s&&e.boss&&!e.first&&e.hp<e.max*.6){e.first=true;for(let i=1;i<3;i++)foes.push({...mob(e.k,'normal',i,MON[s][0]),x:e.x+side(e)*(30+i*34)})}}

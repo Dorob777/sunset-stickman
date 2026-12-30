@@ -15,7 +15,7 @@ let parts=[],arcs=[],loot=[];
 const SHAPE={physical:'line',fire:'flame',cold:'shard',lightning:'bolt',poison:'bubble',holy:'cross',dark:'orb',wind:'curl',earth:'rock'};
 function burst(x,y,c,n,shape='orb'){for(let i=0;i<n&&parts.length<110;i++){const a=Math.random()*6.3,v=30+Math.random()*90;
  parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(shape==='flame'||shape==='bubble'?70:20),g:shape==='rock'?320:shape==='flame'||shape==='bubble'?-60:60,t:0,l:.35+Math.random()*.25,c,s:shape,z:3+Math.random()*4,a})}}
-const spark=(e,el,crit)=>burst(e.x-e.w*.2,-e.h*.55-(MOB[e.k].air||0),ELEMENT[el].color,crit?7:3,SHAPE[el]);
+const spark=(e,el,crit)=>burst(e.x-e.w*.2*side(e),-e.h*.55-(MOB[e.k].air||0),ELEMENT[el].color,crit?7:3,SHAPE[el]);
 const arc=(a,l,el)=>arcs.push({p:[a,...l].map(e=>[e.x,-e.h*.5-(MOB[e.k].air||0)]),t:.25,c:ELEMENT[el].color});
 function showLoot(i,x,y,to){const t=T(i);
  if(to!=='trash'||t.r>2)loot.push({i:t,x:Math.min(x,view()-30),y,vy:150,t:0,to,land:false});
@@ -29,11 +29,11 @@ function fxStep(dt){ // 타격 효과는 배속을 따르고, 떨어진 장비�
  for(const p of parts){p.t+=d;p.x+=p.vx*d;p.y+=p.vy*d;p.vy+=p.g*d}parts=parts.filter(p=>p.t<p.l);
  arcs=arcs.filter(a=>(a.t-=d)>0);
  const w=scroll-lastScroll;lastScroll=scroll;
- for(const l of loot){l.t+=dt;if(!l.land){l.vy-=520*dt;l.y+=l.vy*dt;if(l.y<=0){l.y=0;if(l.vy<-90)l.vy*=-.35;else l.land=true}}if(l.t<lootStay(l))l.x=Math.max(HX+34,l.x-w)}
+ for(const l of loot){l.t+=dt;if(!l.land){l.vy-=520*dt;l.y+=l.vy*dt;if(l.y<=0){l.y=0;if(l.vy<-90)l.vy*=-.35;else l.land=true}}if(l.t<lootStay(l))l.x=l.x<HX?Math.max(16,l.x-w):Math.max(HX+34,l.x-w)}
  loot=loot.filter(l=>l.t<lootStay(l)+.4);
  vfx.forEach(v=>v.t+=d);vfx=vfx.filter(v=>v.t<v.T);
  const s=worn().find(i=>T(i).slot==='weapon');
- if(s&&s.enhancement>=10&&down<=0&&Math.random()<dt*(s.enhancement-6))parts.length<110&&parts.push({x:HX+20+Math.random()*34,y:-28-Math.random()*48,vx:0,vy:-14,g:-10,t:0,l:.7,c:ELEMENT[T(s).el].color,s:'orb',z:1.5+s.enhancement/12,a:0});
+ if(s&&s.enhancement>=10&&down<=0&&Math.random()<dt*(s.enhancement-6))parts.length<110&&parts.push({x:HX+(20+Math.random()*34)*face,y:-28-Math.random()*48,vx:0,vy:-14,g:-10,t:0,l:.7,c:ELEMENT[T(s).el].color,s:'orb',z:1.5+s.enhancement/12,a:0});
 }
 const lootStay=l=>l.i.r>2?2.6:1.5;
 const PART={line:'impact',flame:'aura',shard:'ice',bolt:'bolt',bubble:'dome',cross:'motes',orb:'impact',curl:'slash',rock:'smoke'};
@@ -57,7 +57,7 @@ function drawFoeMarks(e){
 }
 function drawHeroMarks(){
  if(mana>0&&manaMax())bar(HX-24,-heroTop()+7,48,mana/manaMax(),'#5a8cff');
- if(barrier>0||inv>0||nul>0){g.save();g.globalAlpha=inv>0?.85:nul>0?.6:.2+.4*Math.min(1,barrier/D.maxHp*2);g.strokeStyle=inv>0||nul>0?'#fff3a0':'#7fd8ff';g.lineWidth=3;g.beginPath();g.ellipse(HX+4,-heroH(heroOn)*.47,46,heroH(heroOn)*.55,0,0,7);g.stroke();g.restore()}
+ if(barrier>0||inv>0||nul>0){g.save();g.globalAlpha=inv>0?.85:nul>0?.6:.2+.4*Math.min(1,barrier/D.maxHp*2);g.strokeStyle=inv>0||nul>0?'#fff3a0':'#7fd8ff';g.lineWidth=3;g.beginPath();g.ellipse(HX+4*face,-heroH(heroOn)*.47,46,heroH(heroOn)*.55,0,0,7);g.stroke();g.restore()}
  let i=0;for(const k in hst){g.fillStyle=STATUS[k].color;g.beginPath();g.arc(HX-20+i++*9,-heroTop()-12,3.5,0,7);g.fill()}
 }
 

@@ -6,13 +6,13 @@ const PETCFG={totalPetSpecies:30,petRarityCount:6,maxEquippedPets:5,allowDuplica
  optionScale:[0,1,1.4,2,2.8,4],     // 옵션 수치의 등급 배율(매직에서 1)
  specialScale:[0,0,0,1,1.5,2.2],    // 고유 특수 효과의 등급 배율(유니크에서 1)
  caps:{attackPercent:150,attackSpeed:100,defensePercent:200,maxHpPercent:150,dodgeChance:25,damageReduction:50,cooldownReduction:30,petGold:150}, // 펫 5마리의 같은 효과를 더한 뒤 적용하는 상한(%)
- crit:true,history:20,size:.45};    // crit: 펫 공격도 주인공의 치명타를 따른다, size: 주인공 키 대비 크기
+ crit:true,history:20};    // crit: 펫 공격도 주인공의 치명타를 따른다. 크기, 자리, 움직임은 pet-anim.js
 /* 옵션 종류: [이름, 매직 수치]. 공격 펫은 자기 기술에, 나머지는 주인공에게 적용한다 */
 const PET_OPT={dmg:['기술 피해',8],pen:['방어력 관통',5],range:['공격 범위',10],dot:['지속 피해',15],cd:['재사용 대기시간 감소',4],
  defensePercent:['방어력',2],maxHpPercent:['최대 체력',2],barrierPower:['보호막 강화',4],dodgeChance:['회피율',.5],statusResistance:['상태이상 저항',3],
  attackPercent:['공격력',2],attackSpeed:['공격속도',2],healingPower:['회복량',4],skillDamage:['스킬 피해',3],petGold:['사냥 골드',2]};
 const PET_TYPE={atk:{n:'공격형',c:'#d8452f'},def:{n:'방어형',c:'#2f73c4'},buf:{n:'버프형',c:'#2c8a4a'}};
-/* 펫 한 줄: [이름, 유형, 속성, 움직임(walk run fly float), 기술 이름, 기술, 옵션 3개, 고유 특수 효과 [이름, 내용], 유물 오라]
+/* 펫 한 줄: [이름, 유형, 속성, 움직임(표시는 pet-anim.js가 정한다), 기술 이름, 기술, 옵션 3개, 고유 특수 효과 [이름, 내용], 유물 오라]
    기술: dmg 공격력 배율, hits 타격 수, n 최대 대상, range 앞쪽 범위(0 = 화면 전체), cd 재사용(초), dot [상태이상, 초당 공격력 배율, 초], fx 연출
          amp 장착하는 동안 늘 적용, act 자동 발동 {buff | heal | hot 초당 회복 | barrier}, t 지속(초)
    옵션은 매직 1개, 레어 2개, 유니크 3개(고유 효과 포함), 전설 4개, 유물 5개(오라 포함) */

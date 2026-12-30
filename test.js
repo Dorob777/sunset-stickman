@@ -119,6 +119,42 @@ function engine(){
   assert(await p.evaluate(async()=>(await Promise.all(DUN_KEYS.flatMap(k=>[0,1,2].map(async d=>{const i=new Image;i.src=sceneURL(k,d);await i.decode();return i.height===SCENE.far+SCENE.near})))).every(Boolean)));await p.close();
  }
 
+ async function twoway(){ // 양쪽 출현, 대상 선정, 방향, 펫 크기와 자리와 움직임
+  const p=await open(PHONE);await p.waitForTimeout(300);
+  console.log(await p.evaluate(async()=>{
+   window.requestAnimationFrame=()=>0;const A=(c,m)=>{if(!c)throw new Error('실패: '+m)},rnd=Math.random;
+   const reset=(g=1)=>{S=fresh();S.auto=false;S.best=g;S.stage=g;D=null;recalc();D.fx=[];D.dodgeChance=D.blockChance=0;D.maxHp=hp=1e30;hst={};foes=[];dead=[];shots=[];vfx=[];dg=null;dungeon=false;killed=0;down=0;bossT=0;act=next=tgt=null;face=1;inv=nul=barrier=mana=0;Math.random=rnd};
+   const foe=(x,o={})=>{const e={...mob('goblin','normal',0),hp:1e18,max:1e18,def:0,x:HX+x,...o};foes.push(e);return e};
+   // 출현: 절반씩, 화면 밖에서, 마릿수는 그대로
+   reset(13);let L=0,n=0,both=0;for(let i=0;i<600;i++){killed=0;spawn();A(foes.length===Math.min(PACK,stageInfo(S.stage).plan?.count??1),'마릿수');const l=foes.filter(e=>side(e)<0).length;L+=l;n+=foes.length;both+=l>0&&l<foes.length;for(const e of foes)A(far(e)-e.w*.5>view()/2-1,'화면 밖 '+e.a)}A(Math.abs(L/n-.5)<.04&&both>400,'절반씩 '+L/n+' '+both);
+   for(const q of[5,10,100,500]){S.best=S.stage=q;spawn();A(foes.length===1&&far(foes[0])-foes[0].w*.5>view()/2-1,'보스 하나 '+q)}
+   // 접근: 멀어지지도, 영웅을 넘지도 않는다. 같은 쪽끼리는 간격을 둔다
+   for(const sp of[1,2,4]){reset(13);S.speed=sp;spawn();for(const e of foes)e.hp=e.max=1e30;const s0=foes.map(side);let was=foes.map(far);for(let i=0;i<900;i++){hp=1e30;step(.05);const now=foes.map(far);now.forEach((d,j)=>A(d<=was[j]+1e-6,'되돌아감 '+[sp,i,j,d,was[j],foes[j].a,foes.length]));was=now}
+    A(foes.length===PACK&&foes.every((e,j)=>side(e)===s0[j]&&far(e)>=reach(e)-.01),'선 자리');for(const d of[1,-1]){const l=foes.filter(e=>side(e)===d).map(e=>far(e)-reach(e)).sort((a,b)=>a-b);l.forEach((x,i)=>i&&A(x-l[i-1]>20,'간격 '+l))}}
+   // 대상: 치던 적을 끝까지, 다음은 닿는 가장 가까운 적, 없으면 먼저 닿을 적. 영웅은 그쪽을 본다
+   reset();const a=foe(-60),b=foe(55);aim();A(tgt===b&&face===1,'가장 가까운 적');b.x=HX+66;aim();A(tgt===b,'치던 적 유지');b.hp=0;foes=[a];aim();A(tgt===a&&face===-1,'다음 적');foes=[];tgt=null;const s1=foe(-200,{v:20}),f1=foe(230,{v:200});aim();A(tgt===f1,'먼저 닿을 적');
+   // 방향: 왼쪽 적을 치면 영웅 그림이 뒤집히고, 효과도 왼쪽에 있다
+   reset();pupImg('human_M');await PUP.human_M.p;const l1=foe(-60);aim();basicHit(l1);castSkill('S01');render();A(cells.get('hero').flip===true&&vfx.every(v=>v.d===-1&&v.lx===l1.x),'왼쪽 공격');foes=[];foe(60);tgt=null;vfx=[];runT+=1;aim();castSkill('S01');render();A(!cells.get('hero').flip&&vfx.every(v=>v.d===1),'오른쪽 공격');
+   {reset();const l=foe(-80),r=foe(80);addVfx(['breath','#ff0000'],[l,r],1);A(vfx.length===2&&vfx[0].d!==vfx[1].d&&vfx.every(v=>v.xs.every(q=>q[0]>HX)),'양쪽 숨결');const h=[l.hp,r.hp];castSkill('S21');A(l.hp<h[0]&&r.hp<h[1],'광역은 양쪽')}
+   // 거리는 양쪽이 같다
+   for(const d of[1,-1]){reset();const e=foe(d*100);A(inRange(e,200)&&!inRange(e,20),'사거리 '+d)}
+   {reset();const e=foe(-150,{k:'mage'});for(let i=0;i<400;i++){hp=1e30;step(.05)}A(Math.abs(far(e)-24-e.w*.36-SHOOT_GAP)<.1,'쏘는 적의 거리');let hit=0;const th=takeHit;takeHit=()=>hit++;for(let i=0;i<200;i++)step(.05);takeHit=th;A(hit>2,'왼쪽에서 쏜 것도 맞는다')}
+   // 펫 30종: 설정, 크기, 뼈대, 유형별 높이
+   A(PET_IDS.every(i=>{const v=PET_VIS[i];return v&&['ground','fly','hover','swim'].includes(v.mv)&&v.bones.length<=8&&v.bones.every(b=>b.length===6&&b.slice(1).every(x=>x>=0&&x<=1))}),'펫 설정');
+   const sig=new Set(PET_IDS.map(i=>JSON.stringify([.3,.9,1.7].map(t=>petBones(i,t,{go:1}).map(x=>x[0].toFixed(3))))));A(sig.size===30,'서로 다른 움직임');A(PET_IDS.filter(i=>PET_VIS[i].mv==='fly').every(i=>PET_VIS[i].bones.some(b=>b[0]==='W')),'비행 펫의 날개');
+   let exact=0;for(const h of['human_M','dwarf_F','ogre_M'])for(const i of PET_IDS){const v=PET_VIS[i],b=petCellSize(i,heroH(h))*v.body/heroH(h);A(b<=.7001&&b>.35,'크기 '+i+b);exact+=Math.abs(b-.7)<1e-6}A(exact>=75,'70% '+exact);
+   const wear=l=>{S.pet.items=l.map((n,i)=>({id:'q'+i,sp:PET_IDS[n-1],r:i,t:0}));S.pet.slots=[0,1,2,3,4].map(i=>S.pet.items[i]?.id??null);PA={};petKey='';recalc();D.fx=[];D.maxHp=hp=1e30};
+   for(const hero of['human_M','ogre_M'])for(const l of[[1,7,8,11,12],[2,9,2,9,2],[3,4,22,3,4],[5,6,5,6,5],[1,2,3,5,20],[13,17,16,23,30]]){reset();heroOn=hero;wear(l);step(.01);const q=petHome;A(q.length===5&&new Set(q.map(o=>o.x+','+o.y)).size===5,'자리 '+l);q.forEach((o,i)=>{A(Math.abs(o.x)+o.Z*.5<=view()/2+1,'화면 안 '+l);A(PET_VIS[PET_IDS[l[i]-1]].mv==='ground'?o.y<30&&Math.abs(o.x)>45:o.y>=40,'높이 '+l)})}heroOn='human_M';
+   // 상태: 달리기 > 대기 > 공격 > 복귀, 공격 한 번에 피해 한 번, 왼쪽 적은 왼쪽을 본다
+   for(const sp of[1,2,4]){reset();S.speed=sp;wear([7,2]);foes=[];run=9;for(let i=0;i<20*sp;i++)step(.03);A(PA.q0.st==='RUN'&&PA.q1.st==='FLY'&&PA.q0.go>.8,'달리기 '+PA.q0.st);const e=foe(-70,{v:0});run=0;for(const k in petCd)petCd[k]=9;for(let i=0;i<60*sp;i++){hp=1e30;step(.02)}A(PA.q0.st==='IDLE'&&PA.q1.st==='FLY','대기 '+PA.q0.st+sp);
+    let n=0;const st=strike;strike=(e_,m,o)=>{if(o?.pet)n++;return st(e_,m,o)};petCd.q0=.25*sp;let seenA=0,min=0;const y0=PA.q0.x;for(let i=0;i<80*sp;i++){hp=1e30;petCd.q1=9;step(.02);if(PA.q0.st==='ATTACK'){seenA++;A(PA.q0.face===Math.sign(e.x-HX-PA.q0.x),'펫 방향')}}strike=st;A(seenA>3&&n===1,'공격 '+seenA+' 피해 '+n);A(!['ATTACK','RETURN'].includes(PA.q0.st)&&Math.abs(PA.q0.x-petHome[0].x)<8,'복귀 '+PA.q0.st+PA.q0.x)}
+   // 튀지 않는다: 한 화면(1/60초 x 4배속)에 움직이는 거리
+   reset();S.speed=4;wear([1,2,3,5,7]);for(const k in petCd)petCd[k]=0;let jump=0;for(let i=0;i<1500;i++){const w=Object.values(PA).map(a=>[a.x,a.y]);hp=1e30;for(let j=0;j<4;j++)step(1/60);Object.values(PA).forEach((a,j)=>w[j]&&(jump=Math.max(jump,Math.hypot(a.x-w[j][0],a.y-w[j][1]))))}A(jump<35,'튐 '+jump);
+   // 지원 몸짓은 수치를 바꾸지 않는다
+   reset();wear([12]);step(.01);const k=JSON.stringify(D);runT+=9;petHelp('def');A(PA.q0.st==='DEFEND'&&JSON.stringify(D)===k,'방어 몸짓');render();
+   S=fresh();save();return'양방향 전투와 펫 움직임 통과'}));await p.close();
+ }
+
  async function monsters(){ // 몬스터 50종의 배치, 그림, 고유 특성과 영웅 동작
   const p=await open(PHONE);await p.waitForTimeout(300);
   console.log(await p.evaluate(async()=>{
@@ -141,7 +177,7 @@ function engine(){
    // 우선순위: 궁극기 중에는 공격과 피격이 끼어들지 못하고, 스킬은 공격을 덮는다
    base();down=0;act=null;foe(50);play('attack');A(play('cast')&&act.k==='cast'&&!play('attack')&&!play('hit')&&play('ultimate')&&!play('cast')&&act.k==='ultimate','우선순위');act=null;
    // 공격 속도와 피해량은 동작 전과 같다: 닿는 장에서 숫자가 뜨고, 더블은 2번, 트리플은 3번
-   for(const [n,k] of[[1,'attack'],[2,'double'],[3,'triple']])for(const sp of[1,2,4]){base();S.speed=sp;S.auto=false;e=foe(50);e.hp=e.max=1e30;e.v=0;e.x=reach(e);D.fx=[];D.criticalChance=D.comboChance=D.extraHitChance=D.areaRange=0;D.weapon='physical';D.perk.extra={};D.triple=n===3?1:0;D.double=n===2?1:0;next=act=null;nums=[];atkT=1/D.attackSpeed;let hits=0,seen=0;const st=strike;strike=(...a)=>{hits++;A(act?.k===k&&Math.floor(act.t/act.T*act.n)===HERO_FRAMES[S.hero.on].hit[k][0],'닿는 장 '+k+' '+sp+'배 '+act?.k);return st(...a)};
+   for(const [n,k] of[[1,'attack'],[2,'double'],[3,'triple']])for(const sp of[1,2,4]){base();S.speed=sp;S.auto=false;e=foe(50);e.hp=e.max=1e30;e.v=0;e.x=HX+reach(e);D.fx=[];D.criticalChance=D.comboChance=D.extraHitChance=D.areaRange=0;D.weapon='physical';D.perk.extra={};D.triple=n===3?1:0;D.double=n===2?1:0;next=act=null;nums=[];atkT=1/D.attackSpeed;let hits=0,seen=0;const st=strike;strike=(...a)=>{hits++;A(act?.k===k&&Math.floor(act.t/act.T*act.n)===HERO_FRAMES[S.hero.on].hit[k][0],'닿는 장 '+k+' '+sp+'배 '+act?.k);return st(...a)};
     try{for(let i=0;i<Math.round(10/D.attackSpeed/.01)-1;i++){step(.01);for(const m of nums)if(!(m.d>0)&&!m.z0&&/^\D*\d/.test(m.s)&&m.c==='#fff'){m.z0=1;seen++}}}finally{strike=st}A(hits===9*n||hits===10*n,'타격 수 '+k+' '+hits);A(seen>=hits-n&&seen<=hits,'숫자 수 '+seen+'/'+hits)}
    // 출전을 바꾸면 새 그림이 올 때까지 앞 영웅 하나만 보이고, 온 뒤에는 새 영웅 하나만 보인다
    base();down=0;act=next=null;S.hero.own.elf_M={lv:1,g:0,p:0,open:true};pupImg('human_M');await PUP.human_M.p;foe(50);render();delete PUP.elf_M;S.ult.gauge=33;const keep=[S.stage,S.gold,S.level,JSON.stringify(S.gear)];A(setHero('elf_M').ok,'교체');render();A(cells.get('hero').id==='human_M','기다리는 동안');await PUP.elf_M.p;render();A(cells.get('hero').id==='elf_M'&&cells.size===2&&S.ult.gauge===33&&JSON.stringify(keep)===JSON.stringify([S.stage,S.gold,S.level,JSON.stringify(S.gear)]),'교체 뒤');
@@ -205,7 +241,7 @@ function engine(){
    reset();const kp=wear([5,4],[12,2]);add(9,1,{lock:true});add(9,1,{fav:true});S.pet.mode='boss';save();let y=load();eq([y.pet.items,y.pet.slots,y.pet.mode],[S.pet.items,S.pet.slots,'boss'],'다시 열기');const raw=JSON.parse(localStorage.getItem(KEY));raw.pet.items.push({id:kp[0].id,sp:'P01',r:1},{id:'z',sp:'P99',r:1},{id:'q',sp:'P02',r:9},null);raw.pet.slots=[kp[0].id,kp[0].id,'nope',5];localStorage.setItem(KEY,JSON.stringify(raw));y=load();eq([y.pet.items.length,y.pet.slots],[4,[kp[0].id,null,null,null,null]],'깨진 저장');
    delete raw.pet;delete raw.ult;delete raw.bal;delete raw.paid.pet;delete raw.dun.pet;raw.gold=5;raw.stage=raw.best=raw.safe=850;raw.hunt=1;localStorage.setItem(KEY,JSON.stringify(raw));y=load();eq([y.pet,y.ult.gauge,y.paid.pet,y.dun.pet.left,y.gold,y.best,y.bal,+y.hunt.toFixed(3)],[freshPet(),0,0,5,5,850,2,+(1/Math.sqrt(stageTune(850)[0])).toFixed(3)],'예전 저장');
    localStorage.removeItem(KEY);S=fresh();save();return'펫 통과'}));
-  assert(await p.evaluate(async()=>(await Promise.all(PET_IDS.map(async id=>{const i=new Image;i.src=petSrc(id);await i.decode();return i.width===1536&&i.height===256}))).every(Boolean)));await p.close();
+  assert(await p.evaluate(async()=>(await Promise.all(PET_IDS.map(async id=>{const i=new Image;i.src=petSrc(id);await i.decode();return i.width===384&&i.height===384}))).every(Boolean)));await p.close();
  }
 
  async function ults(){ // 궁극기 24종: 게이지, 수동 발동, 효과, 던전, 저장
@@ -535,6 +571,6 @@ function engine(){
   assert(await o2.evaluate(async()=>{for(let i=1;i<31;i++){const r=await fetch(`skills/skill_${String(i).padStart(3,'0')}.webp`),q=await fetch(`pets/pet_${String(i).padStart(3,'0')}.webp`);if(!r.ok||!q.ok)return false}return true}));await c.close();
  }
  const only=process.env.ONLY?.split(',');
- await Promise.all(Object.entries({monsters,pets,ults,upgrades,dungeons,heroes,rules,migrate,bot,tap,screens,offline}).filter(([k])=>!only||only.includes(k)).map(async([k,f])=>{await f().catch(e=>{console.error(k,e);process.exitCode=1});console.log(k,'끝')}));
+ await Promise.all(Object.entries({twoway,monsters,pets,ults,upgrades,dungeons,heroes,rules,migrate,bot,tap,screens,offline}).filter(([k])=>!only||only.includes(k)).map(async([k,f])=>{await f().catch(e=>{console.error(k,e);process.exitCode=1});console.log(k,'끝')}));
  assert.deepEqual(errs,[]);console.log(process.exitCode?'실패 있음':'모두 통과');await b.close();srv.closeAllConnections();srv.close();
 })().catch(e=>{console.error(e);process.exit(1)});

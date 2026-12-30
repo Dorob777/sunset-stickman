@@ -21,11 +21,11 @@ function skillRate(){return slotIds().reduce((a,id)=>a+infoRate(skillInfo(id,lvO
 
 /* ---------- 발동 ---------- */
 let allies=[],castT=0,vfx=[];
-const inRange=(e,r)=>e.x<view()+10&&(!r||e.x<HX+24+e.w*.36+r);
+const inRange=(e,r)=>seen(e)&&(!r||far(e)<reach(e)+r); // 앞뒤 어느 쪽이든 같은 거리까지 닿는다
 /* 스킬이 쓰는 동작. 그림만 정하고 피해는 스킬 값 그대로다 */
 const POSE_OF={slash:'heavy',spin:'triple',bolt:'cast',heal:'cast'};
 function castSkill(id,k=1,proc=false){
- const s=skillInfo(id,Math.max(1,lvOf(id))),q=s.q,el=q.el??'physical',hit=foes.filter(e=>inRange(e,s.range*(1+D.areaRange/100))).sort((a,b)=>a.x-b.x).slice(0,s.n);
+ const s=skillInfo(id,Math.max(1,lvOf(id))),q=s.q,el=q.el??'physical',hit=foes.filter(e=>inRange(e,s.range*(1+D.areaRange/100))).sort((a,b)=>(b===tgt)-(a===tgt)||nearer(a,b)).slice(0,s.n);if(hit[0])turn(hit[0]);
  play(POSE_OF[q.pose],{from:q.pose==='slash'?2:q.pose==='spin'?2:0});if(q.pose==='slash'&&hit[0])boom(hit[0]);addVfx(q.fx,hit,1+q.r*.12+awake(lvOf(id))*.15);skillSound(id);voice('skill');
  let dealt=0;const go=(w)=>{for(let i=0;i<s.hits;i++)for(const e of hit)dealt+=strike(e,s.dmg*w*k,{skill:true,proc:proc||i>0,el})||0};
  if(s.dmg){go(1);if(s.m.echo)go(s.m.echo)}
@@ -44,7 +44,7 @@ function stepAllies(dt){if(!allies.length)return;for(const a of allies){a.t-=dt;
 const ready_=id=>id&&lvOf(id)&&!(cds[id]>0)&&down<=0&&foes.length>0;
 function cast(i){
  const id=S.skill.slots[i];if(!ready_(id)||castT>0)return false;
- cds[id]=skillInfo(id,lvOf(id)).cd*(1-D.cooldownReduction/100);castT=SKILLCFG.lock;lastSkill=id;const [p,c]=D.perk.quickCast;if(Math.random()*100<p)cds[id]=Math.max(cds[id]*(1-c/100),skillInfo(id,lvOf(id)).cd*(1-GEAR.cap.cooldownReduction/100));castSkill(id);fire('skill',foes[0]);return true;
+ cds[id]=skillInfo(id,lvOf(id)).cd*(1-D.cooldownReduction/100);castT=SKILLCFG.lock;lastSkill=id;const [p,c]=D.perk.quickCast;if(Math.random()*100<p)cds[id]=Math.max(cds[id]*(1-c/100),skillInfo(id,lvOf(id)).cd*(1-GEAR.cap.cooldownReduction/100));castSkill(id);petHelp('cd');fire('skill',tgt??foes[0]);return true;
 }
 function wantCast(id){const s=skillInfo(id,lvOf(id)),t=s.q.type,near=foes.some(e=>inRange(e,40)),p=hp/D.maxHp*100;
  if(t==='heal')return p<SKILLCFG.auto.heal;
@@ -79,7 +79,10 @@ function loadSkill(s,d,ok){const k=d.skill;if(!k||typeof k!=='object')return;
  if(Array.isArray(k.lock))s.skill.lock=s.skill.slots.filter(id=>id&&k.lock.includes(id));if(Object.hasOwn(SKILL_AUTO.modes,k.mode??''))s.skill.mode=k.mode}
 
 /* ---------- 효과 그림: 실제 시간으로 움직이고, 동시에 14개까지만 그린다 ---------- */
-function addVfx([k,c],hit,z){if(vfx.length>13)vfx.shift();vfx.push({k,c,z,xs:hit.map(e=>[e.x,-e.h/2-(MOB[e.k].air||0)]),t:0,T:['rain','storm','ice','clock','divine','giant','void'].includes(k)?.75:.5,s:Math.floor(scroll*7)%1000})}
+/* 방향이 있는 효과는 오른쪽 기준으로 그리고, 왼쪽을 칠 때는 영웅을 축으로 통째로 뒤집는다(v.d). 양쪽을 함께 치면 쪽마다 하나씩 그린다. o: 효과가 나가는 자리(없으면 영웅) */
+const TWOWAY=['breath','storm','storms','rain','nova','void','ult'];
+function addVfx(kc,hit,z,o){const s=new Set(hit.map(side));if(s.size>1&&TWOWAY.includes(kc[0]))for(const d of s)putVfx(kc,hit.filter(e=>side(e)===d),z,o,d);else putVfx(kc,hit,z,o,hit[0]?side(hit[0]):face)}
+function putVfx([k,c],hit,z,o,d){const X=x=>d<0?2*HX-x:x;if(vfx.length>13)vfx.shift();vfx.push({k,c,z,d,o:o&&[X(o[0]),o[1]],lx:hit[0]?.x??HX,xs:hit.map(e=>[X(e.x),-e.h/2-(MOB[e.k].air||0)]),t:0,T:['rain','storm','ice','clock','divine','giant','void'].includes(k)?.75:.5,s:Math.floor(scroll*7)%1000})}
 /* 효과 그림: fx.webp의 256px 칸을 밝기만 쓰고 스킬 색으로 물들인다. 밝은 곳은 흰색으로 남아 빛나 보인다 */
 const FXN=['slash','impact','ring','bolt','ice','flame','pillar','tornado','dome','aura','smoke','void','clock','rays','blast','motes','rune'],FXI=new Image,fxC=new Map;FXI.src='fx.webp';
 function fxTint(n,c){const k=n+c,o=fxC.get(k);if(o)return o;const q=FXN.indexOf(n),t=document.createElement('canvas');t.width=t.height=256;const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(FXI,q%5*256,(q/5|0)*256,256,256,0,0,256,256);
@@ -97,11 +100,11 @@ const VFX={
  storm(v,p){const x=HX+40+p*110;spr('tornado',v.c,x,-80*v.z,130*v.z,160*v.z);const ic=iconCanvas(BY.weapon[1][2]);for(let i=0;i<5;i++){const a=p*9+i*1.257,r=70*v.z;g.save();g.translate(x+Math.cos(a)*r,-60+Math.sin(a)*r*.35);g.rotate(a*2.5);g.drawImage(ic,-17,-17,34,34);g.restore()}},
  nova(v,p){const x=v.xs[0]?.[0]??HX+90,R=(60+p*170)*v.z;spr('ring',v.c,x,-4,R*1.6,R*.45);spr('blast',v.c,x,-46,R,undefined,p*.4)},
  bolt(v,p){for(const [x] of v.xs){spr('bolt',v.c,x,-128,((p*8|0)%2?100:70)*v.z,262);spr('impact',v.c,x,-8,90*v.z,60*v.z)}},
- storms(v,p){g.fillStyle='#fff1a022';g.fillRect(0,-300,view(),300);for(let i=0;i<6;i++){const x=i<v.xs.length?v.xs[i][0]:HX+30+hash(i,v.s)*230,q=(p*3+i*.37)%1;spr('bolt',v.c,x,-140,(i%2?80:130)*v.z,290,0,1-q);spr('impact',v.c,x,-6,90*v.z,50*v.z,0,1-q)}},
- chain(v,p){let a=[HX+30,-50];for(const b of v.xs){link(a,b,v.c,((p*8|0)%2?46:64)*v.z);spr('impact',v.c,b[0],b[1],56*v.z);a=b}},
- rain(v,p){const ic=iconCanvas(BY.weapon[2][0]);for(let i=0;i<14;i++){const q=Math.min(1,Math.max(0,p*1.9-hash(i,v.s)*.9));if(!q)continue;const x=HX+36+hash(i,v.s+5)*220,y=mix(-280,-16,q);if(q<1)spr('pillar',v.c,x,y-46,16,90);else spr('impact',v.c,x,-6,54,30,0,1-p);g.save();g.globalAlpha*=q<1?1:1-Math.max(0,p-.8)*5;g.translate(x,y);g.rotate(2.36);g.drawImage(ic,-20,-20,40,40);g.restore()}},
+ storms(v,p){g.fillStyle='#fff1a022';g.fillRect(0,-300,view(),300);for(let i=0;i<6;i++){const x=i<v.xs.length?v.xs[i][0]:HX+30+hash(i,v.s)*(view()/2-30),q=(p*3+i*.37)%1;spr('bolt',v.c,x,-140,(i%2?80:130)*v.z,290,0,1-q);spr('impact',v.c,x,-6,90*v.z,50*v.z,0,1-q)}},
+ chain(v,p){let a=v.o??[HX+30,-50];for(const b of v.xs){link(a,b,v.c,((p*8|0)%2?46:64)*v.z);spr('impact',v.c,b[0],b[1],56*v.z);a=b}},
+ rain(v,p){const ic=iconCanvas(BY.weapon[2][0]);for(let i=0;i<14;i++){const q=Math.min(1,Math.max(0,p*1.9-hash(i,v.s)*.9));if(!q)continue;const x=HX+36+hash(i,v.s+5)*(view()/2-40),y=mix(-280,-16,q);if(q<1)spr('pillar',v.c,x,y-46,16,90);else spr('impact',v.c,x,-6,54,30,0,1-p);g.save();g.globalAlpha*=q<1?1:1-Math.max(0,p-.8)*5;g.translate(x,y);g.rotate(2.36);g.drawImage(ic,-20,-20,40,40);g.restore()}},
  ice(v,p){for(const [x] of v.xs.length?v.xs:[[HX+90]]){const h=125*v.z*Math.min(1,p*5);spr('smoke',v.c,x,-14,150*v.z,50*v.z,0,.6);spr('ice',v.c,x,-h/2+4,120*v.z,h)}},
- breath(v,p){const L=(80+250*Math.min(1,p*2.5))*Math.min(1.3,v.z);spr('flame',v.c,HX+26+L/2,-54+Math.sin(p*20)*4,L,120*Math.min(1.3,v.z))},
+ breath(v,p){const L=(80+250*Math.min(1,p*2.5))*Math.min(1.3,v.z);const [x,y]=v.o??[HX+26,-54],[u,w]=v.xs[0]??[x+90,y],r=v.o?Math.atan2(w-y,u-x):0;spr('flame',v.c,x+Math.cos(r)*L/2,y+Math.sin(r)*L/2+Math.sin(p*20)*4,L,120*Math.min(1.3,v.z),r)},
  pillar(v,p){for(const [x] of v.xs.length?v.xs:[[HX+90]]){spr('pillar',v.c,x,-150,130*v.z*Math.sin(Math.min(1,p*1.3)*3.14),310);spr('ring',v.c,x,0,(60+p*110)*v.z,(18+p*30)*v.z)}VFX.cross(v,p)},
  dome(v,p){spr('dome',v.c,HX,-62,165*v.z*Math.min(1,.7+p*2),undefined,0,.85)},
  aura(v,p){spr('aura',v.c,HX,-82*v.z,125*v.z,170*v.z,0,.7);spr('motes',v.c,HX,-50-p*50,110*v.z)},
@@ -113,12 +116,13 @@ const VFX={
  clock(v,p){const x=view()/2;spr('rays',v.c,x,-96,250*v.z,undefined,p,.4);spr('clock',v.c,x,-96,180*v.z,undefined,-p*.6)},
  giant(v,p){const x=v.xs[0]?.[0]??HX+110,q=Math.min(1,p*2.6),z=170*v.z,y=mix(-330,-z*.36,q*q),ic=iconCanvas(BY.weapon[5][3]);spr('pillar',v.c,x,-150,110*v.z,310,0,.7);g.save();g.translate(x,y);g.rotate(2.36);g.drawImage(ic,-z/2,-z/2,z,z);g.restore();if(q===1){spr('ring',v.c,x,0,(p-.3)*420,(p-.3)*110);spr('blast',v.c,x,-34,(90+p*70)*v.z)}}};
 function glow(x,y,R,c){const q=g.createRadialGradient(x,y,1,x,y,Math.max(2,R));q.addColorStop(0,c+'aa');q.addColorStop(1,c+'00');g.save();g.fillStyle=q;g.fillRect(x-R,y-R,R*2,R*2);g.restore()}
-function drawVfx(){for(const v of vfx){const p=v.t/v.T;g.save();g.globalAlpha=Math.min(1,(1-p)*2.5);VFX[v.k](v,p);g.restore()}}
+function drawVfx(){for(const v of vfx){const p=v.t/v.T;g.save();g.globalAlpha=Math.min(1,(1-p)*2.5);if(v.d<0){g.translate(2*HX,0);g.scale(-1,1)}VFX[v.k](v,p);g.restore()}}
 /* 소환수: 분신은 지금 영웅의 반투명한 모습, 병사는 몬스터 그림(puppet.js의 ALLY), 용은 스킬 아이콘 그림을 쓴다 */
 const DRAGON=new Image();DRAGON.src=skImg('S27');
+const allySide=a=>foes.length?a.k==='clone'?face:a.i%2?1:-1:1;
 function drawAllies(back){for(const a of allies){if((a.k==='dragon')===back)continue;const al=Math.min(1,a.t*2)*(a.k==='clone'?.5:1);
  if(a.k==='dragon'){if(PASS==='normal'){g.clearRect(HX-60,-210,84,84);continue}if(!DRAGON.width)continue;g.save();g.globalAlpha=al;g.translate(HX-18,-168+Math.sin(clock*3)*6);g.beginPath();g.arc(0,0,40,0,7);g.save();g.clip();g.drawImage(DRAGON,-44,-44,88,88);g.restore();g.lineWidth=4;g.strokeStyle='#ffb03c';g.stroke();g.restore();continue}
- const c=cells.get(a.k==='clone'?'hero':a);if(!c)continue;const x=HX+{clone:[-46,40,-70,64],bone:[-30,30,56,82,108],knight:[-44,-20,38,60]}[a.k][a.i];shadow(x,16);g.save();g.globalAlpha=al;g.translate(x+(a.sw>0?12:0),0);if(a.k==='clone')g.scale(.86,.86);drawPup(c);g.restore()}}
+ const c=cells.get(a.k==='clone'?'hero':a);if(!c)continue;const x=HX+{clone:[-46,46,-72,72],bone:[-34,34,-62,62,-90],knight:[-42,42,-68,68]}[a.k][a.i];shadow(x,16);g.save();g.globalAlpha=al;g.translate(x+(a.sw>0?12:0)*allySide(a),0);if(a.k==='clone')g.scale(.86,.86);drawPup(c);g.restore()}}
 
 /* 속성마다 음색이, 스킬마다 높이가 다르다. 겹쳐서 시끄러워지지 않게 간격을 둔다 */
 let sndT=0;const WAVE={physical:'square',fire:'sawtooth',cold:'sine',lightning:'sawtooth',holy:'triangle',dark:'square',wind:'sine',chaos:'sawtooth'};

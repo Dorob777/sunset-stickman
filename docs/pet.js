@@ -32,7 +32,7 @@ function petSkillText(p){const i=petInfo(p),e=i.q.e,h=i.hit,a=i.act,f=x=>pc(+x.t
 
 /* ---------- 주인공에게 주는 효과 ----------
    같은 효과를 모두 더하고 상한을 적용한 뒤, calc가 마지막에 한 번 곱한다. avg면 자동 발동 버프를 평균 가동률로 넣는다(자동 장착, 오프라인 사냥 속도 계산용) */
-let petBuffs=[],petCd={},petHot=[],petSw={};
+let petBuffs=[],petCd={},petHot=[];
 const petSum=list=>{const o={};for(const a of list)for(const k in a)o[k]=(o[k]??0)+a[k];for(const k in PETCFG.caps)if(o[k]>PETCFG.caps[k])o[k]=PETCFG.caps[k];return o};
 function petBonus(l,avg,live=[]){const i=l.map(petInfo),b=[...i.map(x=>x.amp),...live.map(x=>x.s)];if(avg)for(const x of i)if(x.act?.buff)b.push(Object.fromEntries(Object.entries(x.act.buff).map(([k,v])=>[k,v*Math.min(1,x.act.t/x.cd)])));
  const o=petSum(b);o.hits=i.filter(x=>x.hit).map(x=>({...x.hit,cd:x.cd,dot:x.hit.dots.reduce((a,d)=>a+d[1]*Math.min(1,d[2]/x.cd),0)}));
@@ -41,20 +41,23 @@ const petStats=(l=deck())=>calc({...heroBase(),amps:[petBonus(l,true)]},worn());
 
 /* ---------- 전투 ----------
    대기시간은 저마다 따로 돌고, 주인공이 살아 있을 때만 움직인다. 펫 공격은 proc이라 슬래쉬나 다른 효과를 다시 부르지 않는다 */
-function petTick(dt){for(const k in petSw)if((petSw[k]-=dt)<=0)delete petSw[k];
+function petTick(dt){
  for(const p of deck())petCd[p.id]=Math.max(0,(petCd[p.id]??petInfo(p).cd*.5)-dt);
  for(const h of petHot){heal(h.v*dt);h.t-=dt}petHot=petHot.filter(h=>h.t>0);
  if(petBuffs.length){petBuffs.forEach(b=>b.t-=dt);if(petBuffs.some(b=>b.t<=0)){petBuffs=petBuffs.filter(b=>b.t>0);recalc()}}}
+const petAim=h=>foes.filter(e=>inRange(e,h.range)).sort((a,b)=>(b===tgt)-(a===tgt)||nearer(a,b)); // 어느 쪽이든 닿는 적을 가까운 순으로. 주인공이 치는 적이 먼저다
 function petAct(){for(const p of deck()){if(petCd[p.id]>0||!foes.length)continue;const i=petInfo(p),h=i.hit,a=i.act;
- if(h){const l=foes.filter(e=>inRange(e,h.range)).sort((a,b)=>a.x-b.x).slice(0,h.n);if(!l.length)continue;petGo(p,i,l);
+ if(h){const l=petAim(h).slice(0,h.n);if(!l.length)continue;petGo(p,i,l);
   for(let k=0;k<h.hits;k++)for(const e of l)strike(e,h.dmg,{pet:true,proc:true,el:h.el,pen:h.pen,more:h.boss});
   for(const e of l){for(const d of h.dots)inflict(e,d[0],d[2],d[1]/STATUS[d[0]].dps);if(h.st&&roll(h.st[2]))inflict(e,h.st[0],h.st[1])}}
  else if(a){if((a.heal||a.hot)&&hp>=D.maxHp||!foes.some(e=>inRange(e,40)))continue;petGo(p,i,[]);
   if(a.heal)heal(a.heal);if(a.barrier)barrier=Math.max(barrier,Math.min(D.maxHp,D.maxHp*a.barrier/100*D.barrier));
   if(a.hot)petHot=[...petHot.filter(x=>x.id!==p.id),{id:p.id,v:a.hot,t:a.t}];
   if(a.buff){petBuffs=[...petBuffs.filter(x=>x.id!==p.id),{id:p.id,s:a.buff,t:a.t}];recalc()}}}}
-function petGo(p,i,l){if(!i.cd)return;petCd[p.id]=i.cd;petSw[p.id]=.4;addVfx(i.q.e.fx,l,.7+p.r*.08);petSound(i.q)}
-const petRest=()=>{petBuffs=[];petHot=[];petSw={}};
+function petGo(p,i,l){if(!i.cd)return;petCd[p.id]=i.cd;const a=PA[p.id],Z=petCellSize(p.sp);
+ if(a){if(!l.length)petDo(p,i.act.heal||i.act.hot?'HEAL':i.act.barrier?'DEFEND':'BUFF');else{if(a.st!=='ATTACK')petDo(p,'ATTACK',l[0]);a.e=l[0];a.t=Math.max(a.t,PETVIS.attack*.4);a.face=Math.sign(l[0].x-HX-a.x)||1}} // 피해가 들어가는 순간과 몸이 닿는 순간을 맞춘다
+ addVfx(i.q.e.fx,l,.7+p.r*.08,a&&l.length?[HX+a.x+a.face*Z*.35,-a.y-Z*.5]:undefined);petSound(i.q)}
+const petRest=()=>{petBuffs=[];petHot=[]};
 let petSnd=0;function petSound(q){if(!S.sound||!ac||ac.state!=='running'||ac.currentTime<petSnd)return;const t=ac.currentTime;petSnd=t+.5;tone_(t,(q.type==='atk'?520:760)*2**(q.no%10/12),q.type==='atk'?.6:1.5,.12,.022,q.type==='atk'?'square':'sine')}
 function tone_(t,f,k,d,v,type){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*k,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.0004,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d)}
 
@@ -109,30 +112,6 @@ function loadPet(s,d,ok){const x=d.pet;if(!x||typeof x!=='object')return;const s
  const used=new Set;if(Array.isArray(x.slots))x.slots.slice(0,PETCFG.maxEquippedPets).forEach((id,i)=>{const p=s.pet.items.find(p=>p.id===id);if(p&&!used.has(p.sp)){used.add(p.sp);s.pet.slots[i]=id}});
  for(const k of['pulls','fusions'])if(ok(x[k]))s.pet[k]=Math.floor(x[k]);for(const k of['sums','fuses'])if(Array.isArray(x[k]))s.pet[k]=x[k].slice(-PETCFG.history);
  if(Object.hasOwn(PET_MODES,x.mode??''))s.pet.mode=x.mode;if([0,1,2,3,4].includes(x.top))s.pet.top=x.top}
-
-/* ---------- 그림 ----------
-   pets/pet_001.webp: 256px 칸 6개(대기 2, 이동 2, 공격, 스킬). 못 받았으면 색 동그라미로 대신한다 */
-const petImgs={},petGlow={};
-function petImg(sp){if(!petImgs[sp]){const i=petImgs[sp]=new Image();i.onload=()=>i.ok=i.width>=1536;i.src=petSrc(sp)}return petImgs[sp]}
-const glowOf=r=>petGlow[r]??=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),q=x.createRadialGradient(48,48,6,48,48,47);q.addColorStop(0,rcol(r)+'cc');q.addColorStop(.55,rcol(r)+'55');q.addColorStop(1,rcol(r)+'00');x.fillStyle=q;x.fillRect(0,0,96,96);return c})();
-/* 발밑 가운데가 원점. z: 화면 크기 */
-function petDraw(sp,frame,z){const i=petImg(sp);
- if(PASS==='normal'){g.save();g.globalCompositeOperation='destination-out';if(i.ok)g.drawImage(i,frame*256,0,256,256,-z/2,-z*.92,z,z);else{g.beginPath();g.arc(0,-z*.42,z*.36,0,7);g.fill()}g.restore();return}
- if(i.ok)return g.drawImage(i,frame*256,0,256,256,-z/2,-z*.92,z,z);g.fillStyle=PET_TYPE[PETS[sp].type].c;g.beginPath();g.arc(0,-z*.42,z*.36,0,7);g.fill();text(PETS[sp].n[0],0,-z*.32,z*.4,'#fff')}
-const PET_AT=[[-40,50],[-40,0],[-70,72],[-70,3],[-82,38]]; // 칸마다 주인공에서 떨어진 자리 [x, 높이]
-function petFrame(mv,q,sw,walk){return sw>.2?5:sw>0?4:mv==='fly'?2+(Math.sin(q*9)>0):walk&&mv!=='float'?2+(Math.sin(q*(mv==='run'?15:10))>0):(q*.35)%1<.06?1:0}
-function drawPets(){
- if(PASS==='ao')return;const z=90*PETCFG.size*1.32; // 그림 칸의 여백만큼 키운다
- S.pet.slots.forEach((id,i)=>{const p=id&&petById(id);if(!p)return;const q=PETS[p.sp],[dx,dy]=PET_AT[i],k=clock+i*.7,sw=down>0?0:petSw[id]??0,air=q.mv==='fly'||q.mv==='float',walk=!foes.length,jump=q.type==='atk'&&sw?16*Math.sin(Math.PI*(1-sw/.4)):0;
-  const y=-dy-(air?6+5*Math.sin(k*(q.mv==='fly'?4:2)):walk?2*Math.abs(Math.sin(k*10)):0);g.save();g.translate(HX+dx+jump,y);
-  if(PASS!=='normal'){if(p.r){const R=z*(.5+p.r*.05)*(1+.05*Math.sin(k*4));g.globalAlpha=.35+p.r*.11;g.drawImage(glowOf(p.r),-R,-z*.42-R,R*2,R*2);g.globalAlpha=1}
-   if(dy>9&&!air){g.fillStyle='#fff1dccc';for(const [x,w] of[[-z*.2,.18],[0,.25],[z*.22,.17]]){g.beginPath();g.ellipse(x,2,z*w,z*.09,0,0,7);g.fill()}}else if(dy<20){g.fillStyle='#14061850';g.beginPath();g.ellipse(0,-y-dy+1,z*.28,3,0,0,7);g.fill()}
-   if(p.r===5&&!calm){g.strokeStyle='#ffd23c';g.lineWidth=1.8;g.globalAlpha=.8;g.setLineDash([5,6]);g.lineDashOffset=-k*22;g.beginPath();g.ellipse(0,-z*.4,z*.5,z*.5,0,0,7);g.stroke();g.setLineDash([]);g.globalAlpha=1}}
-  petDraw(p.sp,petFrame(q.mv,k,sw,walk),z);g.restore()})}
-/* 펫 던전의 보스: 같은 그림을 크게, 왼쪽을 보게 */
-function drawPetBoss(e){const q=PETS[e.pet],z=e.h*1.25,air=q.mv==='fly'||q.mv==='float';if(PASS==='ao')return;if(air)g.translate(0,-10-6*Math.sin(clock*3));
- if(PASS!=='normal'){const c=DUN_DIFF[dg?.d??0].c;g.save();g.globalAlpha=.3+.1*Math.sin(clock*4);g.fillStyle=c;for(let i=0;i<(dg?.d??0)*4+4;i++){const a=i*1.57/((dg?.d??0)+1)+clock*.8;g.beginPath();g.arc(Math.cos(a)*z*.52,-z*.42+Math.sin(a)*z*.45,3.5+(dg?.d??0)*1.5,0,7);g.fill()}g.restore()}
- g.scale(-1,1);petDraw(e.pet,petFrame(q.mv,clock,e.sw>.05?.1:0,e.walk),z);if(e.hit>0&&PASS!=='normal'){g.globalAlpha=.45;g.globalCompositeOperation='lighter';petDraw(e.pet,0,z);g.globalAlpha=1;g.globalCompositeOperation='source-over'}}
 
 /* ---------- 화면 ---------- */
 const petPic=sp=>`<i class="pp" style="background-image:url(${petSrc(sp)})"></i>`;

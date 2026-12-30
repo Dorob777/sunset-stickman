@@ -52,7 +52,7 @@ function enterDun(k){
  const back=killed;ultEnter();moveTo(S.stage);dungeon=true;run=.6;hp=D.maxHp;hst={};
  dg={k,G,d,id,day:S.dun.day,back,world:q.world[d],eq:dLevel(G),time:DUN[q.time],killed:0,total:q.waves?.[d][0]??0,scale:dScale(k,G),boss:null};
  if(k==='hero')dg.hero=HERO_IDS[Math.floor(Math.random()*HERO_IDS.length)];
- else if(k==='pet'){dg.pet=PET_IDS[Math.floor(Math.random()*PET_IDS.length)];petImg(dg.pet);dg.pick=petBoss(dg.pet)}else dg.pick=k==='gold'?q.boss[0]:pick(q.boss.filter(b=>b.d.includes(d)),()=>1);
+ else if(k==='pet'){dg.pet=PET_IDS[Math.floor(Math.random()*PET_IDS.length)];pupImg(dg.pet);dg.pick=petBoss(dg.pet)}else dg.pick=k==='gold'?q.boss[0]:pick(q.boss.filter(b=>b.d.includes(d)),()=>1);
  const h=dg.hero??dg.pick.hero;if(h)pupImg(h); // 보스 그림을 미리 받는다
  note=q.n;noteT=1.6;return{ok:true}}
 /* 던전을 끝내고 일반 사냥으로 돌아온다. 사냥하던 스테이지와 처치 수는 그대로다 */
@@ -67,7 +67,7 @@ function spawnDun(){
  const q=DUNGEONS[dg.k],left=dg.total-dg.killed;
  if(left>0){const mix=q.waves[dg.d][1];foes=Array.from({length:Math.min(PACK,left)},(_,i)=>{const m=pick(q.mobs,()=>1);return scaled(m[0],pick(Object.keys(mix),k=>mix[k]),i,(dg.d?DUN_DIFF[dg.d].ko:'')+m[1])})}
  else{const h=dg.hero??dg.pick.hero,p=dg.pick,name=dg.hero?heroName(h):(dg.k==='gold'?DUN_DIFF[dg.d].ko:'')+(p.n??p[1]);
-  const e=scaled(h?'orc':p.mob??p[0],'boss',0,name);if(h){e.h=heroH(h)*1.15;e.w=e.h*.95;e.el=dg.world.el;e.look={id:h}}if(dg.pet){e.pet=dg.pet;e.h=112+dg.d*10;e.w=e.h*.8;e.el=PETS[dg.pet].el==='physical'?null:PETS[dg.pet].el??dg.world.el}
+  const e=scaled(h?'orc':p.mob??p[0],'boss',0,name);if(h){e.h=heroH(h)*1.15;e.w=e.h*.95;e.x=enter(e.w,0);e.el=dg.world.el;e.look={id:h}}if(dg.pet){e.pet=dg.pet;e.h=112+dg.d*10;e.w=e.h*.8;e.el=PETS[dg.pet].el==='physical'?null:PETS[dg.pet].el??dg.world.el}
   foes=[makeBoss(e,dg.hero?heroTrait(dg.hero,{lv:1,g:dTier(dg.G)}):null,p)];dg.boss=e;note=name;noteT=1.6}
  if(D.shield)barrier=Math.max(barrier,D.maxHp*GEAR.waveBarrier/100*D.barrier)}
 /* 펫 보스: 그 펫의 기술 이름과 속성으로 싸운다. 공격형은 특수 공격이 잦고, 방어형은 보호막이 두껍고, 버프형은 상태이상을 건다 */
