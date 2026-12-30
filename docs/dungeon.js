@@ -54,7 +54,7 @@ function enterDun(k){
  if(k==='hero')dg.hero=HERO_IDS[Math.floor(Math.random()*HERO_IDS.length)];
  else if(k==='pet'){dg.pet=PET_IDS[Math.floor(Math.random()*PET_IDS.length)];petImg(dg.pet);dg.pick=petBoss(dg.pet)}else dg.pick=k==='gold'?q.boss[0]:pick(q.boss.filter(b=>b.d.includes(d)),()=>1);
  const h=dg.hero??dg.pick.hero;if(h)pupImg(h); // 보스 그림을 미리 받는다
- dunArt(k,d);note=q.n;noteT=1.6;return{ok:true}}
+ note=q.n;noteT=1.6;return{ok:true}}
 /* 던전을 끝내고 일반 사냥으로 돌아온다. 사냥하던 스테이지와 처치 수는 그대로다 */
 function leaveDun(won){const o=dg;ultLeave(won);dg=null;dungeon=false;moveTo(S.stage);killed=o.back;down=0;hp=D.maxHp;hst={};barrier=0;allies=[];note='';noteT=0;return o}
 function failDun(why){if(!dg)return;const o=leaveDun(),x=S.dun[o.k];S.dun.active=null;if(DUN.consumeAttemptOnFailure&&o.day===S.dun.day)x.left=Math.max(0,x.left-1);save();dunResult({fail:why,k:o.k,G:o.G})}
@@ -107,17 +107,6 @@ function bossTick(e,dt){const b=e.b;for(const k in b.cd)b.cd[k]-=dt;if(b.buffs.l
  if(b.spT<=0){b.spT=b.q.every*b.fast*(1-Math.min(.2,b.s.perk.quickCast[0]*b.s.perk.quickCast[1]/1e3));e.sw=.35;shake=.3;addVfx(['nova',DUN_DIFF[dg.d].c],[{x:HX,h:70,k:'orc'}],1.2);
   takeHit(e.atk*b.q.mult*boost(b.s.skillDamage),e);foeInflict(b.st,70);bossFire(e,'skill')}}
 
-/* ---------- 그림 ---------- */
-const dunImgs={},dunArtURL=(k,d)=>`dungeons/dungeon_${k}_${DUN_DIFF[d].id}.png`;
-/* 배경 그림. 아직 없거나 못 받았으면 world의 색과 물체로 그린 임시 배경이 나온다 */
-function dunArt(k,d){const u=dunArtURL(k,d);if(!dunImgs[u]){const i=dunImgs[u]=new Image();i.onload=()=>{i.ok=true;if($('dun').open)dunUI()};i.src=u}return dunImgs[u].ok?dunImgs[u]:null}
-/* 세 겹을 서로 다른 빠르기로 민다. [그림 y, 높이, 화면 높이, 바닥 위치, 빠르기] */
-function dunLayers(x,img,w,gy,u,off){for(const [y,h,zh,dy,sp] of[[0,320,gy+2,0,.08],[320,256,178*u,3*u,.3],[576,192,118*u,9*u,.6]]){const k=zh/h,tw=1024*k,t=((off*sp*u)%tw+tw)%tw;for(let X=-t;X<w;X+=tw)x.drawImage(img,0,y+1,1024,h-2,X,gy+dy-zh,tw+.5,zh);
- if(y===320){const q=x.createLinearGradient(0,gy-zh,0,gy);q.addColorStop(0,dgHaze(img)+'00');q.addColorStop(1,dgHaze(img)+'66');x.fillStyle=q;x.fillRect(0,gy-zh,w,zh)}}
- x.fillStyle='#140a1830';x.fillRect(-9,0,w+18,gy)} // 인물이 묻히지 않게 배경을 눌러 준다
-const dgHaze=i=>/hell/.test(i.src)?'#5a1410':/nightmare/.test(i.src)?'#2a1a4a':'#4a3420';
-const dunPics={};
-function dunPic(k,d){const i=dunArt(k,d);if(!i)return'';return dunPics[k+d]??=(()=>{const c=document.createElement('canvas');c.width=720;c.height=200;dunLayers(c.getContext('2d'),i,720,196,1.05,260);return c.toDataURL('image/jpeg',.85)})()}
 /* ---------- 화면 ---------- */
 let dunK='gold',dunD=0,dunAt=0; // dunAt: 결과 창이 뜬 시각. 빠르게 두 번 눌러 다음 버튼까지 눌리지 않게 한다
 const dgBoss=()=>dg&&foes.find(e=>e.b);
@@ -125,14 +114,14 @@ function dunHud(){const e=dgBoss(),t=`남은 시간 ${Math.max(0,Math.ceil(dg.ti
 function rewardText(k,G,n=1){return k==='gold'?`${fmt(dGold(G)*n)} 골드`:k==='equipment'?`장비 ${DUN.equipmentRewardCounts[dDiff(G)]*n}개 (Lv.${dLevel(G)})`:k==='pet'?`펫 ${DUN.petDungeonRewardCounts[dDiff(G)]*n}마리`:`영웅 조각 ${dShard(G)*n}개`}
 function dunBtns(k){const o=S.dun[k],q=dunState(k),off=n=>canSweep(k,n)?'':'disabled';return`<div class="act"><button data-go="${k}" ${q.next&&o.left&&!dungeon?'':'disabled'}>${q.next?`${dName(q.next)} 도전`:'모든 스테이지 클리어'}</button></div><div class="act"><button class="alt" data-sw="1" data-k="${k}" ${off(1)}>1회 소탕</button><button class="alt" data-sw="5" data-k="${k}" ${off(5)}>5회 소탕</button><button class="alt" data-sw="all" data-k="${k}" ${off(o.left)}>전체 ${o.left}회 소탕</button></div>`}
 function dunUI(){
- $('dunl').innerHTML=DUN_KEYS.map(k=>{const q=DUNGEONS[k],o=S.dun[k],s=dunState(k),d=dDiff(s.next||o.best);return`<div class="dc" style="--c:${DUN_DIFF[d].c}"><button class="dp" data-k="${k}" data-see="1" style="background-image:url(${dunPic(k,d)})"><b>${q.n}</b><small>${q.en} · 자세히</small></button>
+ $('dunl').innerHTML=DUN_KEYS.map(k=>{const q=DUNGEONS[k],o=S.dun[k],s=dunState(k),d=dDiff(s.next||o.best);return`<div class="dc" style="--c:${DUN_DIFF[d].c}"><button class="dp" data-k="${k}" data-see="1" style="background-image:url(${sceneURL(k,d)})"><b>${q.n}</b><small>${q.en} · 자세히</small></button>
  <p>최고 <b>${o.best?dName(o.best):'없음'}</b><span>오늘 ${o.left}/${DUN.dailyAttemptsPerDungeon}회</span></p><div class="ga"><i style="width:${o.best/DUN.maxStagePerDungeon*100}%;background:var(--c)"></i></div><small>전체 진행 ${o.best.toLocaleString()} / ${DUN.maxStagePerDungeon.toLocaleString()} (${pc(o.best/DUN.maxStagePerDungeon*100)})</small>
  <p><small>${o.best?`소탕 보상(1회): ${rewardText(k,o.best)}`:'소탕은 Stage 1을 클리어하면 열려요'}</small></p>${s.next?`<p><small>다음 보상: ${rewardText(k,s.next)}</small></p>`:''}${dunBtns(k)}</div>`}).join('');dunTime();
  $('keydun').innerHTML=`강화석 던전 (열쇠 ${S.keys}/${DUNGEON.keys})<small>강화석 ${DUNGEON.stones}개와 장비 ${DUNGEON.count}개</small>`;if($('dund').open)dunDetail()}
 const dunTime=()=>{for(const id of['duntime','dundt'])if($(id))put($(id),`다음 초기화까지 ${untilReset()} (한국 시간 0시)`)};
 function dunDetail(){const k=dunK,d=dunD,q=DUNGEONS[k],o=S.dun[k],s=dunState(k),N=DUN.stagesPerDifficulty,lock=d>s.open,G=lock||s.per[d]>=N?d*N+(lock?1:N):o.best+1,x=dScale(k,G),b=DUN_BOSS[d];
  put($('dundn'),q.n);$('dundb').innerHTML=`<div class="act">${DUN_DIFF.map((t,i)=>`<button data-d="${i}" class="dt" aria-pressed="${i===d}" style="--c:${t.c}">${i>s.open?'🔒 ':''}${t.n}</button>`).join('')}</div>
- <div class="dp big" style="--c:${DUN_DIFF[d].c};background-image:url(${dunPic(k,d)})"><b>${DUN_DIFF[d].n}</b><small>${s.per[d].toLocaleString()} / ${N.toLocaleString()} 클리어</small></div><div class="ga"><i style="width:${s.per[d]/N*100}%;background:${DUN_DIFF[d].c}"></i></div>
+ <div class="dp big" style="--c:${DUN_DIFF[d].c};background-image:url(${sceneURL(k,d)})"><b>${DUN_DIFF[d].n}</b><small>${s.per[d].toLocaleString()} / ${N.toLocaleString()} 클리어</small></div><div class="ga"><i style="width:${s.per[d]/N*100}%;background:${DUN_DIFF[d].c}"></i></div>
  ${lock?`<p>🔒 ${DUN_DIFF[d-1].n} Stage ${N.toLocaleString()}을 클리어하면 열려요.</p>`:''}
  <h3>몬스터 (Stage ${dStage(G).toLocaleString()})</h3><p><small>${k==='gold'?`${q.mobs.map(m=>m[1]).join(', ')} ${q.waves[d][0]}마리(${Object.keys(q.waves[d][1]).map(m=>KIND[m].n).join('·')})와 보스 ${DUN_DIFF[d].ko}황금 골렘`:k==='equipment'?`보스 1명: ${q.boss.filter(b=>b.d.includes(d)).map(b=>b.n).join(', ')}`:k==='pet'?`보스 1마리: 펫 30종 중 하나가 거대해져서 같은 확률로 나와요. 공격형은 특수 공격이 잦고, 방어형은 보호막이 두꺼워요`:`영웅 24명 중 한 명이 같은 확률로 나와요. 종족 기본 패시브${dTier(G)?`와 초월 패시브 ${Array.from({length:dTier(G)},(_,i)=>tierName(i+1)).join('·')}`:''}`}. 제한 시간 ${DUN[q.time]}초(게임 시간).<br>몬스터 배율: 체력 x${fmt(x.hp/q.base[0])}, 공격력 x${fmt(x.atk/q.base[1])}, 방어력 x${fmt(x.def/q.base[2])}${b.every?`<br>보스: ${b.every}초마다 특수 공격, 받는 피해 -${b.cut}%, 보호막 ${b.shield}%${b.again?'(체력 절반에서 한 번 더)':''}, 상태이상 저항 ${b.res}%`:''}</small></p>
  <h3>보상 (Stage ${dStage(G).toLocaleString()})</h3><p>${rewardText(k,G)}</p>${k==='equipment'||k==='pet'?`<table class="cmp dr"><tr><th>Stage</th>${RARITIES.map(r=>`<td style="color:${RARITY[r].color}">${RARITY[r].n}</td>`).join('')}</tr>${DUN.equipmentRates[d].map((l,i)=>`<tr class="${i===Math.floor((dStage(G)-1)/250)?'here':''}"><th>${i*250+1}~</th>${l.map(v=>`<td>${v}%</td>`).join('')}</tr>`).join('')}</table>`:k==='hero'?'<p><small>직접 이기면 그 보스의 조각을, 소탕하면 무작위 영웅의 조각을 받아요.</small></p>':''}

@@ -419,44 +419,13 @@ const cv=$('cv');let g,W=360,H=300,U=1,HUD=0,sharp=2;
 const view=()=>W/U;
 function size(){const d=Math.min(sharp,devicePixelRatio||1);W=cv.clientWidth||360;H=cv.clientHeight||300;cv.width=AC.width=W*d;cv.height=AC.height=H*d;NC.width=OC.width=W;NC.height=OC.height=H;ag.setTransform(cv.width/W,0,0,cv.height/H,0,0);for(const c of[ng,og])c.setTransform(NC.width/W,0,0,NC.height/H,0,0);U=Math.min(H/250,W/310);HUD=$('ctl').offsetTop+$('ctl').offsetHeight+8}
 
-/* 절차적 노이즈: 값 노이즈를 옥타브로 쌓는다. per를 주면 그 주기로 이어 붙는다 */
 const hash=(x,y)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 const mix=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
-function noise(x,y,per=1e6){
- const i=Math.floor(x),j=Math.floor(y),u=ease(x-i),v=ease(y-j),w=n=>((n%per)+per)%per;
- return mix(mix(hash(w(i),w(j)),hash(w(i+1),w(j)),u),mix(hash(w(i),w(j+1)),hash(w(i+1),w(j+1)),u),v);
-}
-function fbm(x,y,oct,per=1e6){let s=0,a=.5,n=0;for(let o=0;o<oct;o++){s+=a*noise(x+o*per,y+o*per,per);n+=a;a*=.5;x*=2;y*=2;per*=2}return s/n}
-/* f(u,v)는 [r,g,b,a]를 준다. 질감은 시작할 때 한 번만 만든다 */
-function tile(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),d=x.createImageData(w,h);
- for(let j=0;j<h;j++)for(let i=0;i<w;i++)d.data.set(f(i,j),(j*w+i)*4);x.putImageData(d,0,0);return c}
-const relief=(k,z,s)=>tile(z,z,(i,j)=>{const q=k/z,e=fbm(i*q,j*q,5,k)-fbm((i+2)*q,(j-2)*q,5,k),v=e*s;return v>0?[255,235,205,Math.min(150,v)]:[20,5,25,Math.min(170,-v)]});
-const pat=c=>ag.createPattern(c,'repeat');
-const ROCK=pat(relief(6,256,1500)), SOIL=pat(relief(16,256,900));
-const CLOUD=tile(512,160,(i,j)=>{const n=fbm(i/64,j/26,5,8),f=Math.sin(Math.PI*j/160);return[255,241,220,Math.max(0,Math.min(1,(n-.47)*4))*f*210]});
-
-/* 재질 타일: 노이즈 높이의 기울기로 노멀을, 다른 노이즈로 러프니스를 만든다 */
-const matter=(z,k,bump,hgt,rough)=>pat(tile(z,z,(i,j)=>{const q=k/z,h=hgt(i*q,j*q);
- const c=d=>Math.max(8,Math.min(247,128+d*bump));return[c(h-hgt((i+1)*q,j*q)),c(h-hgt(i*q,(j+1)*q)),255*rough(i*q,j*q),255]}));
-const ROCK_N=matter(256,6,1700,(x,y)=>fbm(x,y,5,6),(x,y)=>.75+.25*fbm(x,y,3,6));
-const SOIL_N=matter(256,16,1100,(x,y)=>fbm(x,y,4,16),(x,y)=>Math.max(.34,Math.min(1,.74+(fbm(x/4,y/4,3,4)-.42)*4))); // 낮은 값 = 젖은 땅
-// 차폐 타일: 주변 평균보다 낮은 틈일수록 어둡다
-const cavity=(k,s)=>pat(tile(256,256,(i,j)=>{const x=i*k/256,y=j*k/256,v=255*Math.max(.3,Math.min(1,.9+(fbm(x,y,5,k)-fbm(x,y,2,k))*s));return[v,v,v,255]}));
-const ROCK_AO=cavity(6,4.5), SOIL_AO=cavity(16,3.5);
-
-function ridge(col,y,h,w,sp,seed){
- g.fillStyle=PASS==='ao'?'#0000':PASS==='normal'?'#8080f0':col;g.beginPath();g.moveTo(-9,H);
- const off=scroll*sp*U;
- for(let x=-9;x<=W+12;x+=3){const n=fbm((x+off)/(w*U),seed,5);g.lineTo(x,y-h*U*(1-Math.abs(2*n-1)*1.9))}
- g.lineTo(W+12,H);g.closePath();g.fill();
- g.save();g.clip();g.translate(-off,0);if(PASS!=='albedo'){g.fillStyle={bake:ROCK,normal:ROCK_N,ao:ROCK_AO}[PASS];g.fillRect(off-9,0,W+24,H)}g.restore();
-}
 function line(...p){g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()}
 
 /* ---------- 인물: art/sheet.png에서 잘라 낸 그림 ---------- */
-function tone(c,k){return'#'+[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16);return Math.round(k<0?v*(1+k):v+(255-v)*k).toString(16).padStart(2,'0')}).join('')}
 const SHEET={};
-const ready=Promise.all([(async()=>{const i=new Image();i.src='items.webp';await i.decode();SHEET.i=i})(),(async()=>{pupImg(S.hero.on);await PUP[S.hero.on].p;heroOn=S.hero.on})()]);
+const ready=Promise.all([(async()=>{const i=new Image();i.src='items.webp';await i.decode();SHEET.i=i})(),(async()=>{pupImg(S.hero.on);await PUP[S.hero.on].p;heroOn=S.hero.on})(),sceneArt().decode().catch(()=>{})]);
 const heroTop=()=>heroH(heroOn)+14;
 function monster(e){const p=e.sw>0?Math.sin(Math.PI*(1-e.sw/.25)):0;g.translate(-p*(e.boss?20:15),0);if(e.pet)return drawPetBoss(e);
  const c=cells.get(e.key??e),air={wing:10,float:4}[MON[e.a]?.[2]];if(!c)return;if(!e.look&&air)g.translate(0,-air-air*.5*Math.sin(clock*4+e.n));drawPup(c,e.hit>0)}
@@ -464,7 +433,6 @@ function shadow(x,r){if(MAP())return;g.fillStyle='#14061860';g.beginPath();g.ell
 function bar(x,y,w,r,c){if(PASS==='ao')return;if(PASS==='normal'){g.clearRect(x-1,y-1,w+2,7);return}g.fillStyle='#2a1230';g.fillRect(x-1,y-1,w+2,7);g.fillStyle=c;g.fillRect(x,y,w*Math.max(0,r),5)}
 function text(s,x,y,z,c){if(PASS==='normal')return;z=Math.max(10,z*.84);g.font=z<15?`700 ${z}px sans-serif`:z+"px 'Black Han Sans',sans-serif"; // 작은 글자는 제목 글꼴로 읽기 어렵다
  g.textAlign='center';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#2a1230';g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
-function haze(y,h,c){if(PASS==='normal'){g.save();g.globalCompositeOperation='destination-out';const q=g.createLinearGradient(0,y-h,0,y);q.addColorStop(0,'#0000');q.addColorStop(1,'#0009');g.fillStyle=q;g.fillRect(-9,y-h,W+18,h);g.restore();return}const q=g.createLinearGradient(0,y-h,0,y);q.addColorStop(0,c+'00');q.addColorStop(1,c+'90');g.fillStyle=q;g.fillRect(-9,y-h,W+18,h)}
 function actors(){
  for(const e of dead){g.save();g.globalAlpha=Math.min(1,e.t/.4);g.translate(e.x+(.7-e.t)*50,0);g.rotate(Math.min(1.3,(.7-e.t)*3));monster({...e,sw:0,hit:0,walk:false,key:e});g.restore()}
  for(const e of [...foes].reverse()){
@@ -480,26 +448,13 @@ function actors(){
   g.fillStyle=STATUS[trait(o.e,'shoot')]?.color??'#8b3df0';g.beginPath();g.arc(o.x,-42,8,0,7);g.fill();g.fillStyle='#f3e2ff';g.beginPath();g.arc(o.x,-42,4,0,7);g.fill()}
 }
 function draw(){
- const p=world().sky, gy=H*.88, art=dg&&dunArt(dg.k,dg.d),bg=sceneArt();
+ const gy=H*.88;
  g.save();if(shake>0&&!calm)g.translate(Math.sin(clock*90)*4,0);
- if(bg){if(PASS!=='normal')sceneBack(bg,gy)}else if(art){if(PASS!=='normal')dunLayers(g,art,W,gy,U,scroll)}else{
- if(PASS!=='normal'){const k=g.createLinearGradient(0,0,0,gy);k.addColorStop(0,p[0]);k.addColorStop(1,p[1]);g.fillStyle=k;g.fillRect(-9,0,W+18,H);
- const sx=W*.68,sy=H*.4,R=40*U,gl=g.createRadialGradient(sx,sy,R*.8,sx,sy,R*3.4);gl.addColorStop(0,'#fff1dcb0');gl.addColorStop(1,'#fff1dc00');g.fillStyle=gl;g.fillRect(-9,0,W+18,H);
- g.fillStyle='#fff6e6';g.beginPath();g.arc(sx,sy,R,0,7);g.fill();
- const cw=512*U*.9,cx=-((scroll*.05*U+clock*3)%cw);for(let x=cx;x<W+9;x+=cw)g.drawImage(CLOUD,x,H*.1,cw,H*.42)}
- ridge(p[2],gy-34*U,62,150,.12,7.5);haze(gy,80*U,p[1]);
- ridge(p[3],gy-10*U,46,95,.3,21.5);haze(gy,34*U,p[1])}
+ if(PASS!=='normal')sceneBack(gy);
  sceneMood(gy);
- if(!bg){const e=g.createLinearGradient(0,gy-6*U,0,H);e.addColorStop(0,tone(p[4],.16));e.addColorStop(.35,p[4]);e.addColorStop(1,'#2a1230');g.fillStyle=e;if(PASS!=='normal')g.fillRect(-9,gy-7*U,W+18,H);
- if(PASS!=='albedo'){g.save();if(PASS==='normal')g.globalAlpha=.85;g.translate(0,gy);g.scale(U,U*.6);g.translate(-scroll,0);g.fillStyle=PASS==='bake'?SOIL:SOIL_N;g.fillRect(scroll-9,-11,view()+18,(H-gy)/U/.6+12);g.restore()}}
- g.translate(0,gy);g.scale(U,U);if(!art&&!bg)drawProps(world());
+ g.translate(0,gy);g.scale(U,U);
  actors();
  if(PASS!=='normal')drawAir(world());
- // 앞쪽 풀: 밀도와 높이, 바람을 노이즈로 정한다
- g.fillStyle=tone(p[4],-.55);
- if(!art&&!bg)for(let i=Math.floor(scroll*1.25/5);i<(scroll*1.25+view())/5+2;i++){const n=noise(i*.13,40);if(n<.45)continue;
-  const x=i*5+hash(i,9)*4-scroll*1.25,h=(n-.3)*22*(.5+hash(i,5)),wd=(noise(i*.08-clock*1.3,60)-.5)*9;
-  g.beginPath();g.moveTo(x-1.3,14);g.quadraticCurveTo(x,14-h*.6,x+wd,14-h);g.quadraticCurveTo(x+1.4,14-h*.5,x+1.5,14);g.fill()}
  if(PASS!=='normal')drawVfx();
  if(PASS!=='normal'){drawUltAura();drawHeroMarks()}drawCutin();
  bar(HX-24,-heroTop(),48,hp/D.maxHp,'#fff1dc');
@@ -516,8 +471,7 @@ function occlude(){
  const gy=H*.88;g.save();g.save();g.translate(0,gy);g.scale(U,U);actors();
  g.globalCompositeOperation='destination-over';
  for(const [x,z] of[[HX,1],...foes.map(e=>[e.x,e.w/42])])for(const k of[.5,.8,1.15]){g.fillStyle='#00000055';g.beginPath();g.ellipse(x,1,17*z*k,3.6*z*k,0,0,7);g.fill()}
- g.scale(1,.6);g.translate(-scroll,0);g.fillStyle=SOIL_AO;g.fillRect(scroll-9,-11,view()+18,(H-gy)/U/.6+12);g.restore();
- g.globalCompositeOperation='destination-over';if(!sceneArt()){ridge('',gy-10*U,46,95,.3,21.5);ridge('',gy-34*U,62,150,.12,7.5)}g.restore();
+ g.restore();g.restore();
 }
 
 /* ---------- 조명 ----------

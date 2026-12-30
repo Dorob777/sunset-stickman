@@ -4,7 +4,7 @@ const freshPet=()=>({items:[],slots:Array(PETCFG.maxEquippedPets).fill(null),mod
 const petById=id=>S.pet.items.find(p=>p.id===id);
 const deck=()=>S.pet.slots.map(petById).filter(Boolean),deckOn=p=>S.pet.slots.includes(p.id);
 const makePet=(r,src,sp=PET_IDS[Math.floor(Math.random()*PET_IDS.length)])=>({id:newId(),sp,r,lock:false,fav:false,isNew:true,t:Date.now(),src});
-const petName=p=>PETS[p.sp].n,petSrc=sp=>`pets/pet_${String(PETS[sp].no).padStart(3,'0')}.png`;
+const petName=p=>PETS[p.sp].n,petSrc=sp=>`pets/pet_${String(PETS[sp].no).padStart(3,'0')}.webp`;
 
 /* 종류와 등급이 같으면 능력도 같다. 처음 물을 때 한 번 계산해 둔다 */
 const petMemo={};
@@ -111,14 +111,14 @@ function loadPet(s,d,ok){const x=d.pet;if(!x||typeof x!=='object')return;const s
  if(Object.hasOwn(PET_MODES,x.mode??''))s.pet.mode=x.mode;if([0,1,2,3,4].includes(x.top))s.pet.top=x.top}
 
 /* ---------- 그림 ----------
-   pets/pet_001.png: 128px 칸 6개(대기 2, 이동 2, 공격, 스킬). 못 받았으면 색 동그라미로 대신한다 */
+   pets/pet_001.webp: 256px 칸 6개(대기 2, 이동 2, 공격, 스킬). 못 받았으면 색 동그라미로 대신한다 */
 const petImgs={},petGlow={};
-function petImg(sp){if(!petImgs[sp]){const i=petImgs[sp]=new Image();i.onload=()=>i.ok=i.width>=768;i.src=petSrc(sp)}return petImgs[sp]}
+function petImg(sp){if(!petImgs[sp]){const i=petImgs[sp]=new Image();i.onload=()=>i.ok=i.width>=1536;i.src=petSrc(sp)}return petImgs[sp]}
 const glowOf=r=>petGlow[r]??=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),q=x.createRadialGradient(48,48,6,48,48,47);q.addColorStop(0,rcol(r)+'cc');q.addColorStop(.55,rcol(r)+'55');q.addColorStop(1,rcol(r)+'00');x.fillStyle=q;x.fillRect(0,0,96,96);return c})();
 /* 발밑 가운데가 원점. z: 화면 크기 */
 function petDraw(sp,frame,z){const i=petImg(sp);
- if(PASS==='normal'){g.save();g.globalCompositeOperation='destination-out';if(i.ok)g.drawImage(i,frame*128,0,128,128,-z/2,-z*.92,z,z);else{g.beginPath();g.arc(0,-z*.42,z*.36,0,7);g.fill()}g.restore();return}
- if(i.ok)return g.drawImage(i,frame*128,0,128,128,-z/2,-z*.92,z,z);g.fillStyle=PET_TYPE[PETS[sp].type].c;g.beginPath();g.arc(0,-z*.42,z*.36,0,7);g.fill();text(PETS[sp].n[0],0,-z*.32,z*.4,'#fff')}
+ if(PASS==='normal'){g.save();g.globalCompositeOperation='destination-out';if(i.ok)g.drawImage(i,frame*256,0,256,256,-z/2,-z*.92,z,z);else{g.beginPath();g.arc(0,-z*.42,z*.36,0,7);g.fill()}g.restore();return}
+ if(i.ok)return g.drawImage(i,frame*256,0,256,256,-z/2,-z*.92,z,z);g.fillStyle=PET_TYPE[PETS[sp].type].c;g.beginPath();g.arc(0,-z*.42,z*.36,0,7);g.fill();text(PETS[sp].n[0],0,-z*.32,z*.4,'#fff')}
 const PET_AT=[[-40,50],[-40,0],[-70,72],[-70,3],[-82,38]]; // 칸마다 주인공에서 떨어진 자리 [x, 높이]
 function petFrame(mv,q,sw,walk){return sw>.2?5:sw>0?4:mv==='fly'?2+(Math.sin(q*9)>0):walk&&mv!=='float'?2+(Math.sin(q*(mv==='run'?15:10))>0):(q*.35)%1<.06?1:0}
 function drawPets(){

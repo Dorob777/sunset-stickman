@@ -36,29 +36,8 @@ function failStage(){
  moveTo(to);save();
 }
 
-/* ---------- 배경: 월드 색으로 물들인 몬스터, 배경 물체, 날리는 것 ---------- */
+/* ---------- 배경: 월드와 날리는 것 ---------- */
 const world=()=>dg?.world??stageInfo(S.stage).world;
-const poly=(...p)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.fill()};
-const rod=(w,...p)=>{g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()};
-const ball=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()};
-/* h: 0~1, 같은 물체라도 크기와 모양을 조금씩 바꾼다 */
-const PROP={
- tree(h){rod(9,0,0,3,-48);ball(3,-78,30);ball(-20,-60,22);ball(26,-60,20)},
- pine(){rod(7,0,0,0,-30);for(const [y,w] of[[-18,34],[-48,27],[-76,19]])poly(-w,y,0,y-48,w,y)},
- beam(){rod(9,-34,0,-30,-92);rod(9,34,0,30,-92);rod(11,-44,-94,44,-94);rod(5,-30,-70,-8,-92);rod(5,30,-70,8,-92)},
- tomb(h){if(h>.5){rod(9,0,0,0,-58);rod(9,-17,-40,17,-40)}else{g.beginPath();g.moveTo(-19,0);g.lineTo(-19,-34);g.arc(0,-34,19,Math.PI,0);g.lineTo(19,0);g.fill()}},
- reed(h){for(let i=-3;i<4;i++){const y=-46-((i*37+h*90)%34);rod(2.5,i*8,0,i*9,y);rod(6,i*9,y,i*9,y-12)}},
- cactus(){rod(15,0,0,0,-78);rod(10,0,-30,-24,-32,-24,-56);rod(10,0,-44,22,-46,22,-66)},
- spike(h){poly(-32,0,-14,-62,-4,-34,8,-96-h*24,20,-30,28,-52,40,0)},
- pillar(h){const t=-58-h*56;poly(-13,0,-13,t,-4,t-9*h,4,t+5,13,t-4,13,0);poly(-20,0,-20,-9,20,-9,20,0);if(h>.45)poly(-20,t,-20,t-10,20,t-10,20,t)},
- coral(){rod(8,0,0,-2,-34,-22,-62);rod(8,-2,-34,16,-72);rod(6,8,-54,30,-64);rod(6,-14,-50,-34,-48);ball(-22,-64,7);ball(16,-74,7);ball(31,-65,6)},
- crystal(h){poly(-10,0,-15,-62-h*30,-4,-80-h*30,8,-60,10,0);poly(-14,0,-36,-34,-32,-48,-20,-42,-4,0);poly(6,0,24,-46,34,-50,37,-36,20,0)},
- tower(h){const t=-96-h*40;poly(-22,0,-20,t,20,t,22,0);for(const x of[-24,-7,10])poly(x,t+2,x,t-14,x+14,t-14,x+14,t+2)},
- gear(h){const y=-40;for(let i=0;i<10;i++){const a=i*.628+clock*.4*(h>.5?1:-1);rod(11,Math.cos(a)*24,y+Math.sin(a)*24,Math.cos(a)*38,y+Math.sin(a)*38)}g.lineWidth=13;g.beginPath();g.arc(0,y,24,0,7);g.stroke()}};
-function drawProps(w){const off=scroll*.55;
- g.save();g.fillStyle=g.strokeStyle=PASS==='normal'?'#8080f0':tone(w.sky[3],-.35);
- for(let i=Math.floor(off/115)-1;i<(off+view())/115+1;i++){const h=hash(i,31);if(h<.28)continue;g.save();g.translate(i*115+hash(i,8)*60-off,-3);const k=.75+hash(i,5)*.45;g.scale(k,k);PROP[w.prop](hash(i,77));g.restore()}
- g.restore()}
 const RISE=['ember','bubble','wisp'];
 function drawAir(w){if(calm)return;const [k,c]=w.air,V=view()+30,up=RISE.includes(k),slow=k==='firefly'||k==='dust';
  g.save();g.fillStyle=g.strokeStyle=c;g.lineWidth=1.6;

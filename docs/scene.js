@@ -1,11 +1,14 @@
-/* 배경 그림 자리. 파일을 backgrounds/에 넣고 아래 목록에 이름을 적으면 그 지역에 바로 쓰인다(sw.js의 FILES에도 더한다).
-   이름: 챕터는 ch01~ch20, 던전은 gold_normal처럼 던전_난이도. 가로 16:9, 땅이 시작되는 선은 그림 높이의 SCENE.ground */
-const SCENE={files:[],ground:.78,far:.12};
-const scenes={};
-function sceneArt(){const n=dg?`${dg.k}_${DUN_DIFF[dg.d].id}`:'ch'+String(stageInfo(S.stage).ch).padStart(2,'0');if(!SCENE.files.includes(n))return null;const o=scenes[n]??=(()=>{const i=new Image();i.onload=()=>i.ok=true;i.src=`backgrounds/${n}.webp`;return i})();return o.ok?o:null}
-/* 땅 위는 천천히, 땅은 걷는 빠르기로 민다. 한 장씩 좌우로 뒤집어 이어 붙여 이음매가 보이지 않는다 */
-function sceneBack(i,gy){const line=gy-10*U,cut=i.height*SCENE.ground,k=Math.max(line/cut,(H-line)/(i.height-cut)),w=i.width*k;
- for(const [y,h,Y,sp] of[[0,cut,line-cut*k,SCENE.far],[cut,i.height-cut,line,1]]){const off=scroll*sp*U,a=Math.floor(off/w);for(let n=a;n*w-off<W+9;n++){g.save();g.translate(n*w-off,Y);if(n%2){g.translate(w,0);g.scale(-1,1)}g.drawImage(i,0,y,i.width,h,0,0,w+.6,h*k+.6);g.restore()}}
+/* 배경 그림. backgrounds/이름.webp 한 장에 위쪽은 먼 풍경, 아래쪽은 앞의 땅이 들어 있다(art/scenes/pack.py가 만든다).
+   이름: 챕터는 ch01~ch20, 던전은 gold_normal처럼 던전_난이도 */
+const SCENE={far:780,near:280,mix:60,speed:.12}; // far, near: 두 부분의 높이(px), mix: 땅 위쪽의 흐린 경계, speed: 먼 풍경이 밀리는 빠르기(땅 = 1)
+const sceneURL=(k,d)=>`backgrounds/${k}_${DUN_DIFF[d].id}.webp`;
+let sceneIs=null; // 지금 배경 한 장만 메모리에 둔다
+function sceneArt(){const u=dg?sceneURL(dg.k,dg.d):`backgrounds/ch${String(stageInfo(S.stage).ch).padStart(2,'0')}.webp`;if(sceneIs?.u!==u){const i=new Image;sceneIs={u,i};i.src=u}return sceneIs.i}
+/* 땅은 걷는 빠르기로, 풍경은 천천히 민다. 한 장씩 좌우로 뒤집어 이어 붙여 이음매가 보이지 않는다 */
+function sceneBack(gy){const i=sceneArt(),p=world().sky,line=gy-10*U;
+ if(!i.complete||!i.width){const q=g.createLinearGradient(0,0,0,line);q.addColorStop(0,p[0]);q.addColorStop(1,p[1]);g.fillStyle=q;g.fillRect(-9,0,W+18,line);g.fillStyle=p[4];g.fillRect(-9,line,W+18,H-line);return} // 받는 동안
+ const k=Math.max(line/SCENE.far,(H-line)/(SCENE.near-SCENE.mix)),w=i.width*k;
+ for(const [y,h,Y,sp] of[[0,SCENE.far,line-SCENE.far*k,SCENE.speed],[SCENE.far,SCENE.near,line-SCENE.mix*k,1]]){const off=scroll*sp*U,a=Math.floor((off-9)/w);for(let n=a;n*w-off<W+9;n++){g.save();g.translate(n*w-off,Y);if(n%2){g.translate(w,0);g.scale(-1,1)}g.drawImage(i,0,y,i.width,h,0,0,w+.6,h*k);g.restore()}}
  g.fillStyle='#140a1828';g.fillRect(-9,0,W+18,line)} // 인물이 묻히지 않게 눌러 준다
 /* 챕터 안에서 20스테이지마다 어두워지고 안개가 짙어진다. 마지막 100번째는 붉은 기운이 감돈다 */
 function sceneMood(gy){if(PASS==='normal'||dg)return;const n=(S.stage-1)%100,k=Math.floor(n/20),p=world().sky;if(!k)return;

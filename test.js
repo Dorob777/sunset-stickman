@@ -116,7 +116,7 @@ function engine(){
    reset();S.dun.gold.best=1234;S.dun.gold.left=3;S.dun.hero.best=77;S.dun.equipment.sweeps=8;enterDun('gold');save();let z=load();eq([z.dun.gold.best,z.dun.gold.left,z.dun.hero.best,z.dun.equipment.sweeps,z.dun.active],[1234,3,77,8,null],'다시 열기');
    const old=JSON.parse(localStorage.getItem(KEY));delete old.dun;delete old.income.dungeon;old.gold=55;localStorage.setItem(KEY,JSON.stringify(old));z=load();eq([z.dun.gold.best,z.dun.gold.left,z.gold,z.income.dungeon],[0,5,55,0],'예전 저장');old.dun={day:'x',gold:{best:1e9,left:99,claims:5},hero:null};localStorage.setItem(KEY,JSON.stringify(old));z=load();eq([z.dun.gold.best,z.dun.gold.left,z.dun.hero.left],[3000,5,5],'깨진 저장');
    reset();Date.now=realNow;await syncClock();localStorage.removeItem(KEY);S=fresh();save();return'던전 통과'});console.log(r);
-  assert(await p.evaluate(async()=>(await Promise.all(DUN_KEYS.flatMap(k=>[0,1,2].map(async d=>{const i=new Image;i.src=dunArtURL(k,d);await i.decode();return i.width===1024&&i.height===768})))).every(Boolean)));await p.close();
+  assert(await p.evaluate(async()=>(await Promise.all(DUN_KEYS.flatMap(k=>[0,1,2].map(async d=>{const i=new Image;i.src=sceneURL(k,d);await i.decode();return i.height===SCENE.far+SCENE.near})))).every(Boolean)));await p.close();
  }
 
  async function monsters(){ // 몬스터 50종의 배치, 그림, 고유 특성과 영웅 동작
@@ -205,7 +205,7 @@ function engine(){
    reset();const kp=wear([5,4],[12,2]);add(9,1,{lock:true});add(9,1,{fav:true});S.pet.mode='boss';save();let y=load();eq([y.pet.items,y.pet.slots,y.pet.mode],[S.pet.items,S.pet.slots,'boss'],'다시 열기');const raw=JSON.parse(localStorage.getItem(KEY));raw.pet.items.push({id:kp[0].id,sp:'P01',r:1},{id:'z',sp:'P99',r:1},{id:'q',sp:'P02',r:9},null);raw.pet.slots=[kp[0].id,kp[0].id,'nope',5];localStorage.setItem(KEY,JSON.stringify(raw));y=load();eq([y.pet.items.length,y.pet.slots],[4,[kp[0].id,null,null,null,null]],'깨진 저장');
    delete raw.pet;delete raw.ult;delete raw.bal;delete raw.paid.pet;delete raw.dun.pet;raw.gold=5;raw.stage=raw.best=raw.safe=850;raw.hunt=1;localStorage.setItem(KEY,JSON.stringify(raw));y=load();eq([y.pet,y.ult.gauge,y.paid.pet,y.dun.pet.left,y.gold,y.best,y.bal,+y.hunt.toFixed(3)],[freshPet(),0,0,5,5,850,2,+(1/Math.sqrt(stageTune(850)[0])).toFixed(3)],'예전 저장');
    localStorage.removeItem(KEY);S=fresh();save();return'펫 통과'}));
-  assert(await p.evaluate(async()=>(await Promise.all(PET_IDS.map(async id=>{const i=new Image;i.src=petSrc(id);await i.decode();return i.width===768&&i.height===128}))).every(Boolean)));await p.close();
+  assert(await p.evaluate(async()=>(await Promise.all(PET_IDS.map(async id=>{const i=new Image;i.src=petSrc(id);await i.decode();return i.width===1536&&i.height===256}))).every(Boolean)));await p.close();
  }
 
  async function ults(){ // 궁극기 24종: 게이지, 수동 발동, 효과, 던전, 저장
@@ -532,7 +532,7 @@ function engine(){
   await o.evaluate(()=>{S.gold=777;save()});await o.reload();await o.evaluate(()=>ready);await o.close();
   const o2=await c.newPage();o2.on('pageerror',e=>errs.push(e.stack));await c.setOffline(true);await o2.route('**/*',r=>r.continue());await o2.goto(url);await o2.evaluate(()=>ready);const c0=await o2.evaluate(()=>clock);await o2.waitForTimeout(4000);
   assert(await o2.evaluate(c0=>PUP[S.hero.on].ok&&PUP[S.hero.on].i.width===2048&&SHEET.i.width>1000&&DRAGON.width===128&&clock>c0+1&&S.gold>=777&&document.fonts.check("20px 'Black Han Sans'"),c0));
-  assert(await o2.evaluate(async()=>{for(let i=1;i<31;i++){const r=await fetch(`skills/skill_${String(i).padStart(3,'0')}.png`),q=await fetch(`pets/pet_${String(i).padStart(3,'0')}.png`);if(!r.ok||!q.ok)return false}return true}));await c.close();
+  assert(await o2.evaluate(async()=>{for(let i=1;i<31;i++){const r=await fetch(`skills/skill_${String(i).padStart(3,'0')}.png`),q=await fetch(`pets/pet_${String(i).padStart(3,'0')}.webp`);if(!r.ok||!q.ok)return false}return true}));await c.close();
  }
  const only=process.env.ONLY?.split(',');
  await Promise.all(Object.entries({monsters,pets,ults,upgrades,dungeons,heroes,rules,migrate,bot,tap,screens,offline}).filter(([k])=>!only||only.includes(k)).map(async([k,f])=>{await f().catch(e=>{console.error(k,e);process.exitCode=1});console.log(k,'끝')}));
