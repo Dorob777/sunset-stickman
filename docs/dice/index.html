@@ -66,6 +66,7 @@ dialog h2{font-size:23px;text-align:center}dialog>p{text-align:center;color:var(
 .tb{width:100%;border-collapse:collapse}.tb td{padding:6px 4px;border-bottom:1px solid #3c476080}.tb td:last-child{text-align:right;color:var(--sun);font-weight:700}
 .bigdie{margin:14px auto;display:block}.bigdie .cube{--z:92px;margin:auto}
 .port{width:112px;height:112px;border-radius:20px;display:block;margin:0 auto 8px;border:3px solid var(--c);object-fit:cover;background:var(--card)}.port.fit{object-fit:contain}
+.hcard{display:block;height:min(38vh,310px);aspect-ratio:480/991;margin:0 auto 8px;border-radius:14px;border:3px solid var(--c);overflow:hidden;background:var(--card)}.hcard.full{height:auto;width:min(100%,calc((86vh - 40px)*.484),330px);margin:0 auto}.hcard img{display:block;width:100%;height:100%;object-fit:cover}
 #toast{position:absolute;left:50%;bottom:calc(84px + var(--sb));transform:translateX(-50%);background:var(--cream);color:#242b3a;font-weight:700;padding:9px 16px;border-radius:99px;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s;width:max-content;max-width:92%;text-align:center}#toast.on{opacity:1}#battle:not([hidden])~#toast{bottom:calc(262px + var(--sb))}
 @media(max-height:620px){.cube{--z:38px}.sk{width:32px;height:32px}#act button{height:46px}#pan{gap:6px;padding-top:8px}#ult{width:54px;height:54px}}
 @media(prefers-reduced-motion:reduce){.cube>div{transition-duration:.01s}.sk.pop,.cube.toss{animation:none}}
