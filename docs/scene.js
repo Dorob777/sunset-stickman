@@ -1,4 +1,4 @@
-/* 배경 그림. backgrounds/이름.webp 한 장에 위쪽은 먼 풍경, 아래쪽은 앞의 땅이 들어 있다(art/scenes/pack.py가 만든다).
+/* 배경 그림. backgrounds/이름.webp 한 장에 위쪽은 먼 풍경, 아래쪽은 앞의 땅이 들어 있다(art/paint/bg_pack.py가 만든다).
    이름: 챕터는 ch01~ch20, 던전은 gold_normal처럼 던전_난이도 */
 const SCENE={far:780,near:280,mix:60,speed:.12}; // far, near: 두 부분의 높이(px), mix: 땅 위쪽의 흐린 경계, speed: 먼 풍경이 밀리는 빠르기(땅 = 1)
 const sceneURL=(k,d)=>`backgrounds/${k}_${DUN_DIFF[d].id}.webp`;

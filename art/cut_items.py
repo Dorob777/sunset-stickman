@@ -1,11 +1,10 @@
-"""아이템 그림(art/items/*.webp)을 잘라 docs/items.webp 한 장(128px 칸)과 docs/items.js를 만든다."""
+"""아이템 원본(art/items/*.webp)을 한 개씩 자른다. art/paint의 도구가 불러 쓴다."""
 import json,os
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 D=os.path.dirname(os.path.abspath(__file__))
 COUNT=dict(weapon=29,helmet=31,shield=40,armor=30,ring=30,necklace=35)
-CELL,COLS=128,15
 def cut(name):
     im=np.asarray(Image.open(f'{D}/items/{name}.webp').convert('RGB')).astype(float)
     mn,mx=im.min(2),im.max(2)
@@ -47,13 +46,3 @@ def cut(name):
             s=np.s_[ys.min():ys.max()+1,xs.min():xs.max()+1]
             out.append(np.dstack([rgb[s],(a*mask)[s]*255]).astype('uint8'))
     assert len(out)==COUNT[name],(name,len(out));return out
-if __name__=='__main__':
-    cells=[];start={}
-    for n in COUNT:start[n]=len(cells);cells+=cut(n)
-    sheet=Image.new('RGBA',(COLS*CELL,-(-len(cells)//COLS)*CELL));box=[]
-    for i,c in enumerate(cells):
-        im=Image.fromarray(c).convert('RGBa');k=(CELL-6)/max(im.size);im=im.resize((round(im.width*k),round(im.height*k)),Image.LANCZOS).convert('RGBA')
-        x,y=(CELL-im.width)//2,(CELL-im.height)//2;sheet.paste(im,(i%COLS*CELL+x,i//COLS*CELL+y));box.append([x,y,im.width,im.height])
-    sheet.save(D+'/../docs/items.webp',quality=84,alpha_quality=95,method=6)
-    open(D+'/../docs/items.js','w').write('// art/cut_items.py가 만든 파일. start: 부위별 첫 칸, box: 칸 안에서 그림이 놓인 자리\nconst ICONS='+json.dumps(dict(cell=CELL,cols=COLS,rows=sheet.height//CELL,start=start,box=box),separators=(',',':'))+';\n')
-    b=Image.new('RGBA',sheet.size,(60,110,190,255));b.alpha_composite(sheet);b.save('/tmp/claude-0/s/263157353327/scratchpad/items.png')
