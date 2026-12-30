@@ -10,7 +10,8 @@
 - `docs/upgrade.js`: 상위 능력치 6종(극 치명타, 더블·트리플 슬래쉬, 세게치기, 왕의 심장). 해금 조건, 비용, 증가량은 맨 위 `UPGRADE`
 - `docs/hero-data.js`: 영웅 12종족의 배율, 성장, 패시브, 초월, 소환 확률. `docs/hero.js`: 영웅 소환, 성장, 교체, 화면. `docs/hero-art.js`: 영웅 24명의 그림(기사 그림에 종족별 부분을 그려 넣는다)
 - `docs/pet-data.js`: 펫 30종, 등급 배율과 상한, 영웅 궁극기 24종, 일반 스테이지와 던전의 난이도 보정(`STAGE_TUNE`, `DUNGEON_TUNE`). `docs/pet.js`: 펫 전투, 장착, 소환, 합성, 자동 장착, 화면. `docs/ultimate.js`: 궁극기 게이지, 발동, 연출
-- `docs/pets/pet_001.webp`~`030.webp`: 펫 그림(256px 칸 6개: 대기 2, 이동 2, 공격, 스킬. 오른쪽을 본다). 같은 이름과 크기로 바꾸면 교체되고, 이름은 `docs/pet-data.js`의 `PET_LIST`에서 바꾼다. 모두 이 게임을 위해 새로 만든 캐릭터다
+- `docs/fx.webp`: 전투 효과 그림 17칸(흰 빛. 게임이 색을 입힌다. 이름과 순서는 `docs/skill.js`의 `FXN`). `docs/ults/`: 궁극기 아이콘 24개(영웅 이름)
+- `docs/pets/pet_001.webp`~`030.webp`: 펫 그림(384px 한 장, 오른쪽을 보고 발밑이 376). 움직임은 `docs/pet-anim.js`의 `PET_VIS`(이동 유형, 본체 높이, 관절 좌표)가 만든다. 같은 크기로 바꾸면 교체되고 관절 좌표만 맞추면 된다, 이름은 `docs/pet-data.js`의 `PET_LIST`에서 바꾼다. 모두 이 게임을 위해 새로 만든 캐릭터다
 - `docs/fusion.js`: 장비 등급 합성과 자동 장착. 필요 수량, 비용, 성공률, 가방 칸 수는 `docs/gear-data.js`의 `FUSION`, `GEAR`
 - `docs/gear.js` 장비 계산, `docs/bag.js` 가방과 저장, `docs/skill.js` 스킬, `docs/skill-auto.js` 최적 스킬 자동 장착(비중은 `docs/skill-data.js`의 `SKILL_AUTO`), `docs/gear-ui.js` 장비 화면과 골드 터치
 - `docs/skills/skill_001.webp`~`030.webp`: 스킬 아이콘(192px). 같은 이름의 정사각형 그림으로 바꾸면 교체된다

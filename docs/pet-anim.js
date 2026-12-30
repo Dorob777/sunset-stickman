@@ -2,7 +2,7 @@
    PET_VIS: [이동 유형, 걸음새, 본체 높이(그림 칸 = 1. 날개, 꼬리, 뿔, 더듬이 제외), 공격 방식, 늘 흘리는 입자, 뼈 [종류, 관절 x, y, 끝 x, y, 두께]...]
    유형: ground 땅, fly 비행, hover 부유, swim 유영. 걸음새: walk run hop waddle slide. 공격: dash 달려들기, cast 제자리 시전
    뼈: W 날개, T 꼬리, H 머리, E 귀, L 다리(번갈아), A 팔, F 지느러미, X 더듬이·촉수·깃 */
-const PETVIS={bodyScale:.7,maxCell:1.25,attack:.55,help:.7,helpGap:2.5}; // 본체 = 영웅 키의 70%. 날개나 꼬리가 아주 긴 펫은 그림 칸이 영웅 키의 1.25배를 넘지 않게 한다
+const PETVIS={bodyScale:.7,maxCell:1.25,attack:.55,help:.7,helpGap:2.5}; // 본체 = 영웅 키의 70%. 날개나 꼬리가 아주 긴 펫은 그림 칸이 영웅 키의 1.25배와 150을 넘지 않게 한다
 const PET_VIS=Object.fromEntries(Object.entries({
 P01:['ground','run',.78,'cast','bolt',['L',.17,.7,.18,.87,.06],['L',.42,.74,.46,.87,.07],['L',.57,.78,.63,.96,.08],['H',.55,.55,.85,.55,.2],['E',.57,.54,.56,.42,.05],['X',.3,.5,.05,.45,.2]],
 P02:['fly','',.38,'cast','flame',['W',.57,.55,.28,.2,.3],['T',.55,.62,.85,.95,.13],['H',.6,.55,.72,.56,.07],['X',.53,.72,.55,.88,.04]],
@@ -36,7 +36,7 @@ P29:['ground','hop',.95,'cast','cross',['H',.62,.27,.72,.12,.15],['T',.5,.65,.24
 P30:['ground','hop',.93,'cast','cross',['H',.5,.48,.5,.15,.26],['E',.4,.2,.32,.06,.09],['E',.72,.2,.79,.07,.09],['T',.24,.88,.04,.9,.07],['A',.36,.68,.46,.8,.07],['A',.72,.68,.6,.8,.07]]
 }).map(([id,[mv,gait,body,atk,emit,...bones]],i)=>[id,{mv,gait,body,atk,emit,bones,phase:i*1.7,rate:.9+i*37%20/100}]));
 /* 펫 그림 칸 한 변의 크기 */
-const petCellSize=(sp,H=heroH(heroOn))=>H*Math.min(PETVIS.bodyScale/PET_VIS[sp].body,PETVIS.maxCell);
+const petCellSize=(sp,H=heroH(heroOn))=>Math.min(H*PETVIS.bodyScale/PET_VIS[sp].body,Math.max(H*PETVIS.bodyScale/.7,Math.min(150,H*PETVIS.maxCell)));
 
 /* ---------- 자리 ----------
    장착 순서대로, 유형에 맞는 후보 자리 중 이미 선 펫과 가장 덜 겹치는 곳에 선다. [영웅에서 x, 높이]. 땅의 높이는 화면 깊이(뒤로 물러선 정도)다 */
@@ -89,7 +89,7 @@ function petBones(sp,t,{go=0,hit=0,up=0}={}){const v=PET_VIS[sp],m=calm?.4:1;let
 function petPose(sp,Z,t,o,flip,glow){const v=PET_VIS[sp],wave=v.mv==='swim'?.035:v.gait==='slide'?.012*(.4+(o.go??0)):sp==='P03'?.012:0;
  return{id:sp,h:Z,flip,glow,bones:v.bones,turn:petBones(sp,t,o),pose:{...POSE0,t:t*(v.mv==='swim'?4:3),sway:calm?wave*.4:wave,sq:(sp==='P03'?.06:.014)*Math.sin(t*(sp==='P03'?3:2.2))+.03*(o.up??0)*Math.sin(t*14)}}}
 const strikeOf=a=>{if(a.st!=='ATTACK')return 0;const p=a.t/PETVIS.attack;return p<.28?-p/.28:p<.42?-1+(p-.28)/.07:Math.max(0,1-(p-.42)/.5)},upOf=a=>busy(a)&&a.st!=='ATTACK'?Math.sin(Math.PI*Math.min(1,a.t/PETVIS.help)):0;
-function stagePets(add){deck().forEach((p,i)=>{const a=PA[p.id];if(a&&petHome[i])add('pet'+p.id,petPose(p.sp,petHome[i].Z,a.ph,{go:a.go,hit:strikeOf(a),up:upOf(a)},a.face<0,[rcol(p.r),p.r&&.2+p.r*.07]))})}
+function stagePets(add){deck().forEach((p,i)=>{const a=PA[p.id];if(a&&petHome[i])add('pet'+p.id,petPose(p.sp,petHome[i].Z,a.ph,{go:a.go,hit:strikeOf(a),up:upOf(a)},a.face<0))})}
 /* 등급 효과: 매직 마력 입자, 레어 보랏빛 기운, 유니크 금빛 오오라, 전설 주황 마력, 유물 붉은 오오라와 문양. 몸 뒤에만 그려 얼굴을 가리지 않는다 */
 function petRank(r,Z,t){if(!r)return;const c=rcol(r),b=calm?1:.85+.15*Math.sin(t*3);
  if(r===2)spr('smoke',c,0,-Z*.42,Z*1.05,undefined,t*.3,.4*b);

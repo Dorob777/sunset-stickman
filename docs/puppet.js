@@ -44,13 +44,13 @@ function pupTex(o){if(o.tex)return pg.bindTexture(pg.TEXTURE_2D,o.tex);
  if(pg.generateMipmap&&pg.getParameter(pg.VERSION).startsWith('WebGL 2')){pg.generateMipmap(pg.TEXTURE_2D);pg.texParameteri(pg.TEXTURE_2D,pg.TEXTURE_MIN_FILTER,pg.LINEAR_MIPMAP_LINEAR)}} // 작게 그려도 거칠지 않게
 const MOVE={blob:1,wing:2,crawl:3,tree:4,heads:4};
 /* 칸의 크기와 발 위치. 영웅은 고른 장의 네모에 빛이 번질 자리(12픽셀)를 더하고, 몬스터는 움직일 자리를 넉넉히 둔다. z: 그림 1픽셀의 게임 단위 */
-function pupBox(s){const i=PUP[s.id].i;if(s.f){const [,,w,h,ax,ay]=s.f,W=w+24,H=h+24;return{z:s.z,W,H,fx:(s.flip?w-ax+12:ax+12)/W,fy:(ay+12)/H}}if(s.bones)return{z:s.h/i.height,W:i.width*1.5,H:i.height*1.4,fx:.5,fy:.88};return{z:s.h/i.height,W:i.width*1.5,H:i.height*1.32,fx:.5,fy:.93}}
+function pupBox(s){const i=PUP[s.id].i;if(s.f){const [,,w,h,ax,ay]=s.f,W=w+24,H=h+24;return{z:s.z,W,H,fx:(s.flip?w-ax+12:ax+12)/W,fy:(ay+12)/H}}if(s.bones)return{z:s.h/i.height,W:i.width*1.24,H:i.height*1.2,fx:.5,fy:.95};return{z:s.h/i.height,W:i.width*1.5,H:i.height*1.32,fx:.5,fy:.93}}
 /* 자세 하나를 칸 셋(색, 재질, 흰 실루엣)에 그린다. s: {id, pose, glow:[색, 세기]} + 몬스터는 h(화면 키), 영웅은 f(그림 속 칸)와 z(배율) */
 function pupCell(s,place,px){
  const {i}=PUP[s.id],f=s.f,m=f||s.bones?null:MON[s.id],[x0,y0,w,h,ax,ay]=f??[0,0,i.width,i.height,i.width/2,i.height],P=s.pose,D_=(m?.[3]?-1:1)*(s.flip?-1:1),{z:Z_,W:bw,H:bh,fx,fy}=pupBox(s),R=[x0/i.width,y0/i.height,w/i.width,h/i.height];
  s.W=bw*Z_;s.H=bh*Z_;s.fx=fx;s.fy=fy;s.c=[];pupTex(PUP[s.id]);const u=puni;
  pg.uniform2f(u.S,w,h);pg.uniform2f(u.F,PC.width,PC.height);pg.uniform4f(u.O,...R);pg.uniform4f(u.O2,R[0],R[1],R[0]+R[2],R[1]+R[3]);pg.uniform4f(u.J,ax,h*.3,h*.6,ax);pg.uniform4f(u.L,P.lean*D_,P.kL,P.kR,0);pg.uniform4f(u.B,P.aL,P.aR,P.sq,0);pg.uniform3f(u.M,P.t,P.sway,P.walk??0);pg.uniform1f(u.D,D_);pg.uniform1f(u.W,s.bones?1-P.sq*.6:1);pg.uniform1f(u.N,s.bones?5:m?MOVE[m[2]]??0:-1);if(s.bones){const a=new Float32Array(32),b=new Float32Array(24);s.bones.forEach((q,i)=>{a.set(q.slice(1,5),i*4);b.set([...s.turn[i],q[5]],i*3)});pg.uniform4fv(u.BA,a);pg.uniform3fv(u.BB,b)}pg.uniform1f(u.Y,D_);
- for(const z of[0,1,2]){const k=px*Z_*(z?.5:1),cw=Math.ceil(bw*k),ch=Math.ceil(bh*k),[x,y]=place(cw,ch);s.c.push([x,y,cw,ch]);
+ for(const z of[0,1,2]){const k=px*Z_*(z?.5:1)*(s.bones?.78:1),cw=Math.ceil(bw*k),ch=Math.ceil(bh*k),[x,y]=place(cw,ch);s.c.push([x,y,cw,ch]);
   pg.viewport(0,0,PC.width,PC.height);pg.scissor(x,PC.height-y-ch,cw,ch);pg.uniform2f(u.C,x+cw*fx,y+ch*fy+(h-ay)*k);pg.uniform1f(u.K,k);
   const go=Z=>{pg.uniform1f(u.Z,Z);pg.drawArrays(pg.TRIANGLES,0,pg.N)},e=(z?1:1.6)*(f?1.9:h/75);pg.uniform2f(u.P2,e/i.width,e/i.height);
   if(!z&&s.glow?.[1]){pg.uniform4f(u.G,...rgb(s.glow[0]),s.glow[1]);go(3)}go(z)}}
@@ -69,7 +69,7 @@ function stagePups(){
  stagePets(add);
  if(!list.length||!pg||pg.isContextLost())return;
  const W_=1536;let need=0;for(let k=1;;k*=.8){let x=0,y=0,r=0;const put=(w,h)=>{if(x+w>W_){x=0;y+=r;r=0}const o=[x,y];x+=w+1;r=Math.max(r,h+1);return o};
-  for(const s of list){const b=pupBox(s);for(const z of[1,.5,.5])put(Math.ceil(b.W*b.z*px*k*z)+1,Math.ceil(b.H*b.z*px*k*z)+1)}
+  for(const s of list){const b=pupBox(s),q=b.z*px*k*(s.bones?.78:1);for(const z of[1,.5,.5])put(Math.ceil(b.W*q*z)+1,Math.ceil(b.H*q*z)+1)}
   if(y+r<=2048){need=y+r;const H_=Math.ceil(need/256)*256;if(PC.width!==W_||PC.height<H_||PC.height>H_+512){PC.width=PB.width=W_;PC.height=PB.height=H_}
    x=y=r=0;pg.scissor(0,0,PC.width,PC.height);pg.clearColor(0,0,0,0);pg.clear(pg.COLOR_BUFFER_BIT);for(const s of list)pupCell(s,put,px*k);pbx.clearRect(0,0,W_,PB.height);pbx.drawImage(PC,0,0);return}}}
 /* 칸을 지금 화면(색, 재질, 차폐)에 찍는다. 발밑 가운데가 원점 */

@@ -806,5 +806,644 @@
 "g": 7,
 "steps": 30,
 "seed": 32
+},
+{
+"id": "skill01",
+"p": "a heavy steel longsword smashing down with a golden impact burst and flying sparks, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 500
+},
+{
+"id": "skill02",
+"p": "close-up of a spinning sword surrounded by a huge bright silver circular slash trail, dark background, square fantasy rpg skill icon art, fills the image edge to edge, realistic detailed painterly digital art, dramatic glowing light, AAA game",
+"n": "white background, gray background, picture frame, border, text, watermark, paper, silhouette, flat color, cartoon, vector, blurry, lowres, collage",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 1501
+},
+{
+"id": "skill03",
+"p": "an ornate steel shield slamming forward with a shockwave and sparks, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 502
+},
+{
+"id": "skill04",
+"p": "a glowing green healing potion bottle with soft green light and small leaves, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 503
+},
+{
+"id": "skill05",
+"p": "a winged silver boot running with teal wind streaks, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 504
+},
+{
+"id": "skill06",
+"p": "a sword blade engulfed in roaring orange flames, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 505
+},
+{
+"id": "skill07",
+"p": "a frozen sword with icy blue slash trail and ice shards, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 506
+},
+{
+"id": "skill08",
+"p": "a bright yellow lightning bolt striking the ground from dark storm clouds, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 507
+},
+{
+"id": "skill09",
+"p": "a massive iron tower shield with a glowing blue barrier, inside a dark stone dungeon, black background, square fantasy rpg skill icon art, fills the image edge to edge, realistic detailed painterly digital art, dramatic glowing light, AAA game",
+"n": "white background, gray background, picture frame, border, text, watermark, paper, silhouette, flat color, cartoon, vector, blurry, lowres, collage",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 1508
+},
+{
+"id": "skill10",
+"p": "multiple crossing silver sword slashes, quick blade trails in the dark, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 509
+},
+{
+"id": "skill11",
+"p": "a violet tornado vortex with sharp steel blades flying inside, dark stormy night, square fantasy rpg skill icon art, fills the image edge to edge, realistic detailed painterly digital art, dramatic glowing light, AAA game",
+"n": "white background, gray background, picture frame, border, text, watermark, paper, silhouette, flat color, cartoon, vector, blurry, lowres, collage",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 1510
+},
+{
+"id": "skill12",
+"p": "a colossal fire explosion with flying embers and burning rocks, dark night, square fantasy rpg skill icon art, fills the image edge to edge, realistic detailed painterly digital art, dramatic glowing light, AAA game",
+"n": "white background, gray background, picture frame, border, text, watermark, paper, silhouette, flat color, cartoon, vector, blurry, lowres, collage",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 1511
+},
+{
+"id": "skill13",
+"p": "an explosion of pale blue ice crystals bursting outward, frost, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 512
+},
+{
+"id": "skill14",
+"p": "a crimson sword with blood red crescent slash and red glowing droplets, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 513
+},
+{
+"id": "skill15",
+"p": "a curved golden war horn instrument with glowing sound waves, dark battlefield, square fantasy rpg skill icon art, fills the image edge to edge, realistic detailed painterly digital art, dramatic glowing light, AAA game",
+"n": "white background, gray background, picture frame, border, text, watermark, paper, silhouette, flat color, cartoon, vector, blurry, lowres, collage",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 1514
+},
+{
+"id": "skill16",
+"p": "chain lightning arcing between glowing orbs, yellow electricity, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 515
+},
+{
+"id": "skill17",
+"p": "dozens of glowing golden swords falling from the dark night sky like rain, stuck in the ground, square fantasy rpg skill icon art, fills the image edge to edge, realistic detailed painterly digital art, dramatic glowing light, AAA game",
+"n": "white background, gray background, picture frame, border, text, watermark, paper, silhouette, flat color, cartoon, vector, blurry, lowres, collage",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 1516
+},
+{
+"id": "skill18",
+"p": "a golden holy shield dome barrier with radiant light and feathers, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 517
+},
+{
+"id": "skill19",
+"p": "a hooded assassin made of dark violet smoke with glowing purple eyes and a shadow twin behind, dark night, square fantasy rpg skill icon art, fills the image edge to edge, realistic detailed painterly digital art, dramatic glowing light, AAA game",
+"n": "white background, gray background, picture frame, border, text, watermark, paper, silhouette, flat color, cartoon, vector, blurry, lowres, collage",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 1518
+},
+{
+"id": "skill20",
+"p": "close-up of a horned black berserker helmet with burning red eyes, red flames, dark black background, square fantasy rpg skill icon art, fills the image edge to edge, realistic detailed painterly digital art, dramatic glowing light, AAA game",
+"n": "white background, gray background, picture frame, border, text, watermark, paper, silhouette, flat color, cartoon, vector, blurry, lowres, collage",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 1519
+},
+{
+"id": "skill21",
+"p": "a red dragon head breathing a torrent of fire, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 520
+},
+{
+"id": "skill22",
+"p": "a giant frozen snowflake crystal over sharp ice spires, absolute cold, white blue, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 521
+},
+{
+"id": "skill23",
+"p": "colossal golden lightning storm striking down from thunder clouds, divine judgment, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 522
+},
+{
+"id": "skill24",
+"p": "a radiant golden holy beam of light with a glowing sword descending from heaven, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 523
+},
+{
+"id": "skill25",
+"p": "three armored knight helmets with red plumes and a banner, sunset light, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 524
+},
+{
+"id": "skill26",
+"p": "a swirling purple black hole tearing space, shattered dimension shards, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 525
+},
+{
+"id": "skill27",
+"p": "an enormous ancient golden dragon head with glowing eyes, majestic, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 526
+},
+{
+"id": "skill28",
+"p": "an ornate golden clock and hourglass with glowing time magic, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 527
+},
+{
+"id": "skill29",
+"p": "a golden winged helmet with halo, divine white golden rays, awakening, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 528
+},
+{
+"id": "skill30",
+"p": "a giant dark sword with red cosmic energy plunging into cracked burning ground, square fantasy rpg skill icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 529
+},
+{
+"id": "ult_human_M",
+"p": "a gigantic golden royal greatsword of judgment descending from heaven in a beam of light, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 700
+},
+{
+"id": "ult_human_F",
+"p": "a golden queen crown above a war banner glowing in rose light, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 701
+},
+{
+"id": "ult_elf_M",
+"p": "a thousand glowing green elven swords flying in formation, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 702
+},
+{
+"id": "ult_elf_F",
+"p": "a silver crescent moon with swirling pale blue dance of light and stars, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 703
+},
+{
+"id": "ult_dwarf_M",
+"p": "a massive dwarven war hammer smashing the ground, cracked earth and flying rocks, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 704
+},
+{
+"id": "ult_dwarf_F",
+"p": "an indestructible stone fortress wall shaped like a golden shield, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 705
+},
+{
+"id": "ult_vampire_M",
+"p": "a blood red chalice overflowing with glowing crimson energy, bat wings, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 706
+},
+{
+"id": "ult_vampire_F",
+"p": "a huge red full moon with flying bats, crimson mist, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 707
+},
+{
+"id": "ult_ogre_M",
+"p": "a giant clenched stone fist glowing with orange rage energy, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 708
+},
+{
+"id": "ult_ogre_F",
+"p": "a mountain with glowing green nature magic and giant roots, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 709
+},
+{
+"id": "ult_orc_M",
+"p": "two crossed brutal orc battle axes with red war flames, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 710
+},
+{
+"id": "ult_orc_F",
+"p": "a tribal war drum with bone ornaments and orange fire, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 711
+},
+{
+"id": "ult_darkelf_M",
+"p": "a black curved dagger with violet shadow energy, execution slash, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 712
+},
+{
+"id": "ult_darkelf_F",
+"p": "an ornate black and violet masquerade mask with purple smoke, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 713
+},
+{
+"id": "ult_dragon_M",
+"p": "a roaring golden red dragon king head wreathed in flames, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 714
+},
+{
+"id": "ult_dragon_F",
+"p": "an ornate dragon wing shaped crown with orange glowing gems and fire, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 715
+},
+{
+"id": "ult_beast_M",
+"p": "three huge glowing amber claw slashes tearing the dark, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 716
+},
+{
+"id": "ult_beast_F",
+"p": "an ornate silver moonlight bow with a glowing blue arrow, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 717
+},
+{
+"id": "ult_angel_M",
+"p": "a radiant golden cross shaped holy sword with white angel wings, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 718
+},
+{
+"id": "ult_angel_F",
+"p": "a glowing white angel wing pair embracing a golden light orb with halo, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 719
+},
+{
+"id": "ult_demon_M",
+"p": "a demonic black horned crown burning with hellfire, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 720
+},
+{
+"id": "ult_demon_F",
+"p": "a dark rose burning with crimson and magenta flames, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 721
+},
+{
+"id": "ult_undead_M",
+"p": "an undead skull with a rusted knight helmet and green ghost flames, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 722
+},
+{
+"id": "ult_undead_F",
+"p": "a dark ornate hourglass with a skull and pale green soul energy, square fantasy rpg ultimate ability icon art, centered, fills the frame, realistic detailed painterly digital art, dramatic epic glowing magic light, dark background, AAA game ability icon",
+"n": "text, letters, watermark, frame, border, rounded corners, cartoon, flat color, vector, outline, anime, blurry, lowres, many small icons, collage, full person, face",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 723
+},
+{
+"id": "fx_slash",
+"p": "a single crescent shaped sword slash energy arc, thin sharp curved streak of light, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 900
+},
+{
+"id": "fx_impact",
+"p": "a sharp explosive hit spark burst, radial shards of light and sparks, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 901
+},
+{
+"id": "fx_ring",
+"p": "a perfect circular energy shockwave ring seen from above, empty center, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 902
+},
+{
+"id": "fx_bolt",
+"p": "one single vertical lightning bolt strike from top to bottom with small branches, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 903
+},
+{
+"id": "fx_ice",
+"p": "a cluster of tall sharp ice crystal spikes rising from the ground, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 904
+},
+{
+"id": "fx_flame",
+"p": "a horizontal torrent of fire breath spreading from left to right, dragon flame stream, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 905
+},
+{
+"id": "fx_pillar",
+"p": "a single vertical beam pillar of holy light from top to bottom, glowing particles, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 906
+},
+{
+"id": "fx_tornado",
+"p": "a swirling wind tornado vortex with streaks of energy, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 907
+},
+{
+"id": "fx_dome",
+"p": "a translucent spherical energy shield bubble with hexagonal pattern and bright rim, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 908
+},
+{
+"id": "fx_aura",
+"p": "tall flames of rising spiritual energy, power aura fire, wide at the bottom, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 909
+},
+{
+"id": "fx_smoke",
+"p": "a thick swirling cloud of magical smoke, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 910
+},
+{
+"id": "fx_void",
+"p": "a swirling black hole vortex with bright accretion disk spiral seen from the front, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 911
+},
+{
+"id": "fx_clock",
+"p": "a glowing magical clock face circle with roman numerals and clock hands, front view, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 912
+},
+{
+"id": "fx_rays",
+"p": "radiant sun burst of light rays from the center, god rays, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 913
+},
+{
+"id": "fx_blast",
+"p": "a huge round fiery explosion fireball with sparks, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 914
+},
+{
+"id": "fx_motes",
+"p": "many small glowing magical light particles and sparkles floating upward, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 915
+},
+{
+"id": "fx_rune",
+"p": "an intricate glowing magic circle with runes, front view, perfectly circular, white glowing monochrome visual effect sprite, game VFX texture, isolated on pure black background, centered, realistic, highly detailed",
+"n": "color, gray background, ground, floor, person, animal, text, watermark, frame, border, cartoon, scenery, blurry",
+"w": 768,
+"h": 768,
+"steps": 25,
+"seed": 916
 }
 ]
