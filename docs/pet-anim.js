@@ -2,7 +2,7 @@
    PET_VIS: [이동 유형, 걸음새, 본체 높이(그림 칸 = 1. 날개, 꼬리, 뿔, 더듬이 제외), 공격 방식, 늘 흘리는 입자, 뼈 [종류, 관절 x, y, 끝 x, y, 두께]...]
    유형: ground 땅, fly 비행, hover 부유, swim 유영. 걸음새: walk run hop waddle slide. 공격: dash 달려들기, cast 제자리 시전
    뼈: W 날개, T 꼬리, H 머리, E 귀, L 다리(번갈아), A 팔, F 지느러미, X 더듬이·촉수·깃 */
-const PETVIS={size:.15,attack:.55,help:.7,helpGap:2.5}; // size: 펫 30종 본체 높이의 평균 / 인간 남성 영웅의 키. 어떤 영웅을 쓰든 같다
+const PETVIS={size:.2,attack:.55,help:.7,helpGap:2.5}; // size: 펫 30종 본체 높이의 평균 / 인간 남성 영웅의 키. 어떤 영웅을 쓰든 같다. 화면에 보이는 펫 크기를 지키려고 SPAN과 함께 키웠다(.15 x 480/360)
 const PET_VIS=Object.fromEntries(Object.entries({
 P01:['ground','run',.78,'cast','bolt',['L',.17,.7,.18,.87,.06],['L',.42,.74,.46,.87,.07],['L',.57,.78,.63,.96,.08],['H',.55,.55,.85,.55,.2],['E',.57,.54,.56,.42,.05],['X',.3,.5,.05,.45,.2]],
 P02:['fly','',.38,'cast','flame',['W',.57,.55,.28,.2,.3],['T',.55,.62,.85,.95,.13],['H',.6,.55,.72,.56,.07],['X',.53,.72,.55,.88,.04]],
@@ -42,7 +42,7 @@ const petBody=sp=>heroH('human_M')*PETVIS.size*PET_BULK[PETS[sp].no-1]/PET_MEAN,
 /* ---------- 자리 ----------
    장착 순서대로, 유형에 맞는 후보 자리 중 이미 선 펫과 가장 덜 겹치는 곳에 선다. [영웅에서 x, 높이]. 땅의 펫은 몬스터에 가리지 않게 한 걸음 앞(음수)에 선다 */
 const PET_SPOT={ground:[[-42,-9],[42,-9],[-72,-13],[72,-13],[-102,-9],[102,-9]],fly:[[-50,118],[50,118],[-88,132],[88,132],[0,168],[-118,112],[118,112]],hover:[[-64,86],[64,86],[-98,100],[98,100],[0,168]],swim:[[66,100],[-66,100],[106,116],[-106,116],[0,168],[36,146]]};
-function petSpots(l){const V=view()/2,k=Math.max(.85,heroH(heroOn)/120),top=Math.min(1,(H*.88/U-HUD/U-40)/(168*k)),got=[];
+function petSpots(l){const V=view()/2,k=Math.max(.85,heroH(heroOn)/120),top=Math.min(1,(H*GROUND/U-HUD/U-40)/(168*k)),got=[];
  for(const p of l){const v=PET_VIS[p.sp],Z=petCellSize(p.sp),c=PET_SPOT[v.mv].map(([x,y],i)=>{const X=Math.sign(x)*Math.min(Math.abs(x)*k,V-Z*.5),Y=v.mv==='ground'?y:Math.max(40,y*k*top);
    return{x:X,y:Y,Z,s:i*30+got.reduce((a,o)=>a+Math.max(0,(o.Z+Z)*.42-Math.abs(o.x-X))*Math.max(0,(o.Z+Z)*.42-Math.abs(o.y-Y)),0)}});got.push(c.sort((a,b)=>a.s-b.s)[0])}
  return got}
@@ -60,7 +60,7 @@ function petStep(dt){const l=deck(),d=dt/Math.sqrt(S.speed),key=[heroOn,W,H,...l
  l.forEach((p,i)=>{const a=PA[p.id],v=PET_VIS[p.sp],h=petHome[i],air=v.mv!=='ground',hit=petInfo(p).hit;a.ph+=d*v.rate;a.t+=d;a.ft+=d;
   if(hit&&!busy(a)&&down<=0&&petCd[p.id]<=petLead()&&foes.length){const e=petAim(hit)[0];if(e)petDo(p,'ATTACK',e)}
   const T=a.st==='ATTACK'?PETVIS.attack:PETVIS.help;if(busy(a)&&a.t>=T){a.st='RETURN';a.t=0}
-  let x=run?h.x*.86-16:h.x,y=h.y,k=run?3.2:5;
+  let x=run&&h.x<0?h.x-14:h.x,y=h.y,k=run?3.2:5;
   if(a.st==='ATTACK'&&v.atk==='dash'&&a.e&&a.t<T*.5){const s=side(a.e);x=a.e.x-HX-s*(a.e.w*.3+h.Z*.3);y=air?a.e.h*.4:2;k=17}
   const dx=x-a.x,dy=y-a.y,D_=Math.hypot(dx,dy),q=Math.min(1-Math.exp(-k*d*(1+D_/160)),900*d/(D_+.01));a.x+=dx*q;a.y+=dy*q; // 멀어질수록 빨리 따라오되 순간이동처럼 튀지 않게 최고 속도를 둔다
   const far_=Math.abs(dx)>7;a.go+=((run||far_||a.st==='RETURN'?1:0)-a.go)*(1-Math.exp(-9*d));
