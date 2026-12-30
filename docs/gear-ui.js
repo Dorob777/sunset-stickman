@@ -36,16 +36,7 @@ function fxStep(dt){ // 타격 효과는 배속을 따르고, 떨어진 장비�
  if(s&&s.enhancement>=10&&down<=0&&Math.random()<dt*(s.enhancement-6))parts.length<110&&parts.push({x:HX+20+Math.random()*34,y:-28-Math.random()*48,vx:0,vy:-14,g:-10,t:0,l:.7,c:ELEMENT[T(s).el].color,s:'orb',z:1.5+s.enhancement/12,a:0});
 }
 const lootStay=l=>l.i.r>2?2.6:1.5;
-function shape(p){const z=p.z*(1-p.t/p.l*.6);g.fillStyle=g.strokeStyle=p.c;g.lineWidth=2;g.beginPath();
- if(p.s==='line'){g.moveTo(-z*2,0);g.lineTo(z*2,0);return g.stroke()}
- if(p.s==='bolt'){g.moveTo(-z*2,-z);g.lineTo(0,z);g.lineTo(z*.4,-z);g.lineTo(z*2.2,z);return g.stroke()}
- if(p.s==='curl'){g.arc(0,0,z*1.7,0,3.6);return g.stroke()}
- if(p.s==='bubble'){g.arc(0,0,z,0,7);return g.stroke()}
- if(p.s==='shard'){g.moveTo(0,-z*2);g.lineTo(z*.8,0);g.lineTo(0,z*2);g.lineTo(-z*.8,0)}
- else if(p.s==='flame'){g.moveTo(0,-z*2);g.quadraticCurveTo(z*1.6,z*.4,0,z);g.quadraticCurveTo(-z*1.6,z*.4,0,-z*2)}
- else if(p.s==='cross'){g.rect(-z*.35,-z*1.6,z*.7,z*3.2);g.rect(-z*1.6,-z*.35,z*3.2,z*.7)}
- else if(p.s==='rock')g.rect(-z*.8,-z*.7,z*1.6,z*1.4);else g.arc(0,0,z*.8,0,7);
- g.fill()}
+const PART={line:'impact',flame:'aura',shard:'ice',bolt:'bolt',bubble:'dome',cross:'motes',orb:'impact',curl:'slash',rock:'smoke'};
 function drawLoot(){
  for(const l of loot){const stay=lootStay(l),k=Math.max(0,l.t-stay)/.4,z=26,tx=view()-40,x=mix(l.x,tx,k*k),y=-l.y-15-Math.sin(Math.min(1,k)*Math.PI)*20+k*14;
   if(PASS==='normal'){g.clearRect(x-z/2-3,y-z/2-3,z+6,z+6);continue}
@@ -55,8 +46,8 @@ function drawLoot(){
   g.save();g.globalAlpha=1-k*.6;g.translate(x,y);if(!l.land)g.rotate(l.t*9);g.scale(1-k*.5,1-k*.5);g.drawImage(iconCanvas(l.i),-z/2,-z/2,z,z);g.restore();
   if(!k&&l.land)text(l.i.n+(l.to==='box'?' (보관함)':l.to==='trash'?' (분해)':''),x,y-19-loot.indexOf(l)%3*12,11,l.i.r?c:'#fff')}
  if(PASS==='normal')return;
- for(const a of arcs){g.save();g.globalAlpha=Math.min(1,a.t*6);g.strokeStyle=a.c;g.lineWidth=3.5;g.beginPath();a.p.forEach(([x,y],i)=>{if(!i)return g.moveTo(x,y);const [u,v]=a.p[i-1];for(let j=1;j<4;j++)g.lineTo(mix(u,x,j/4)+Math.random()*10-5,mix(v,y,j/4)+Math.random()*24-12);g.lineTo(x,y)});g.stroke();g.strokeStyle='#fff';g.lineWidth=1.2;g.stroke();g.restore()}
- for(const p of parts){g.save();g.globalAlpha=Math.min(1,(p.l-p.t)*5);g.translate(p.x,p.y);g.rotate(p.s==='line'||p.s==='shard'?p.a:0);shape(p);g.restore()}
+ for(const a of arcs){g.save();g.globalAlpha=Math.min(1,a.t*6);for(let i=1;i<a.p.length;i++)link(a.p[i-1],a.p[i],a.c,34+Math.random()*14);g.restore()}
+ for(const p of parts){const z=p.z*(1-p.t/p.l*.6)*5;spr(PART[p.s],p.c,p.x,p.y,z,undefined,p.a,Math.min(1,(p.l-p.t)*5))}
 }
 /* 몬스터 발밑: 종류 표시와 걸려 있는 상태이상 */
 function drawFoeMarks(e){

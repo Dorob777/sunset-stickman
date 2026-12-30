@@ -42,10 +42,10 @@ const ULT_EL={human_M:'holy',elf_M:'wind',dwarf_M:'earth',vampire_F:'dark',ogre_
 function loadUlt(s,d,ok){const x=d.ult;if(!x||typeof x!=='object')return;if(ok(x.gauge))s.ult.gauge=Math.min(ULTCFG.ultimateGaugeMax,x.gauge);if(ok(x.uses))s.ult.uses=Math.floor(x.uses);if(Object.hasOwn(ULT,x.on??'')&&ok(x.left)){s.ult.on=x.on;s.ult.left=Math.min(x.left,ULT[x.on].t??0)}if(Array.isArray(x.log))s.ult.log=x.log.slice(-ULTCFG.history)}
 
 /* ---------- 연출 ---------- */
-VFX.ult=(v,p)=>{const V=view();g.globalAlpha*=.5*(1-p);g.fillStyle=v.c;g.fillRect(-9,-320,V+18,340);g.globalAlpha=1-p;for(let i=0;i<14;i++){const a=i*.449+v.s,r=30+p*260;g.save();g.translate(HX,-50);g.rotate(a);g.fillStyle=i%2?v.c:'#fff';g.beginPath();g.moveTo(r*.4,0);g.lineTo(r,-5*(1-p));g.lineTo(r*1.25,0);g.lineTo(r,5*(1-p));g.fill();g.restore()}for(let i=0;i<4;i++)crescent(HX+60+i*38,-60-i%2*34,(50+p*60)*(1-i*.08),-.9+i*.55+p,i%2?'#fff':v.c)};
+VFX.ult=(v,p)=>{const V=view();g.save();g.globalAlpha*=.4*(1-p);g.fillStyle=v.c;g.fillRect(-9,-320,V+18,340);g.restore();spr('rays',v.c,HX,-60,240+p*420,undefined,p*.6,1-p);spr('ring',v.c,HX,-4,120+p*420,34+p*110);for(let i=0;i<3;i++)spr('slash',v.c,HX+70+i*46,-64-i%2*30,150+p*90,undefined,-.9+i*.8+p)};
 /* 도는 동안 주인공을 감싸는 기운 */
-function drawUltAura(){if(!ult)return;const c=ult.u.fx[0][1],k=Math.min(1,ult.t),q=clock*2.4;g.save();g.globalAlpha=(.55+.15*Math.sin(q*4))*k;glow(HX,-46,72,c);g.fillStyle=c;for(let i=0;i<7;i++){const y=(q*46+i*31)%105;g.globalAlpha=k*(1-y/105)*.9;g.fillRect(HX-30+i*10,-y,3,13)}
- g.globalAlpha=k*.9;g.strokeStyle=c;g.lineWidth=3;g.setLineDash([12,7]);g.lineDashOffset=-q*20;g.beginPath();g.ellipse(HX,0,46,10,0,0,7);g.stroke();g.setLineDash([]);g.restore();
+function drawUltAura(){if(!ult)return;const c=ult.u.fx[0][1],k=Math.min(1,ult.t),q=.5+.5*Math.sin(clock*9.6);
+ spr('rune',c,HX,0,130,34,0,k*.9);spr('aura',c,HX,-80-q*4,120,164+q*10,0,k*(.4+.15*q));spr('motes',c,HX,-30-clock*46%80,100,undefined,0,k*(1-clock*46%80/80));
  if(ult.T>3)bar(HX-24,-heroTop()-9,48,ult.t/ult.T,'#ffc821')}
 /* 컷인: 기울어진 띠에 영웅 얼굴과 궁극기 이름이 지나간다 */
 function drawCutin(){if(!ult)return;const e=ult.T-ult.t,T=1.1;if(e>T||calm&&e>.8)return;const V=view(),k=Math.min(1,e/.14,(T-e)/.2),y=-226,h=74,id=ult.id,o=pupImg(id+'_p'),c=ult.u.fx[0][1];
@@ -58,7 +58,7 @@ function ultSound(id){if(!S.sound||!ac||ac.state!=='running')return;const t=ac.c
  tone_(t,f*1.5,.3,.5,.13,'sawtooth');tone_(t+.05,f*2,4,.45,.05,w);for(const k of n%2?[4,5,6]:[4,4.76,6])tone_(t+.35,f*k,1,.8,.035,'triangle')}
 
 /* ---------- 화면 ---------- */
-const ultIcon=(id,c='#fff')=>`<svg viewBox="0 0 40 40" aria-hidden="true" fill="${ULT[id].fx[0][1]}66" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ULT[id].i}</svg>`;
+const ultIcon=id=>`<img src="ults/${id}.webp" alt="">`;
 function ultText(id,o){const u=ultInfo(id,o),L=[],s=v=>v.toFixed(1)+'초',f=x=>Math.round(x*100).toLocaleString()+'%';
  if(u.dmg)L.push(`${u.all?'화면의 모든 적':'보스 우선, 적 하나'}에게 공격력의 ${f(u.dmg)}${u.hits>1?` x ${u.hits}회`:''} 피해${u.last?' (마지막 타격은 모든 적)':''}${u.pen?`, 방어력 ${u.pen}% 추가 관통`:''}`);
  if(u.army)L.push(`해골 기사 ${u.army}명을 ${ULT_ARMY.t}초 동안 소환. 한 번 공격에 공격력의 ${f(ULT_ARMY.dmg*u.k)}`);

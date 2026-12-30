@@ -59,32 +59,32 @@ const ULTCFG={totalUltimateSkills:24,ultimateGaugeMax:100,ultimateAutoCast:false
  caps:{dodgeChance:60,lifeSteal:35,stunChance:50,damageReduction:80,heal:80},history:10};
 /* dmg 공격력 배율, hits 타격 수, all 모든 적, last 마지막 타격만 모든 적, pen 추가 관통 %, st 상태이상 [종류, 초], dot [상태이상, 초당 공격력 배율, 초], crit 치명타 적용
    t 지속(초), amp 최종 능력치에 곱하거나 더하는 %, inv 무적(초), heal 최대 체력 %, clean 상태이상 해제, army 소환 수, hold 일반 몬스터를 멈추는 시간, drag 보스 공격속도 감소 %
-   fx 연출, i 아이콘 */
+   fx 연출. 아이콘은 ults/영웅.webp */
 const ULT={
- human_M:{n:'왕의 심판',dmg:50,pen:30,crit:true,fx:[['giant','#ffc821'],['pillar','#fff0a0']],i:'<path d="M20 4l5 5-3 19h-4L15 9z"/><path d="M11 28h18M20 28v8M8 12l4 3M32 12l-4 3"/>'},
- human_F:{n:'전장의 여왕',t:12,amp:{attackPercent:120,attackSpeed:40},fx:[['divine','#ff8aa8'],['shout','#ffd23c']],i:'<path d="M8 28L6 12l8 7 6-11 6 11 8-7-2 16z"/><path d="M9 33h22"/>'},
- elf_M:{n:'천 개의 검',dmg:4,hits:12,crit:true,fx:[['rain','#8affc0'],['storm','#c8ffe0']],i:'<path d="M9 6v20M20 4v26M31 6v20M5 24h8M15 28h10M27 24h8"/>'},
- elf_F:{n:'달빛의 춤',t:12,amp:{attackSpeed:80,dodgeChance:25,attackPercent:40},fx:[['aura','#b8d8ff'],['spin','#e8f4ff']],i:'<path d="M26 6a15 15 0 1 0 8 20A13 13 0 0 1 26 6z"/><path d="M31 8l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>'},
- dwarf_M:{n:'대지 분쇄',dmg:35,all:true,crit:true,st:['stun',3],fx:[['nova','#d89a4a'],['impact','#8a5a30']],i:'<path d="M8 8h20v10H8zM18 18v16"/><path d="M4 36l8-6M32 36l-6-8M26 34h10"/>'},
- dwarf_F:{n:'불멸의 요새',t:8,inv:8,clean:true,fx:[['dome','#ffd98a'],['aura','#c8a060']],i:'<path d="M20 4l14 5v11q0 11-14 17Q6 31 6 20V9z"/><path d="M13 24V14h3v3h3v-3h3v3h3v-3h3v10z"/>'},
- vampire_M:{n:'피의 군주',t:12,amp:{attackPercent:100,lifeSteal:25},fx:[['blood','#e8203c'],['aura','#a01030']],i:'<path d="M20 4q14 17 10 25a11 11 0 0 1-20 0Q6 21 20 4z"/><path d="M14 25q2 5 6 5"/>'},
- vampire_F:{n:'붉은 달의 축제',dmg:30,all:true,crit:true,heal:50,fx:[['void','#ff3050'],['blood','#ff6a80']],i:'<circle cx="20" cy="18" r="13"/><path d="M12 30q8 8 16 0M13 14l4 5 3-5 3 5 4-5"/>'},
- ogre_M:{n:'거인의 분노',t:10,amp:{attackPercent:200,stunChance:30},fx:[['shout','#ff8a3c'],['impact','#ffb060']],i:'<path d="M9 18q0-6 5-6v-4h5v4h4V9h5v5q6 2 4 11t-12 9Q9 32 9 18z"/><path d="M14 19v5M19 19v5M24 19v5"/>'},
- ogre_F:{n:'대지의 여제',dmg:25,all:true,crit:true,t:10,amp:{damageReduction:70},fx:[['nova','#8ac05a'],['dome','#c8e08a']],i:'<path d="M4 33L15 12l6 10 4-6 11 17z"/><path d="M15 12l3 9-5 3M28 6v5M25 8h6"/>'},
- orc_M:{n:'전쟁광',t:12,amp:{attackPercent:150,attackSpeed:30},fx:[['shout','#ff4a2a'],['aura','#ff7a3c']],i:'<path d="M12 5L30 35M28 5L10 35"/><path d="M12 5q-9 3-7 13l10-4zM28 5q9 3 7 13l-10-4z"/>'},
- orc_F:{n:'부족의 심판',dmg:6,hits:8,last:true,crit:true,fx:[['flurry','#ff9a3c'],['nova','#ff6a2a']],i:'<ellipse cx="20" cy="12" rx="13" ry="6"/><path d="M7 12v14q0 6 13 6t13-6V12M12 18l5 12M28 18l-5 12"/>'},
- darkelf_M:{n:'그림자 처형',dmg:55,pen:40,crit:true,fx:[['void','#7a3ae0'],['slash','#c08aff']],i:'<path d="M31 5L12 24l4 4zM8 22l10 10M10 30l-5 5"/><path d="M34 14q2 14-12 20" stroke-dasharray="3 5"/>'},
- darkelf_F:{n:'어둠의 무도회',t:10,amp:{dodgeChance:35,attackSpeed:60,attackPercent:50},fx:[['smoke','#8a4ae0'],['spin','#c87aff']],i:'<path d="M5 14q15-8 30 0q0 14-9 14-4 0-6-5-2 5-6 5-9 0-9-14z"/><path d="M11 17q4-2 6 2M29 17q-4-2-6 2"/>'},
- dragon_M:{n:'용왕의 강림',dmg:40,all:true,crit:true,dot:['burn',3,5],fx:[['breath','#ff7a2a'],['nova','#ffb03c']],i:'<path d="M6 30q2-18 18-22l10-3-4 8 5 4-9 3q0 10-9 14z"/><circle cx="24" cy="14" r="1.6"/><path d="M6 30q5-1 7 4"/>'},
- dragon_F:{n:'용의 여왕',t:12,amp:{attackPercent:100,damageReduction:50},fx:[['divine','#ffb03c'],['aura','#ff6a4a']],i:'<path d="M20 34Q6 26 5 8q8 1 12 9l3-8 3 8q4-8 12-9-1 18-15 26z"/><path d="M20 17v11"/>'},
- beast_M:{n:'야수의 본능',t:12,amp:{attackSpeed:100,attackPercent:60},fx:[['flurry','#ffc06a'],['shout','#e89a4a']],i:'<path d="M9 5q-1 16 5 30M19 4q-1 16 3 31M29 5q1 16 1 30"/>'},
- beast_F:{n:'달의 사냥꾼',dmg:3,hits:15,crit:true,fx:[['flurry','#d8e8ff'],['slash','#a8c8ff']],i:'<path d="M12 5q20 14 0 30"/><path d="M12 5v30M5 20h28M27 15l6 5-6 5"/>'},
- angel_M:{n:'천상의 심판',dmg:40,all:true,crit:true,st:['stun',2],fx:[['pillar','#fff0a0'],['divine','#ffe07a']],i:'<path d="M20 12v24M12 20h16"/><path d="M14 6h12M6 14Q4 26 12 32M34 14q2 12-6 18"/>'},
- angel_F:{n:'신성한 가호',t:8,inv:8,heal:50,clean:true,fx:[['dome','#fff6c8'],['cross','#a8ffb8']],i:'<path d="M20 34C6 25 7 13 14 13q4 0 6 4 2-4 6-4c7 0 8 12-6 21z"/><ellipse cx="20" cy="6" rx="8" ry="2.6"/>'},
- demon_M:{n:'지옥의 군주',t:10,amp:{attackPercent:220,taken:15},fx:[['aura','#ff3a1c'],['shout','#c01a3a']],i:'<path d="M9 14Q3 9 6 3q3 6 9 7h10q6-1 9-7 3 6-3 11 2 20-11 22Q7 34 9 14z"/><path d="M13 19l5 3M27 19l-5 3M16 29h8"/>'},
- demon_F:{n:'지옥의 여왕',dmg:35,all:true,crit:true,dot:['burn',2,5],dot2:['shade',2,5],fx:[['nova','#ff4a6a'],['void','#a01a6a']],i:'<path d="M20 36q-13-3-11-15 1-6 6-9-1 6 3 8 0-9 6-16 0 7 5 12 6 13-9 20z"/><path d="M20 31q-5-3 0-9 5 6 0 9z"/>'},
- undead_M:{n:'망자의 군단',t:15,army:5,fx:[['smoke','#8affb0'],['nova','#5ac08a']],i:'<path d="M7 17a13 12 0 0 1 26 0q0 7-5 9v6H12v-6q-5-2-5-9z"/><circle cx="15" cy="18" r="3"/><circle cx="25" cy="18" r="3"/><path d="M17 32v-4M23 32v-4"/>'},
- undead_F:{n:'죽음의 지배',t:10,hold:5,drag:30,amp:{attackPercent:100},fx:[['clock','#a0ffd0'],['smoke','#6a4a8a']],i:'<path d="M9 5h22M9 35h22M12 5q0 10 8 15-8 5-8 15M28 5q0 10-8 15 8 5 8 15"/><path d="M16 32q4-6 8 0z"/>'}};
+ human_M:{n:'왕의 심판',dmg:50,pen:30,crit:true,fx:[['giant','#ffc821'],['pillar','#fff0a0']]},
+ human_F:{n:'전장의 여왕',t:12,amp:{attackPercent:120,attackSpeed:40},fx:[['divine','#ff8aa8'],['shout','#ffd23c']]},
+ elf_M:{n:'천 개의 검',dmg:4,hits:12,crit:true,fx:[['rain','#8affc0'],['storm','#c8ffe0']]},
+ elf_F:{n:'달빛의 춤',t:12,amp:{attackSpeed:80,dodgeChance:25,attackPercent:40},fx:[['aura','#b8d8ff'],['spin','#e8f4ff']]},
+ dwarf_M:{n:'대지 분쇄',dmg:35,all:true,crit:true,st:['stun',3],fx:[['nova','#d89a4a'],['impact','#8a5a30']]},
+ dwarf_F:{n:'불멸의 요새',t:8,inv:8,clean:true,fx:[['dome','#ffd98a'],['aura','#c8a060']]},
+ vampire_M:{n:'피의 군주',t:12,amp:{attackPercent:100,lifeSteal:25},fx:[['blood','#e8203c'],['aura','#a01030']]},
+ vampire_F:{n:'붉은 달의 축제',dmg:30,all:true,crit:true,heal:50,fx:[['void','#ff3050'],['blood','#ff6a80']]},
+ ogre_M:{n:'거인의 분노',t:10,amp:{attackPercent:200,stunChance:30},fx:[['shout','#ff8a3c'],['impact','#ffb060']]},
+ ogre_F:{n:'대지의 여제',dmg:25,all:true,crit:true,t:10,amp:{damageReduction:70},fx:[['nova','#8ac05a'],['dome','#c8e08a']]},
+ orc_M:{n:'전쟁광',t:12,amp:{attackPercent:150,attackSpeed:30},fx:[['shout','#ff4a2a'],['aura','#ff7a3c']]},
+ orc_F:{n:'부족의 심판',dmg:6,hits:8,last:true,crit:true,fx:[['flurry','#ff9a3c'],['nova','#ff6a2a']]},
+ darkelf_M:{n:'그림자 처형',dmg:55,pen:40,crit:true,fx:[['void','#7a3ae0'],['slash','#c08aff']]},
+ darkelf_F:{n:'어둠의 무도회',t:10,amp:{dodgeChance:35,attackSpeed:60,attackPercent:50},fx:[['smoke','#8a4ae0'],['spin','#c87aff']]},
+ dragon_M:{n:'용왕의 강림',dmg:40,all:true,crit:true,dot:['burn',3,5],fx:[['breath','#ff7a2a'],['nova','#ffb03c']]},
+ dragon_F:{n:'용의 여왕',t:12,amp:{attackPercent:100,damageReduction:50},fx:[['divine','#ffb03c'],['aura','#ff6a4a']]},
+ beast_M:{n:'야수의 본능',t:12,amp:{attackSpeed:100,attackPercent:60},fx:[['flurry','#ffc06a'],['shout','#e89a4a']]},
+ beast_F:{n:'달의 사냥꾼',dmg:3,hits:15,crit:true,fx:[['flurry','#d8e8ff'],['slash','#a8c8ff']]},
+ angel_M:{n:'천상의 심판',dmg:40,all:true,crit:true,st:['stun',2],fx:[['pillar','#fff0a0'],['divine','#ffe07a']]},
+ angel_F:{n:'신성한 가호',t:8,inv:8,heal:50,clean:true,fx:[['dome','#fff6c8'],['cross','#a8ffb8']]},
+ demon_M:{n:'지옥의 군주',t:10,amp:{attackPercent:220,taken:15},fx:[['aura','#ff3a1c'],['shout','#c01a3a']]},
+ demon_F:{n:'지옥의 여왕',dmg:35,all:true,crit:true,dot:['burn',2,5],dot2:['shade',2,5],fx:[['nova','#ff4a6a'],['void','#a01a6a']]},
+ undead_M:{n:'망자의 군단',t:15,army:5,fx:[['smoke','#8affb0'],['nova','#5ac08a']]},
+ undead_F:{n:'죽음의 지배',t:10,hold:5,drag:30,amp:{attackPercent:100},fx:[['clock','#a0ffd0'],['smoke','#6a4a8a']]}};
 const ULT_ARMY={dmg:.35,every:.8,t:15};
 
 /* ---------- 전투 난이도 보정 ----------

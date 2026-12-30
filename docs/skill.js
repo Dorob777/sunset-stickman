@@ -80,35 +80,40 @@ function loadSkill(s,d,ok){const k=d.skill;if(!k||typeof k!=='object')return;
 
 /* ---------- 효과 그림: 실제 시간으로 움직이고, 동시에 14개까지만 그린다 ---------- */
 function addVfx([k,c],hit,z){if(vfx.length>13)vfx.shift();vfx.push({k,c,z,xs:hit.map(e=>[e.x,-e.h/2-(MOB[e.k].air||0)]),t:0,T:['rain','storm','ice','clock','divine','giant','void'].includes(k)?.75:.5,s:Math.floor(scroll*7)%1000})}
+/* 효과 그림: fx.webp의 256px 칸을 밝기만 쓰고 스킬 색으로 물들인다. 밝은 곳은 흰색으로 남아 빛나 보인다 */
+const FXN=['slash','impact','ring','bolt','ice','flame','pillar','tornado','dome','aura','smoke','void','clock','rays','blast','motes','rune'],FXI=new Image,fxC=new Map;FXI.src='fx.webp';
+function fxTint(n,c){const k=n+c,o=fxC.get(k);if(o)return o;const q=FXN.indexOf(n),t=document.createElement('canvas');t.width=t.height=256;const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(FXI,q%5*256,(q/5|0)*256,256,256,0,0,256,256);
+ const d=x.getImageData(0,0,256,256),a=d.data,C=rgb(c);for(let i=0;i<a.length;i+=4){const l=a[i]/255,w=Math.max(0,l*2-1)**1.5;a[i+3]=255*Math.min(1,l*1.5);for(let m=0;m<3;m++)a[i+m]=255*(C[m]+(1-C[m])*w)}
+ x.putImageData(d,0,0);if(fxC.size>39)fxC.delete(fxC.keys().next().value);fxC.set(k,t);return t}
+/* x, y가 그림 가운데. h를 빼면 정사각형, r은 회전 */
+function spr(n,c,x,y,w,h=w,r=0,a=1){if(!FXI.width||w<=0||h<=0)return;g.save();g.globalAlpha*=a;g.translate(x,y);if(r)g.rotate(r);g.drawImage(fxTint(n,c),-w/2,-h/2,w,h);g.restore()}
+const link=([x,y],[u,w],c,z)=>spr('bolt',c,(x+u)/2,(y+w)/2,z,Math.hypot(u-x,w-y)*1.08,Math.atan2(w-y,u-x)-Math.PI/2); // 두 점을 잇는 번개
 const VFX={
- impact(v,p){for(const [x,y] of v.xs){vstar(x-8,y,34*v.z*(.5+p*.7),v.c);vstar(x-8,y,18*v.z*(.5+p*.7),'#fff')}},
- slash(v,p){for(const [x,y] of v.xs){crescent(x-4,y,40*v.z,-.6+p*.5,v.c);crescent(x-4,y,28*v.z,-.6+p*.5,'#fff')}},
- flurry(v,p){for(const [x,y] of v.xs)for(let i=0;i<4;i++)if(p>i*.18)crescent(x-6+i*5,y-14+i*9,34*v.z,-.9+i*.6,i%2?'#9fd0ff':v.c)},
- blood(v,p){VFX.slash(v,p);g.fillStyle=v.c;for(const [x,y] of v.xs)for(let i=0;i<6;i++){const q=Math.max(0,p*1.4-i*.07);g.beginPath();g.arc(mix(x,HX,Math.min(1,q)),mix(y,-45,Math.min(1,q))-Math.sin(Math.min(1,q)*3.14)*(16+i*5),3.5,0,7);g.fill()}},
- spin(v,p){g.lineWidth=11*(1-p*.6);g.beginPath();g.ellipse(HX,-34,(40+p*75)*v.z,(12+p*16)*v.z,0,0,7);g.stroke()},
- storm(v,p){const ic=iconCanvas(BY.weapon[1][2]);for(let i=0;i<6;i++){const a=p*9+i*1.047,r=(30+p*90)*v.z;g.save();g.translate(HX+30+Math.cos(a)*r,-40+Math.sin(a)*r*.35);g.rotate(a*2.5);g.drawImage(ic,-17,-17,34,34);g.restore()}g.lineWidth=5;g.beginPath();g.ellipse(HX+30,-40,(30+p*90)*v.z,(30+p*90)*v.z*.35,0,0,7);g.stroke()},
- nova(v,p){const x=v.xs[0]?.[0]??HX+90,R=(20+p*110)*v.z;glow(x,-36,R,v.c);g.lineWidth=9*(1-p);g.beginPath();g.ellipse(x,-20,R,R*.45,0,0,7);g.stroke();vstar(x,-40,R*.55*(1-p*.5),v.c)},
- bolt(v,p){for(const [x] of v.xs)zig(x,-250,x,0,v.c,4*v.z,v.s+(p*8|0))},
- storms(v,p){g.fillStyle='#fff1a033';g.fillRect(0,-300,view(),300);for(let i=0;i<7;i++){const x=v.xs.length&&i<v.xs.length?v.xs[i][0]:HX+30+hash(i,v.s)*230;zig(x,-280,x+hash(i,3)*20-10,0,v.c,6*v.z*(i%2?.6:1),v.s+i*9+(p*8|0))}},
- chain(v,p){let a=[HX+30,-50];for(const b of v.xs){zig(a[0],a[1],b[0],b[1],v.c,4*v.z,v.s+b[0]+(p*8|0));a=b}},
- rain(v,p){const ic=iconCanvas(BY.weapon[2][0]);for(let i=0;i<14;i++){const q=Math.min(1,Math.max(0,p*1.9-hash(i,v.s)*.9));if(!q)continue;const x=HX+36+hash(i,v.s+5)*220;g.save();g.globalAlpha*=q<1?1:1-Math.max(0,p-.8)*5;g.translate(x,mix(-280,-16,q));g.rotate(2.36);g.drawImage(ic,-20,-20,40,40);g.restore()}},
- ice(v,p){const l=v.xs.length?v.xs:[[HX+90,0]];g.fillStyle=v.c;for(const [x] of l)for(let i=-2;i<3;i++){const h=(64-Math.abs(i)*16)*v.z*Math.min(1,p*5)*(p>.75?(1-p)*4:1);g.beginPath();g.moveTo(x+i*11-7,2);g.lineTo(x+i*14,-h);g.lineTo(x+i*11+7,2);g.fill();g.lineWidth=1.5;g.save();g.strokeStyle='#4aa8dd';g.stroke();g.restore()}},
- breath(v,p){const L=(60+240*Math.min(1,p*2.5))*Math.min(1.3,v.z),q=g.createLinearGradient(HX+30,0,HX+30+L,0);q.addColorStop(0,'#fff3b0');q.addColorStop(.4,v.c);q.addColorStop(1,v.c+'00');g.fillStyle=q;g.beginPath();g.moveTo(HX+28,-50);g.quadraticCurveTo(HX+L*.5,-100-Math.sin(p*20)*8,HX+30+L,-96);g.lineTo(HX+30+L,0);g.quadraticCurveTo(HX+L*.5,-6,HX+28,-42);g.fill()},
- pillar(v,p){for(const [x] of v.xs.length?v.xs:[[HX+90]]){const w=36*v.z*Math.sin(Math.min(1,p*1.3)*3.14);g.fillStyle=v.c;g.globalAlpha=.6;g.fillRect(x-w/2,-300,w,302);g.fillStyle='#fff';g.fillRect(x-w/5,-300,w/2.5,302);g.globalAlpha=1-p}VFX.cross(v,p)},
- dome(v,p){glow(HX,-46,64*v.z,v.c);g.lineWidth=5;for(const k of[1,.8]){g.beginPath();for(let i=0;i<7;i++)g.lineTo(HX+Math.cos(i*1.047+p)*62*k*v.z,-46+Math.sin(i*1.047+p)*66*k*v.z);g.stroke()}},
- aura(v,p){glow(HX,-40,58*v.z,v.c);g.fillStyle=v.c;for(let i=0;i<9;i++)g.fillRect(HX-34+i*8.5,-10-((p*130+i*37)%95),3,22)},
- divine(v,p){VFX.aura(v,p);g.save();g.translate(HX,-60);g.rotate(p*1.5);g.fillStyle=v.c;g.globalAlpha=.5*(1-p);for(let i=0;i<14;i++){g.rotate(.4488);g.beginPath();g.moveTo(0,0);g.lineTo(190,-9);g.lineTo(190,9);g.fill()}g.restore();g.lineWidth=5;g.beginPath();g.ellipse(HX,-112,24,7,0,0,7);g.stroke()},
- cross(v,p){g.fillStyle=v.c;for(let i=0;i<6;i++){const x=HX-30+i*12,y=-16-(i*17%40)-p*56;g.fillRect(x-2,y-7,4,14);g.fillRect(x-7,y-2,14,4)}},
- shout(v,p){g.lineWidth=6*(1-p*.5);for(let i=0;i<3;i++){g.beginPath();g.arc(HX+8,-56,(24+i*24+p*70)*v.z,-.8,.6);g.stroke()}},
- smoke(v,p){g.fillStyle=v.c;for(let i=0;i<10;i++){g.beginPath();g.arc(HX-46+i*10,-10-hash(i,v.s)*70-p*20,(10+hash(i,2)*10)*(1-p*.5),0,7);g.fill()}},
- void(v,p){const x=Math.min(view()-70,HX+120),R=74*v.z*Math.sin(Math.min(1,p*1.15)*3.14);glow(x,-70,R*1.7,v.c);g.fillStyle='#0a0210';g.beginPath();g.arc(x,-70,R*.6,0,7);g.fill();g.lineWidth=4;for(let i=0;i<5;i++){g.beginPath();g.arc(x,-70,R*(.65+i*.16),p*14+i,p*14+i+2.4);g.stroke()}},
- clock(v,p){g.lineWidth=5;const x=view()/2,R=80*v.z;g.beginPath();g.arc(x,-90,R,0,7);g.stroke();for(let i=0;i<12;i++){g.save();g.translate(x,-90);g.rotate(i*.5236);g.fillStyle=v.c;g.fillRect(-2,-R+5,4,10);g.restore()}for(const [l,s] of[[.8,.6],[.5,-2]]){g.beginPath();g.moveTo(x,-90);g.lineTo(x+Math.sin(p*s*5)*R*l,-90-Math.cos(p*s*5)*R*l);g.stroke()}},
- giant(v,p){const x=v.xs[0]?.[0]??HX+110,q=Math.min(1,p*2.6),z=170*v.z,ic=iconCanvas(BY.weapon[5][3]);glow(x,-60,120,v.c);g.save();g.translate(x,mix(-330,-z*.36,q*q));g.rotate(2.36);g.drawImage(ic,-z/2,-z/2,z,z);g.restore();if(q===1){g.lineWidth=10*(1-p);g.beginPath();g.ellipse(x,0,(p-.38)*300,(p-.38)*70,0,0,7);g.stroke();vstar(x,-8,60*(1.4-p),v.c)}}};
-function vstar(x,y,R,c){g.fillStyle=c;g.beginPath();for(let i=0;i<18;i++){const a=i*.349,r=i%2?R*.5:R;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.fill()}
-function crescent(x,y,R,a,c){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=c;g.beginPath();g.moveTo(-R,R*.35);g.quadraticCurveTo(0,-R*.95,R,R*.1);g.quadraticCurveTo(0,-R*.4,-R,R*.35);g.fill();g.restore()}
+ impact(v,p){for(const [x,y] of v.xs)spr('impact',v.c,x-8,y,120*v.z*(.5+p*.6),undefined,v.s)},
+ slash(v,p){for(const [x,y] of v.xs){spr('slash',v.c,x-4,y,(105+p*30)*v.z,undefined,-.6+p*.5);spr('impact',v.c,x-4,y,70*v.z*(1-p))}},
+ flurry(v,p){for(const [x,y] of v.xs)for(let i=0;i<4;i++)if(p>i*.18)spr('slash',i%2?'#9fd0ff':v.c,x-6+i*5,y-14+i*9,92*v.z,undefined,-.9+i*1.3)},
+ blood(v,p){VFX.slash(v,p);for(const [x,y] of v.xs)for(let i=0;i<5;i++){const q=Math.min(1,Math.max(0,p*1.4-i*.07));spr('smoke',v.c,mix(x,HX,q),mix(y,-45,q)-Math.sin(q*3.14)*(16+i*5),24)}},
+ spin(v,p){spr('ring',v.c,HX,-40,(90+p*160)*v.z,(34+p*44)*v.z);spr('slash',v.c,HX,-44,(120+p*70)*v.z,(60+p*30)*v.z,p*5)},
+ storm(v,p){const x=HX+40+p*110;spr('tornado',v.c,x,-80*v.z,130*v.z,160*v.z);const ic=iconCanvas(BY.weapon[1][2]);for(let i=0;i<5;i++){const a=p*9+i*1.257,r=70*v.z;g.save();g.translate(x+Math.cos(a)*r,-60+Math.sin(a)*r*.35);g.rotate(a*2.5);g.drawImage(ic,-17,-17,34,34);g.restore()}},
+ nova(v,p){const x=v.xs[0]?.[0]??HX+90,R=(60+p*170)*v.z;spr('ring',v.c,x,-4,R*1.6,R*.45);spr('blast',v.c,x,-46,R,undefined,p*.4)},
+ bolt(v,p){for(const [x] of v.xs){spr('bolt',v.c,x,-128,((p*8|0)%2?100:70)*v.z,262);spr('impact',v.c,x,-8,90*v.z,60*v.z)}},
+ storms(v,p){g.fillStyle='#fff1a022';g.fillRect(0,-300,view(),300);for(let i=0;i<6;i++){const x=i<v.xs.length?v.xs[i][0]:HX+30+hash(i,v.s)*230,q=(p*3+i*.37)%1;spr('bolt',v.c,x,-140,(i%2?80:130)*v.z,290,0,1-q);spr('impact',v.c,x,-6,90*v.z,50*v.z,0,1-q)}},
+ chain(v,p){let a=[HX+30,-50];for(const b of v.xs){link(a,b,v.c,((p*8|0)%2?46:64)*v.z);spr('impact',v.c,b[0],b[1],56*v.z);a=b}},
+ rain(v,p){const ic=iconCanvas(BY.weapon[2][0]);for(let i=0;i<14;i++){const q=Math.min(1,Math.max(0,p*1.9-hash(i,v.s)*.9));if(!q)continue;const x=HX+36+hash(i,v.s+5)*220,y=mix(-280,-16,q);if(q<1)spr('pillar',v.c,x,y-46,16,90);else spr('impact',v.c,x,-6,54,30,0,1-p);g.save();g.globalAlpha*=q<1?1:1-Math.max(0,p-.8)*5;g.translate(x,y);g.rotate(2.36);g.drawImage(ic,-20,-20,40,40);g.restore()}},
+ ice(v,p){for(const [x] of v.xs.length?v.xs:[[HX+90]]){const h=125*v.z*Math.min(1,p*5);spr('smoke',v.c,x,-14,150*v.z,50*v.z,0,.6);spr('ice',v.c,x,-h/2+4,120*v.z,h)}},
+ breath(v,p){const L=(80+250*Math.min(1,p*2.5))*Math.min(1.3,v.z);spr('flame',v.c,HX+26+L/2,-54+Math.sin(p*20)*4,L,120*Math.min(1.3,v.z))},
+ pillar(v,p){for(const [x] of v.xs.length?v.xs:[[HX+90]]){spr('pillar',v.c,x,-150,130*v.z*Math.sin(Math.min(1,p*1.3)*3.14),310);spr('ring',v.c,x,0,(60+p*110)*v.z,(18+p*30)*v.z)}VFX.cross(v,p)},
+ dome(v,p){spr('dome',v.c,HX,-62,165*v.z*Math.min(1,.7+p*2),undefined,0,.85)},
+ aura(v,p){spr('aura',v.c,HX,-82*v.z,125*v.z,170*v.z,0,.8);spr('motes',v.c,HX,-50-p*50,110*v.z)},
+ divine(v,p){spr('rays',v.c,HX,-66,(230+p*90)*v.z,undefined,p*.8,.75);spr('rune',v.c,HX,0,150*v.z,40*v.z);VFX.aura(v,p)},
+ cross(v,p){for(const k of[0,1])spr('motes',v.c,HX+k*16-8,-36-p*50-k*30,90,undefined,k*2)},
+ shout(v,p){for(let i=0;i<3;i++)spr('ring',v.c,HX+14,-60,(60+i*46+p*150)*v.z,undefined,i,1-i*.25)},
+ smoke(v,p){for(let i=0;i<4;i++)spr('smoke',v.c,HX-40+i*28,-22-hash(i,v.s)*50-p*20,(80+hash(i,2)*40)*(1-p*.3),undefined,i+p)},
+ void(v,p){const x=Math.min(view()-70,HX+120),R=210*v.z*Math.sin(Math.min(1,p*1.15)*3.14);glow(x,-70,R*.6,v.c);spr('void',v.c,x,-70,R,undefined,p*5)},
+ clock(v,p){const x=view()/2;spr('rays',v.c,x,-96,250*v.z,undefined,p,.4);spr('clock',v.c,x,-96,180*v.z,undefined,-p*.6)},
+ giant(v,p){const x=v.xs[0]?.[0]??HX+110,q=Math.min(1,p*2.6),z=170*v.z,y=mix(-330,-z*.36,q*q),ic=iconCanvas(BY.weapon[5][3]);spr('pillar',v.c,x,-150,110*v.z,310,0,.7);g.save();g.translate(x,y);g.rotate(2.36);g.drawImage(ic,-z/2,-z/2,z,z);g.restore();if(q===1){spr('ring',v.c,x,0,(p-.3)*420,(p-.3)*110);spr('blast',v.c,x,-34,(90+p*70)*v.z)}}};
 function glow(x,y,R,c){const q=g.createRadialGradient(x,y,1,x,y,Math.max(2,R));q.addColorStop(0,c+'aa');q.addColorStop(1,c+'00');g.save();g.fillStyle=q;g.fillRect(x-R,y-R,R*2,R*2);g.restore()}
-function zig(x,y,u,w,c,z,s){for(const [k,q] of[[z,c],[z*.4,'#fff']]){g.strokeStyle=q;g.lineWidth=k;g.lineJoin='round';g.beginPath();g.moveTo(x,y);for(let i=1;i<7;i++)g.lineTo(mix(x,u,i/7)+(hash(i,s|0)-.5)*30,mix(y,w,i/7)+(hash(s|0,i)-.5)*14);g.lineTo(u,w);g.stroke()}}
-function drawVfx(){for(const v of vfx){const p=v.t/v.T;g.save();g.globalAlpha=Math.min(1,(1-p)*2.5);g.strokeStyle=v.c;VFX[v.k](v,p);g.restore()}}
+function drawVfx(){for(const v of vfx){const p=v.t/v.T;g.save();g.globalAlpha=Math.min(1,(1-p)*2.5);VFX[v.k](v,p);g.restore()}}
 /* 소환수: 분신은 지금 영웅의 반투명한 모습, 병사는 몬스터 그림(puppet.js의 ALLY), 용은 스킬 아이콘 그림을 쓴다 */
 const DRAGON=new Image();DRAGON.src=skImg('S27');
 function drawAllies(back){for(const a of allies){if((a.k==='dragon')===back)continue;const al=Math.min(1,a.t*2)*(a.k==='clone'?.5:1);

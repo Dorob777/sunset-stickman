@@ -98,9 +98,9 @@ function drawAura(){
  g.save();g.globalAlpha=.1+.05*n;glow(0,-h*.4,h*(.4+.05*n),r);g.fillStyle=n>2?c:r;
  for(let i=0;i<n*(calm?1:2);i++){const y=(clock*26+i*23)%h;g.globalAlpha=(1-y/h)*.8;g.fillRect(-h*.35+hash(i,3)*h*.7,-y,2,2+n*.5)}
  if(k){g.strokeStyle=g.fillStyle=c;g.globalAlpha=.35+.3*k;g.lineWidth=1.5+k*1.5;const b=Math.sin(clock*3);
-  if(kind==='ring'||kind==='moon'){g.beginPath();g.ellipse(0,kind==='ring'?-h*1.02:-h*.62,h*(kind==='ring'?.16:.42)*(.8+.2*k),h*(kind==='ring'?.045:.42)*(.8+.2*k),0,0,7);kind==='ring'?g.stroke():(g.globalAlpha*=.45,g.fill())}
-  if(kind==='flame')for(let i=0;i<7;i++){const x=(i-3)*h*.13,z=h*(.16+.14*k)*(1+.35*Math.sin(clock*9+i*2));g.beginPath();g.moveTo(x-6,0);g.quadraticCurveTo(x-5,-z*.5,x+2*b,-z);g.quadraticCurveTo(x+6,-z*.4,x+6,0);g.fill()}
-  if(kind==='wave'||kind==='rock')for(let i=0;i<2;i++){const q=(clock*.8+i*.5)%1;g.globalAlpha=(1-q)*(.4+.4*k);g.beginPath();g.ellipse(0,0,h*.7*q,h*.12*q,0,0,7);g.stroke()}
-  if(kind==='rock'||kind==='mote')for(let i=0;i<5;i++){const a=clock*1.2+i*1.257,x=Math.cos(a)*h*.4,y=-h*.45+Math.sin(a)*h*.12+Math.sin(clock*2+i)*4;g.globalAlpha=.8;g.beginPath();kind==='rock'?g.rect(x-3,y-3,6,6):g.arc(x,y,2.4+k,0,7);g.fill()}
-  if(kind==='claw')for(let i=0;i<3;i++){g.beginPath();g.moveTo(-h*.42+i*9,-h*.85);g.quadraticCurveTo(-h*.55+i*9,-h*.5,-h*.36+i*9,-h*.2);g.stroke()}}
+  if(kind==='ring')spr('ring',c,0,-h*1.02,h*(.34+.08*k),h*(.1+.03*k));else if(kind==='moon')spr('dome',c,0,-h*.6,h*(.9+.2*k),undefined,0,.6);
+  else if(kind==='flame')spr('aura',c,0,-h*(.5+.06*k),h*1.05,h*(1+.14*k)+4*b);
+  else if(kind==='wave'||kind==='rock')for(let i=0;i<2;i++){const q=(clock*.8+i*.5)%1;spr('ring',c,0,0,h*1.7*q,h*.4*q,0,1-q)}
+  else if(kind==='claw')for(let i=0;i<3;i++)spr('slash',c,-h*.4+i*9,-h*.52,h*.62,undefined,-1.2);
+  if(kind==='mote'||kind==='rock')for(let i=0;i<2;i++){const q=(clock*.35+i*.5)%1;spr('motes',c,i*14-7,-h*(.2+q*.7),h*.8,undefined,0,Math.sin(q*3.14))}}
  g.restore()}
