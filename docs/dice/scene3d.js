@@ -28,10 +28,10 @@ function bind(i){let t=TEX.get(i);if(!t){t=g.createTexture();g.bindTexture(g.TEX
 let net=false; // 지금 그리는 것이 관절로 움직이는 영웅인지
 const quad=(k,O,X,Y,a=1)=>{g.uniform1i(U.K,k);g.uniform3f(U.O,...O);g.uniform3f(U.X,...X);g.uniform3f(U.Y,...Y);g.uniform1f(U.A,a);net?g.drawArrays(g.TRIANGLE_STRIP,4,MESHN):g.drawArrays(g.TRIANGLE_STRIP,0,4)};
 const project=(x,y,z)=>{const p=[x,y,z,1],o=[0,1,3].map(r=>p.reduce((a,v,c)=>a+v*M[c*4+r],0));return[(o[0]/o[2]+1)/2*size[0],(1-o[1]/o[2])/2*size[1],M.k*size[1]/2/o[2]]};
-/* cam {yaw,pitch,dist,at}. 가로로 최소 cam.half 만큼은 늘 보인다 */
+/* cam {yaw,pitch,dist,at}. 가로로 최소 cam.half 만큼은 늘 보인다. lift는 장면을 위로 올리는 양(1이면 화면 반) */
 function begin(host,cam){const r=host.getBoundingClientRect(),a=cv.parentNode.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(!w||!h)return false;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}const st=`left:${r.left-a.left}px;top:${r.top-a.top}px;width:${r.width}px;height:${r.height}px`;if(cv.style.cssText!==st)cv.style.cssText=st;size=[r.width,r.height];
  const as=w/h,k=1/Math.max(cam.half/as/cam.dist,.3),cp=Math.cos(cam.pitch);eye=[cam.at[0]+Math.sin(cam.yaw)*cp*cam.dist,cam.at[1]+Math.sin(cam.pitch)*cam.dist,cam.at[2]+Math.cos(cam.yaw)*cp*cam.dist];const f=norm(sub(cam.at,eye)),s=norm(cross(f,[0,1,0])),u=cross(s,f),e=[-dot(s,eye),-dot(u,eye),dot(f,eye)];
- M=[];for(let c=0;c<4;c++){const [a,b,z]=c<3?[s[c],u[c],-f[c]]:e;M.push(a*k/as,b*k,-z*1.01-(c===3?.2:0),-z)}M.k=k;M.yaw=Math.atan2(eye[0],eye[2]);if(!g||lost)return false;g.viewport(0,0,w,h);g.clearColor(.07,.05,.15,1);g.clear(g.COLOR_BUFFER_BIT);g.uniformMatrix4fv(U.M,false,M);return true}
+ M=[];for(let c=0;c<4;c++){const [a,b,z]=c<3?[s[c],u[c],-f[c]]:e;M.push(a*k/as,b*k-z*(cam.lift??0),-z*1.01-(c===3?.2:0),-z)}M.k=k;M.yaw=Math.atan2(eye[0],eye[2]);if(!g||lost)return false;g.viewport(0,0,w,h);g.clearColor(.07,.05,.15,1);g.clear(g.COLOR_BUFFER_BIT);g.uniformMatrix4fv(U.M,false,M);return true}
 /* 먼 풍경은 뒤에 세우고 땅 그림은 바닥에 눕힌다 */
 function world(i,scroll,tint){if(!i.complete||!i.width)return;bind(i);const n=i.height;g.uniform4f(U.C,...tint);g.uniform4f(U.R,0,0,1,770/n);g.uniform2f(U.V,1.7,.15+scroll*.012);quad(0,[-13,-2.25,-7.5],[26,0,0],[0,8.9,0]);g.uniform4f(U.R,0,840/n,1,(n-845)/n);g.uniform2f(U.V,1.9,.1+scroll*.105);quad(1,[-9,0,5],[18,0,0],[0,0,-13])}
 const ring=(x,z,r,c,a=1)=>{if(!g||lost)return;g.uniform4f(U.C,...c,1);quad(4,[x-r,.01,z+r],[2*r,0,0],[0,0,-2*r],a)};
