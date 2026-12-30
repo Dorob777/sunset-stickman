@@ -35,5 +35,5 @@
 - `puppet.js`: 영웅 그림 한 장을 관절(`RIG`)로 움직이는 동작(`MOVES`). 상세 창, 궁극기 전신 장면, 전투가 함께 쓴다
 - `body/종족_성별.webp`: 배경 없는 전신(가로 960), `back/`: 영웅 뒤에 까는 배경, `faces/`: 얼굴 384px. `art/heroes`의 `cut.py`(전신), `backs.py`(배경), `faces.py`(얼굴)로 만든다. 그림을 바꾸면 `RIG`의 좌표도 맞춰야 한다
 - `skills/`: 새 스킬 그림 29장. `art/dice-icons`에서 `go.js`(그리기) → `mk.py`(효과를 얹어 줄이기)
-- `node dice-sim.js`: 화면 없이 끝까지 키워 보며 챕터마다 몇 판 만에 깨는지 본다. `node dice-test.js`: 시험. 파일을 고친 뒤(함께 쓰는 `docs/`의 파일도) `node dice-test.js version`
+- `node dice-sim.js`: 화면 없이 하루씩 키워 보며 3000스테이지(챕터 30개 x 1-1~10-10)까지 며칠 걸리는지 본다. 하루 400턴(2배속 30분쯤)에 150일이 목표이고, 적의 세기는 `rules.js`의 `FOE_LN`. `node dice-test.js`: 시험. 파일을 고친 뒤(함께 쓰는 `docs/`의 파일도) `node dice-test.js version`
 - 제목 글꼴 `title.woff2`는 쓰는 글자만 담겨 있어, 새 글자를 쓰면 다시 뽑아야 한다

@@ -54,7 +54,7 @@ const GSLOT={weapon:['atk',1],helmet:['hp',.5],shield:['hp',.5],armor:['hp',1],r
 const TRAIN={atk:['공격 수련','공격력 +5%'],hp:['체력 수련','최대 체력 +5%'],luck:['황금 감각','얻는 골드 +2%']};
 const trainCost=(k,l)=>Math.round((k==='luck'?120:60)*1.078**l),slotCost=l=>Math.round(80*1.13**l),heroCost=l=>Math.round(70*1.12**l);
 const PET_NEED=[2,4,8,14,24],PET_ON=3;
-const freshDice=()=>({v:1,gold:300,best:0,ch:1,far:{},lv:{atk:0,hp:0,luck:0},hero:{on:'human_M',own:{human_M:{lv:1,g:0,s:0,open:true}}},gear:{items:[],on:{},lv:{}},pet:{own:{},on:[]},paid:{gear:0,hero:0,pet:0},dun:{day:'',gold:{best:0,left:3},equipment:{best:0,left:3},hero:{best:0,left:3},pet:{best:0,left:3}},patrol:Date.now(),run:null,mute:false,speed:1,auto:false,seen:{}});
+const freshDice=()=>({v:2,gold:300,best:0,ch:1,far:{},lv:{atk:0,hp:0,luck:0},hero:{on:'human_M',own:{human_M:{lv:1,g:0,s:0,open:true}}},gear:{items:[],on:{},lv:{}},pet:{own:{},on:[]},paid:{gear:0,hero:0,pet:0},dun:{day:'',gold:{best:0,left:3},equipment:{best:0,left:3},hero:{best:0,left:3},pet:{best:0,left:3}},patrol:Date.now(),run:null,mute:false,speed:1,auto:false,seen:{}});
 const gearR=i=>TEMPLATE[i.t].r,gearPct=(S,slot)=>{const i=S.gear.items.find(x=>x.id===S.gear.on[slot]);return i?GEAR_PCT[gearR(i)]*GSLOT[slot][1]*(1+.08*(S.gear.lv[slot]??0))/100:0};
 const petStat=g=>4*[1,1.6,2.4,3.6,5.4,8][g]; // 장착한 펫 하나가 주는 공격력과 체력 %
 /* 모험에 들고 가는 능력치 */
@@ -64,30 +64,31 @@ function statsOf(S,id=S.hero.on){const h=S.hero.own[id],q=HERO_RACE[HERO[id].rac
 const powerOf=(S,id)=>{const s=statsOf(S,id);return Math.round((s.atk*10+s.hp)/20*(1+s.skill*.4))};
 
 /* ---------- 모험 ----------
-   챕터 60개 = 배경 20곳 x 난이도 3개. 한 챕터는 12칸이고 마지막이 보스다 */
-const CHAPTERS=60,GROW_C=1.33,PATH=['b','b','b','box','b','mid','rest','b','b','fate','b','boss'],DUN_PATH={gold:['b','b','boss'],equipment:['b','mid','boss'],hero:['b','b','boss'],pet:['b','mid','boss']};
+   챕터 30개 x 스테이지 100개(1-1 ~ 10-10). 저장과 계산에는 1부터 3000까지의 번호를 쓴다. 10개마다 배경이 바뀐다. 보통은 6칸, x-10은 12칸이고 마지막이 보스다 */
+const MAX_ST=3000,PATH=['b','b','box','mid','rest','boss'],PATH_10=['b','b','b','box','b','mid','rest','b','b','fate','b','boss'],DUN_PATH={gold:['b','b','boss'],equipment:['b','mid','boss'],hero:['b','b','boss'],pet:['b','mid','boss']};
 const NODE_N={b:'전투',box:'보물 상자',mid:'중간 보스',rest:'쉼터',fate:'운명의 주사위',boss:'보스'};
-const chName=c=>`${WORLDS[(c-1)%20].n}${['',' 악몽',' 지옥'][Math.floor((c-1)/20)]}`;
-const chGold=c=>Math.round(420*1.255**(c-1));
+const worldOf=c=>Math.floor((c-1)/10)%20,chapOf=c=>Math.ceil(c/100),stNo=c=>`${Math.floor((c-1)%100/10)+1}-${(c-1)%10+1}`,chName=c=>WORLDS[worldOf(c)].n;
+const chGold=c=>Math.round(100*GOLD_G**(c-1));
 const FOE_HP=6.8,FOE_ATK=.125; // 1챕터 첫 칸 일반 몬스터: 영웅 공격력 100의 배수, 영웅 체력 1000의 비율
-const newRun=(S,{ch=S.ch,dun=null}={})=>{const s=statsOf(S);return{ch,dun,node:-1,base:s,hero:S.hero.on,ult:0,pets:S.pet.on.filter(p=>S.pet.own[p]).map(p=>({sp:p,g:S.pet.own[p].g})),sk:[null,null,null,null,null],bag:Array(BAG).fill(null),poison:0,multB:0,atkB:0,hpB:0,kills:0,glob:[],tmp:{atk:0,crit:0,mult:0},hp:s.hp,shield:0,revived:false,dmg:0,t:0,path:dun?DUN_PATH[dun]:PATH,foes:[],phase:'path',buff:{atk:0,ult:0,ultT:0,leech:0},cards:null}};
+const newRun=(S,{ch=S.ch,dun=null}={})=>{const s=statsOf(S);return{ch,dun,node:-1,base:s,hero:S.hero.on,ult:0,pets:S.pet.on.filter(p=>S.pet.own[p]).map(p=>({sp:p,g:S.pet.own[p].g})),sk:[null,null,null,null,null],bag:Array(BAG).fill(null),poison:0,multB:0,atkB:0,hpB:0,kills:0,glob:[],tmp:{atk:0,crit:0,mult:0},hp:s.hp,shield:0,revived:false,dmg:0,t:0,path:dun?DUN_PATH[dun]:ch%10?PATH:PATH_10,foes:[],phase:'path',buff:{atk:0,ult:0,ultT:0,leech:0},cards:null}};
 /* 특성과 전역 카드를 더한 이번 모험의 값 */
 function mods(R){const m={hand:{pair:0,three:0,str:0,full:0,four:0},all:0,atk:0,hp:0,crit:5+(R.buff.crit??0)+(R.tmp.crit??0),cd:150,skill:R.base.skill,leech:0,rr:3,six:0,guard:0,poison:1,ball:0,crush:0,regen:0,rage:0,bigStun:0,sixBurn:0,twice:0,revive:0};
  TRAIT[HERO[R.hero].race][1](m);for(const id of R.glob)DSK[id].p(m);return m}
 const maxHp=(R,m=mods(R))=>Math.round(R.base.hp*(1+m.hp+R.hpB));
 const atkNow=(R,m=mods(R))=>R.base.atk*(1+m.atk+R.atkB+R.buff.atk+R.tmp.atk+(R.buff.ultT>0?R.buff.ult:0)+m.rage*(1-R.hp/maxHp(R,m)));
-/* 던전 단계는 챕터의 1/4칸씩 어려워진다 */
-/* 적의 세기: 처음에는 챕터마다 1.5배쯤, 중간은 GROW_C배, 42챕터부터는 1.1배(영웅과 장비가 모이는 속도에 맞춘 곡선) */
-const EASY=.32; // 첫 챕터를 이만큼 쉽게, 뒤로 갈수록 사라진다
-const chScale=L=>GROW_C**(Math.min(L,42)-1)*1.1**Math.max(0,L-42)*Math.exp(1.43*(1-.88**(L-1)))*(1-EASY*.6**(L-1));
-const runLevel=R=>R.dun?1+(R.ch-1)/4:R.ch;
-function makeFoes(R){const kind=R.path[R.node],w=(Math.ceil(runLevel(R))-1)%20,W=WORLDS[w],p=MON_PLACE[w],c=chScale(runLevel(R)),step=R.dun?R.node*1.6+1:R.node,hp=100*FOE_HP*c*(1+.24*step),atk=1000*FOE_ATK*c*(1+.095*step),dun=R.dun?DUNGEONS[R.dun]:null;
+/* 던전 한 단계는 스테이지 10개만큼 어려워진다 */
+/* 적의 세기: [스테이지, 세기의 자연로그] 사이를 잇는다. 하루 20스테이지씩 150일 동안 키운 영웅의 능력을 재서 맞췄다(node dice-sim.js).
+   골드는 스테이지마다 GOLD_G배라서, 앞서가면 막히고 뒤처지면 순찰로 따라잡는다 */
+const GOLD_G=1.0233,STEP_S=1.8,FOE_LN=[[1,-.65],[3,.5],[6,1.2],[10,1.75],[20,2.3],[40,3.75],[60,4.6],[100,6.05],[150,7.5],[200,8.7],[300,11.25],[400,13.3],[500,15.35],[700,18.85],[1000,24.15],[1500,31.9],[2000,39.3],[2500,46.8],[3000,54.3]];
+const chScale=L=>{const i=Math.max(1,FOE_LN.findIndex(p=>p[0]>=L)),[a,x]=FOE_LN[i-1],[b,y]=FOE_LN[i];return Math.exp(x+(y-x)*(L-a)/(b-a))};
+const DUN_MAX=MAX_ST/10,dunLevel=g=>1+(g-1)*10,runLevel=R=>R.dun?dunLevel(R.ch):R.ch;
+function makeFoes(R){const kind=R.path[R.node],w=worldOf(runLevel(R)),W=WORLDS[w],p=MON_PLACE[w],c=chScale(runLevel(R)),step=R.dun?R.node*1.6+1:R.node*(R.path.length<9?STEP_S:1),hp=100*FOE_HP*c*(1+.24*step),atk=1000*FOE_ATK*c*(1+.095*step),dun=R.dun?DUNGEONS[R.dun]:null;
  const one=(a,n,H,A,every,boss)=>({a,n,hp:Math.round(hp*H),max:Math.round(hp*H),atk:atk*A*every**.9,every,cd:every,boss:!!boss,burn:[],stun:0,turn:0,id:newId()});
  if(kind==='b'){const n=R.node<1?1:pick1(R.node<4?[1,2,2]:[2,2,3]);/* 한 스테이지의 네 종류는 공격 빈도가 모두 다르다: 작을수록 자주(1턴마다), 클수록 드물고 아프게(4턴마다). 한 전투에 같은 종류는 나오지 않는다 */
   const slow=[0,1,2,3].sort((x,y)=>MON[p[x]][1]-MON[p[y]][1]),l=[0,1,2,3].sort(()=>rnd()-.5).slice(0,n);return l.map(j=>one(p[j],W.mobs[j][1],[1.25,.72,.55][n-1],[1.15,.68,.5][n-1],slow.indexOf(j)+1))}
  if(kind==='mid')return[one(p[4],W.mid[1],2.5,1.2,2,true)];
  if(dun){const look=R.dun==='hero'?{look:pick1(HERO_IDS)}:R.dun==='pet'?{pet:pick1(PET_IDS)}:{};return[{...one(R.dun==='gold'?27:p[5],look.look?HERO[look.look].n:look.pet?'거대 '+PETS[look.pet].n:R.dun==='gold'?'황금 골렘':'강철 골렘',4.2,1.35,2,true),...look}]}
- const fin=runLevel(R)%5===0;return[one(p[fin?6:5],fin?W.final[1]:W.boss[1],4.4,1.45,fin?2:3,true)]}
+ const fin=runLevel(R)%10===0;return[one(p[fin?6:5],fin?W.final[1]:W.boss[1],4.4,1.45,fin?2:3,true)]}
 /* 다음 칸으로. 칸의 종류를 돌려준다 */
 function nextNode(R){R.node++;const k=R.path[R.node];R.foes=[];R.shield=0;R.buff={atk:0,ult:0,ultT:0,leech:0};R.tmp={atk:0,crit:0,mult:0};R.poison=0;R.turn=0;if(k==='b'||k==='mid'||k==='boss'){R.foes=makeFoes(R);startTurn(R);}else R.phase=k;return k}
 const foeStat=(e,t)=>!e.look&&!e.pet&&MON[e.a][4]===t?MON[e.a][5]:0;
@@ -179,18 +180,20 @@ const addPet=(S,id)=>{const p=S.pet.own[id];if(p){p.n++;return false}S.pet.own[i
 /* 모험이 끝났을 때. 져도 지나온 칸만큼 받는다 */
 function finish(S,R){const won=R.phase==='clear',out={won,gold:0,gear:[],shard:null,pet:[],first:false},L=runLevel(R),base=chGold(L)*S_gold(S);
  if(R.dun){const o=S.dun[R.dun];if(won){o.best=Math.max(o.best,R.ch);o.left--;Object.assign(out,dunGive(S,R.dun,R.ch))}}
- else{out.gold=Math.round(base*(won?1:.75*(R.node/12)**1.3));S.far[R.ch]=Math.max(S.far[R.ch]??0,R.node+(won?1:0));if(won){Object.assign(out,clearHero(S,R.ch));for(let i=0;i<2;i++)out.gear.push(addGear(S,rollR(GRADES.boss)));if(R.ch>S.best){S.best=R.ch;S.ch=Math.min(CHAPTERS,R.ch+1);out.first=true;out.gold+=Math.round(base*2);out.gear.push(addGear(S,rollR(GRADES.boss)))}}else if(R.node>5)out.gear.push(addGear(S,rollR(GRADES.elite)))}
+ else{out.gold=Math.round(base*(won?1:.75*(R.node/R.path.length)**1.3));S.far[R.ch]=Math.max(S.far[R.ch]??0,R.node+(won?1:0));if(won){Object.assign(out,clearHero(S,R.ch));for(let i=0;i<clearGive(R.ch)[1];i++)out.gear.push(addGear(S,rollR(GRADES[R.ch%10?'elite':'boss'])));if(R.ch>S.best){S.best=R.ch;S.ch=Math.min(MAX_ST,R.ch+1);out.first=true;out.gold+=Math.round(base*2)}}else if(R.node>=R.path.length/2)out.gear.push(addGear(S,rollR(GRADES.elite)))}
  S.gold+=R.dun?0:out.gold;S.run=null;return out}
-/* 챕터를 깨면 받는 영웅. 챕터마다 한 번은 아직 없는 영웅이 합류하고(받았으면 far를 13으로 적는다), 그 뒤로는 조각을 받는다 */
-const newHeroAt=(S,ch)=>(S.far[ch]??0)<13&&HERO_IDS.some(id=>!S.hero.own[id]?.open);
-function clearHero(S,ch){const neu=newHeroAt(S,ch),id=pick1(neu?HERO_IDS.filter(id=>!S.hero.own[id]?.open):HERO_IDS),n=neu?HERO_CFG.unlock:10;S.far[ch]=neu?13:S.far[ch];return{shard:[id,n,addShard(S,id,n)]}}
+/* 스테이지를 깨면 받는 영웅. 첫 스테이지와 10의 배수는 한 번씩 아직 없는 영웅이 합류하고(받았으면 far를 13으로 적는다), 나머지는 조각을 받는다 */
+const clearGive=ch=>ch%10?[3,1]:[10,3]; // [조각, 장비]
+const newHeroAt=(S,ch)=>(ch===1||ch%10===0)&&(S.far[ch]??0)<13&&HERO_IDS.some(id=>!S.hero.own[id]?.open);
+function clearHero(S,ch){const neu=newHeroAt(S,ch),id=pick1(neu?HERO_IDS.filter(id=>!S.hero.own[id]?.open):HERO_IDS),n=neu?HERO_CFG.unlock:clearGive(ch)[0];if(neu)S.far[ch]=13;else if(S.far[ch]!==13||HERO_IDS.every(id=>S.hero.own[id]?.open))delete S.far[ch]; // 깬 스테이지는 best로 충분하다
+ return{shard:[id,n,addShard(S,id,n)]}}
 const S_gold=S=>statsOf(S).gold;
-function dunGive(S,k,g){const out={gold:0,gear:[],shard:null,pet:[]},l=1+(g-1)/4;if(k==='gold'){out.gold=Math.round(chGold(l)*1.6*S_gold(S));S.gold+=out.gold}else if(k==='equipment')for(let i=0;i<3;i++)out.gear.push(addGear(S,rollR(GRADES[g>40?'boss':g>15?'mid':'elite'])));else if(k==='hero'){const id=pick1(HERO_IDS),n=8+Math.floor(g/3);out.shard=[id,n,addShard(S,id,n)]}else for(let i=0;i<2;i++){const id=pick1(PET_IDS);out.pet.push([id,addPet(S,id)])}return out}
+function dunGive(S,k,g){const out={gold:0,gear:[],shard:null,pet:[]},l=dunLevel(g);if(k==='gold'){out.gold=Math.round(chGold(l)*8*S_gold(S));S.gold+=out.gold}else if(k==='equipment')for(let i=0;i<3;i++)out.gear.push(addGear(S,rollR(GRADES[g>10?'boss':g>4?'mid':'elite'])));else if(k==='hero'){const id=pick1(HERO_IDS),n=8+Math.floor(g/10);out.shard=[id,n,addShard(S,id,n)]}else for(let i=0;i<2;i++){const id=pick1(PET_IDS);out.pet.push([id,addPet(S,id)])}return out}
 const kstDay=t=>new Date(t+9*36e5).toISOString().slice(0,10);
 function dunDay(S,now=Date.now()){const d=kstDay(now);if(d>S.dun.day){S.dun.day=d;for(const k in DUN_PATH)S.dun[k].left=3}}
 function sweep(S,k){const o=S.dun[k];if(o.best<1||o.left<1)return null;o.left--;return dunGive(S,k,o.best)}
-/* 순찰: 접속하지 않아도 쌓이는 골드. 최고 챕터 보상의 30%를 한 시간에, 최대 10시간 */
-const patrolGold=(S,now=Date.now())=>Math.floor(chGold(Math.max(1,S.best))*.3*S_gold(S)*Math.min(10,Math.max(0,now-S.patrol)/36e5));
+/* 순찰: 접속하지 않아도 쌓이는 골드. 최고 스테이지 보상의 4배를 한 시간에, 최대 10시간 */
+const patrolGold=(S,now=Date.now())=>Math.floor(chGold(Math.max(1,S.best))*4*S_gold(S)*Math.min(10,Math.max(0,now-S.patrol)/36e5));
 /* 소환. 가격은 10회마다 3% 오르고 10회는 20% 싸다 */
 const summonCost=(S,k,n)=>SUMMON_COST(n,S.paid[k]);
 function summon(S,k,n){const c=summonCost(S,k,n);if(S.gold<c)return null;S.gold-=c;S.paid[k]+=n;return Array.from({length:n},()=>{if(k==='gear')return{gear:addGear(S,rollR(GRADES.summon))};if(k==='pet'){const id=pick1(PET_IDS);return{pet:id,neu:addPet(S,id)}}const id=pick1(HERO_IDS),q=pickW(HERO_CFG.summon,x=>x[0]),m=q[1]||HERO_CFG.unlock;return{hero:id,n:m,neu:addShard(S,id,m)}})}
@@ -206,13 +209,16 @@ const upSlot=(S,s)=>(S.gear.lv[s]??0)<200&&pay(S,slotCost(S.gear.lv[s]??0))&&(S.
 const upHero=(S,id)=>{const h=S.hero.own[id];return h.open&&h.lv<HERO_CFG.max&&pay(S,heroCost(h.lv))&&(h.lv++,true)};
 const upTier=(S,id)=>{const h=S.hero.own[id];if(!h.open||h.g>4||h.s<TIER_NEED[h.g])return false;h.s-=TIER_NEED[h.g];h.g++;return true};
 const upPet=(S,id)=>{const p=S.pet.own[id];if(!p||p.g>4||p.n<PET_NEED[p.g])return false;p.n-=PET_NEED[p.g];p.g++;return true};
+/* 60챕터 시절의 저장(v 1): 챕터와 던전 단계를 적의 세기가 같은 스테이지로 옮긴다 */
+function from60(o){const old=L=>1.33**(Math.min(L,42)-1)*1.1**Math.max(0,L-42)*Math.exp(1.43*(1-.88**(L-1)))*(1-.32*.6**(L-1)),to=L=>{let s=1;while(s<MAX_ST&&chScale(s)<old(L))s++;return s},fl=g=>g>0?Math.max(1,Math.round((to(1+(g-1)/4)+9)/10)):0,n=v=>Math.min(300,Math.max(0,+v||0));
+ const b=n(o.best),c=n(o.ch);o.best=b?to(b):0;o.ch=c>b?o.best+1:to(c);o.far={};for(const k in o.dun??{})if(o.dun[k]?.best)o.dun[k].best=fl(n(o.dun[k].best));if(o.run)o.run.ch=o.run.dun?fl(n(o.run.ch)):n(o.run.ch)>b?o.best+1:to(n(o.run.ch))}
 /* 저장본을 읽는다. 모르는 값은 버리고 빠진 값은 새 저장에서 채운다 */
 function loadDice(s){const f=freshDice();let o;try{o=JSON.parse(s)}catch{return f}if(!o||typeof o!=='object')return f;const num=(v,d,a=0,b=1e300)=>Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;
- f.gold=Math.floor(num(o.gold,f.gold));f.best=Math.floor(num(o.best,0,0,CHAPTERS));f.ch=Math.floor(num(o.ch,1,1,Math.min(CHAPTERS,f.best+1)));for(const k in o.far)if(+k>0&&+k<=CHAPTERS)f.far[k]=num(o.far[k],0,0,13);for(const k in f.lv)f.lv[k]=Math.floor(num(o.lv?.[k],0,0,3000));for(const k in f.paid)f.paid[k]=Math.floor(num(o.paid?.[k],0));
+ if(o.v===1)from60(o);f.gold=Math.floor(num(o.gold,f.gold));f.best=Math.floor(num(o.best,0,0,MAX_ST));f.ch=Math.floor(num(o.ch,1,1,Math.min(MAX_ST,f.best+1)));for(const k in o.far)if(+k>0&&+k<=MAX_ST)f.far[k]=num(o.far[k],0,0,13);for(const k in f.lv)f.lv[k]=Math.floor(num(o.lv?.[k],0,0,3000));for(const k in f.paid)f.paid[k]=Math.floor(num(o.paid?.[k],0));
  for(const id of HERO_IDS){const h=o.hero?.own?.[id];if(h)f.hero.own[id]={lv:Math.floor(num(h.lv,1,1,HERO_CFG.max)),g:Math.floor(num(h.g,0,0,5)),s:Math.floor(num(h.s,0)),open:!!h.open||id==='human_M'}}if(f.hero.own[o.hero?.on]?.open)f.hero.on=o.hero.on;
  const ids=new Set;for(const i of Array.isArray(o.gear?.items)?o.gear.items:[])if(TEMPLATE[i?.t]&&i.id&&!ids.has(i.id)){ids.add(i.id);f.gear.items.push({id:String(i.id),t:i.t})}for(const s in GSLOT){const i=f.gear.items.find(x=>x.id===o.gear?.on?.[s]);if(i&&TEMPLATE[i.t].slot===s)f.gear.on[s]=i.id;const l=Math.floor(num(o.gear?.lv?.[s],0,0,200));if(l)f.gear.lv[s]=l}
  for(const id of PET_IDS){const p=o.pet?.own?.[id];if(p)f.pet.own[id]={g:Math.floor(num(p.g,0,0,5)),n:Math.floor(num(p.n,0))}}f.pet.on=[...new Set(Array.isArray(o.pet?.on)?o.pet.on:[])].filter(p=>f.pet.own[p]).slice(0,PET_ON);
- if(typeof o.dun?.day==='string')f.dun.day=o.dun.day;for(const k in DUN_PATH){f.dun[k].best=Math.floor(num(o.dun?.[k]?.best,0,0,300));f.dun[k].left=Math.floor(num(o.dun?.[k]?.left,3,0,3))}
+ if(typeof o.dun?.day==='string')f.dun.day=o.dun.day;for(const k in DUN_PATH){f.dun[k].best=Math.floor(num(o.dun?.[k]?.best,0,0,DUN_MAX));f.dun[k].left=Math.floor(num(o.dun?.[k]?.left,3,0,3))}
  f.patrol=num(o.patrol,Date.now(),0,Date.now());f.mute=!!o.mute;f.speed=o.speed===2?2:1;f.auto=!!o.auto;if(o.seen&&typeof o.seen==='object')f.seen=o.seen;
  if(o.run&&HERO[o.run.hero]&&Array.isArray(o.run.path)&&Array.isArray(o.run.sk)&&Array.isArray(o.run.bag)&&Number.isFinite(o.run.hp)&&o.run.base)f.run=newSkills(o.run);return f}
 /* 스킬을 전면 개편하기 전에 시작한 모험: 가졌던 카드 수만큼 새 카드를 다시 고르고, 하던 전투는 처음부터 한다 */
