@@ -179,8 +179,11 @@ const addPet=(S,id)=>{const p=S.pet.own[id];if(p){p.n++;return false}S.pet.own[i
 /* 모험이 끝났을 때. 져도 지나온 칸만큼 받는다 */
 function finish(S,R){const won=R.phase==='clear',out={won,gold:0,gear:[],shard:null,pet:[],first:false},L=runLevel(R),base=chGold(L)*S_gold(S);
  if(R.dun){const o=S.dun[R.dun];if(won){o.best=Math.max(o.best,R.ch);o.left--;Object.assign(out,dunGive(S,R.dun,R.ch))}}
- else{out.gold=Math.round(base*(won?1:.75*(R.node/12)**1.3));S.far[R.ch]=Math.max(S.far[R.ch]??0,R.node+(won?1:0));if(won){out.gear.push(addGear(S,rollR(GRADES.boss)));if(R.ch>S.best){S.best=R.ch;S.ch=Math.min(CHAPTERS,R.ch+1);out.first=true;out.gold+=Math.round(base*2);for(let i=0;i<2;i++)out.gear.push(addGear(S,rollR(GRADES.boss)))}}else if(R.node>5)out.gear.push(addGear(S,rollR(GRADES.elite)))}
+ else{out.gold=Math.round(base*(won?1:.75*(R.node/12)**1.3));S.far[R.ch]=Math.max(S.far[R.ch]??0,R.node+(won?1:0));if(won){Object.assign(out,clearHero(S,R.ch));for(let i=0;i<2;i++)out.gear.push(addGear(S,rollR(GRADES.boss)));if(R.ch>S.best){S.best=R.ch;S.ch=Math.min(CHAPTERS,R.ch+1);out.first=true;out.gold+=Math.round(base*2);out.gear.push(addGear(S,rollR(GRADES.boss)))}}else if(R.node>5)out.gear.push(addGear(S,rollR(GRADES.elite)))}
  S.gold+=R.dun?0:out.gold;S.run=null;return out}
+/* 챕터를 깨면 받는 영웅. 챕터마다 한 번은 아직 없는 영웅이 합류하고(받았으면 far를 13으로 적는다), 그 뒤로는 조각을 받는다 */
+const newHeroAt=(S,ch)=>(S.far[ch]??0)<13&&HERO_IDS.some(id=>!S.hero.own[id]?.open);
+function clearHero(S,ch){const neu=newHeroAt(S,ch),id=pick1(neu?HERO_IDS.filter(id=>!S.hero.own[id]?.open):HERO_IDS),n=neu?HERO_CFG.unlock:10;S.far[ch]=neu?13:S.far[ch];return{shard:[id,n,addShard(S,id,n)]}}
 const S_gold=S=>statsOf(S).gold;
 function dunGive(S,k,g){const out={gold:0,gear:[],shard:null,pet:[]},l=1+(g-1)/4;if(k==='gold'){out.gold=Math.round(chGold(l)*1.6*S_gold(S));S.gold+=out.gold}else if(k==='equipment')for(let i=0;i<3;i++)out.gear.push(addGear(S,rollR(GRADES[g>40?'boss':g>15?'mid':'elite'])));else if(k==='hero'){const id=pick1(HERO_IDS),n=8+Math.floor(g/3);out.shard=[id,n,addShard(S,id,n)]}else for(let i=0;i<2;i++){const id=pick1(PET_IDS);out.pet.push([id,addPet(S,id)])}return out}
 const kstDay=t=>new Date(t+9*36e5).toISOString().slice(0,10);
@@ -205,7 +208,7 @@ const upTier=(S,id)=>{const h=S.hero.own[id];if(!h.open||h.g>4||h.s<TIER_NEED[h.
 const upPet=(S,id)=>{const p=S.pet.own[id];if(!p||p.g>4||p.n<PET_NEED[p.g])return false;p.n-=PET_NEED[p.g];p.g++;return true};
 /* 저장본을 읽는다. 모르는 값은 버리고 빠진 값은 새 저장에서 채운다 */
 function loadDice(s){const f=freshDice();let o;try{o=JSON.parse(s)}catch{return f}if(!o||typeof o!=='object')return f;const num=(v,d,a=0,b=1e300)=>Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;
- f.gold=Math.floor(num(o.gold,f.gold));f.best=Math.floor(num(o.best,0,0,CHAPTERS));f.ch=Math.floor(num(o.ch,1,1,Math.min(CHAPTERS,f.best+1)));for(const k in o.far)if(+k>0&&+k<=CHAPTERS)f.far[k]=num(o.far[k],0,0,12);for(const k in f.lv)f.lv[k]=Math.floor(num(o.lv?.[k],0,0,3000));for(const k in f.paid)f.paid[k]=Math.floor(num(o.paid?.[k],0));
+ f.gold=Math.floor(num(o.gold,f.gold));f.best=Math.floor(num(o.best,0,0,CHAPTERS));f.ch=Math.floor(num(o.ch,1,1,Math.min(CHAPTERS,f.best+1)));for(const k in o.far)if(+k>0&&+k<=CHAPTERS)f.far[k]=num(o.far[k],0,0,13);for(const k in f.lv)f.lv[k]=Math.floor(num(o.lv?.[k],0,0,3000));for(const k in f.paid)f.paid[k]=Math.floor(num(o.paid?.[k],0));
  for(const id of HERO_IDS){const h=o.hero?.own?.[id];if(h)f.hero.own[id]={lv:Math.floor(num(h.lv,1,1,HERO_CFG.max)),g:Math.floor(num(h.g,0,0,5)),s:Math.floor(num(h.s,0)),open:!!h.open||id==='human_M'}}if(f.hero.own[o.hero?.on]?.open)f.hero.on=o.hero.on;
  const ids=new Set;for(const i of Array.isArray(o.gear?.items)?o.gear.items:[])if(TEMPLATE[i?.t]&&i.id&&!ids.has(i.id)){ids.add(i.id);f.gear.items.push({id:String(i.id),t:i.t})}for(const s in GSLOT){const i=f.gear.items.find(x=>x.id===o.gear?.on?.[s]);if(i&&TEMPLATE[i.t].slot===s)f.gear.on[s]=i.id;const l=Math.floor(num(o.gear?.lv?.[s],0,0,200));if(l)f.gear.lv[s]=l}
  for(const id of PET_IDS){const p=o.pet?.own?.[id];if(p)f.pet.own[id]={g:Math.floor(num(p.g,0,0,5)),n:Math.floor(num(p.n,0))}}f.pet.on=[...new Set(Array.isArray(o.pet?.on)?o.pet.on:[])].filter(p=>f.pet.own[p]).slice(0,PET_ON);
