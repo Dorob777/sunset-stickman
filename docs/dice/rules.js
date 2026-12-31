@@ -239,6 +239,8 @@ const train=(S,k)=>pay(S,trainCost(k,S.lv[k]))&&(S.lv[k]++,true);
 const upSlot=(S,s)=>(S.gear.lv[s]??0)<200&&pay(S,slotCost(S.gear.lv[s]??0))&&(S.gear.lv[s]=(S.gear.lv[s]??0)+1,true);
 const upHero=(S,id)=>{const h=S.hero.own[id];return h.open&&h.lv<HERO_CFG.max&&pay(S,heroCost(h.lv))&&(h.lv++,true)};
 const upTier=(S,id)=>{const h=S.hero.own[id];if(!h.open||h.g>4||h.s<TIER_NEED[h.g])return false;h.s-=TIER_NEED[h.g];h.g++;return true};
+/* 올릴 수 있는 영웅(hero)이나 펫(pet)을 재료가 닿는 데까지 모두 올린다. 오른 것만 돌려준다 */
+const upAll=(S,k)=>Object.keys(S[k].own).filter(id=>{let n=0;while((k==='hero'?upTier:upPet)(S,id))n++;return n});
 /* 최적 펫 3마리: 등급이 먼저고, 같은 등급이면 더 오래 버티게 하는 보호막과 회복 펫, 다음은 골드 펫, 그래도 같으면 지금 펫을 둔다. 바뀐 수를 돌려준다 */
 function bestPets(S){const v=p=>{const q=PETS[p];return[S.pet.own[p].g,q.type==='def'||q.e.act==='heal'||!!q.e.hot,q.e.amp?.petGold??0,S.pet.on.includes(p)].map(Number)},l=Object.keys(S.pet.own).sort((a,b)=>{const x=v(a),y=v(b),i=x.findIndex((n,i)=>n!==y[i]);return i<0?0:y[i]-x[i]}).slice(0,PET_ON),n=l.filter(p=>!S.pet.on.includes(p)).length;if(n)S.pet.on=l;return n}
 const upPet=(S,id)=>{const p=S.pet.own[id];if(!p||p.g>4||p.n<PET_NEED[p.g])return false;p.n-=PET_NEED[p.g];p.g++;return true};
