@@ -8,7 +8,7 @@ module.exports=new Proxy({},{get:(_,n)=>get(n)}); // 규칙 파일의 이름을 
 if(require.main===module){const G=module.exports,{TURNS=400,MAX=50}=process.env,S=G.freshDice();
  // 사람처럼 키운다: 가장 싼 강화부터 사고, 합성하고, 가장 센 영웅을 고른다
  const grow=()=>{for(let g=0;g<4000;g++){const l=[[G.trainCost('atk',S.lv.atk),()=>G.train(S,'atk')],[G.trainCost('hp',S.lv.hp),()=>G.train(S,'hp')],[G.heroCost(S.hero.own[S.hero.on].lv),()=>G.upHero(S,S.hero.on)],...Object.keys(G.GSLOT).filter(s=>S.gear.on[s]).map(s=>[G.slotCost(S.gear.lv[s]??0)*1.6,()=>G.upSlot(S,s)]),...['gear','hero','pet'].map(k=>[G.summonCost(S,k,10),()=>G.summon(S,k,10)])].sort((a,b)=>a[0]-b[0]);let ok=false;for(const [c,f] of l)if(c<=S.gold&&f()){ok=true;break}if(!ok)break}
-  G.mergeGear(S);G.bestGear(S);for(const id in S.hero.own)while(G.upTier(S,id));for(const p in S.pet.own)while(G.upPet(S,p));S.hero.on=Object.keys(S.hero.own).filter(i=>S.hero.own[i].open).sort((a,b)=>G.powerOf(S,b)-G.powerOf(S,a))[0];S.pet.on=Object.keys(S.pet.own).sort((a,b)=>S.pet.own[b].g-S.pet.own[a].g).slice(0,3)};
+  G.mergeGear(S);G.bestGear(S);for(const id in S.hero.own)while(G.upTier(S,id));for(const p in S.pet.own)while(G.upPet(S,p));S.hero.on=Object.keys(S.hero.own).filter(i=>S.hero.own[i].open).sort((a,b)=>G.powerOf(S,b)-G.powerOf(S,a))[0];G.bestPets(S)};
  const t0=Date.now();let day=0,runs=0,wins=0,left=0;
  while(S.best<G.MAX_ST&&day<400&&Date.now()-t0<MAX*1e3){day++;left+=+TURNS;const b=S.best,r0=runs,w0=wins;
   S.gold+=G.patrolGold({...S,patrol:0},10*36e5)+G.patrolGold({...S,patrol:0},6*36e5);for(const k in G.DUN_PATH){S.dun[k].left=3;while(S.dun[k].left){const d=G.simRun(S,{dun:k,ch:S.dun[k].best+1});left-=d.t;G.finish(S,d);if(d.phase!=='clear')while(G.sweep(S,k));if(d.phase!=='clear'&&!S.dun[k].best)break}}grow();

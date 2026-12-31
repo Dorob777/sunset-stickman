@@ -239,6 +239,8 @@ const train=(S,k)=>pay(S,trainCost(k,S.lv[k]))&&(S.lv[k]++,true);
 const upSlot=(S,s)=>(S.gear.lv[s]??0)<200&&pay(S,slotCost(S.gear.lv[s]??0))&&(S.gear.lv[s]=(S.gear.lv[s]??0)+1,true);
 const upHero=(S,id)=>{const h=S.hero.own[id];return h.open&&h.lv<HERO_CFG.max&&pay(S,heroCost(h.lv))&&(h.lv++,true)};
 const upTier=(S,id)=>{const h=S.hero.own[id];if(!h.open||h.g>4||h.s<TIER_NEED[h.g])return false;h.s-=TIER_NEED[h.g];h.g++;return true};
+/* 최적 펫 3마리: 등급이 먼저고, 같은 등급이면 더 오래 버티게 하는 보호막과 회복 펫, 다음은 골드 펫, 그래도 같으면 지금 펫을 둔다. 바뀐 수를 돌려준다 */
+function bestPets(S){const v=p=>{const q=PETS[p];return[S.pet.own[p].g,q.type==='def'||q.e.act==='heal'||!!q.e.hot,q.e.amp?.petGold??0,S.pet.on.includes(p)].map(Number)},l=Object.keys(S.pet.own).sort((a,b)=>{const x=v(a),y=v(b),i=x.findIndex((n,i)=>n!==y[i]);return i<0?0:y[i]-x[i]}).slice(0,PET_ON),n=l.filter(p=>!S.pet.on.includes(p)).length;if(n)S.pet.on=l;return n}
 const upPet=(S,id)=>{const p=S.pet.own[id];if(!p||p.g>4||p.n<PET_NEED[p.g])return false;p.n-=PET_NEED[p.g];p.g++;return true};
 /* 60챕터 시절의 저장(v 1): 챕터와 던전 단계를 적의 세기가 같은 스테이지로 옮긴다 */
 function from60(o){const old=L=>1.33**(Math.min(L,42)-1)*1.1**Math.max(0,L-42)*Math.exp(1.43*(1-.88**(L-1)))*(1-.32*.6**(L-1)),to=L=>{let s=1;while(s<MAX_ST&&chScale(s)<old(L))s++;return s},fl=g=>g>0?Math.max(1,Math.round((to(1+(g-1)/4)+9)/10)):0,n=v=>Math.min(300,Math.max(0,+v||0));
